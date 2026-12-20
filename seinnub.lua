@@ -38361,9 +38361,7 @@ return (function(...)
                 localPlayer:SetAttribute("SeinTpQueued", nil)
                 localPlayer:SetAttribute("SeinTpChannel", nil)
             end
-            local E = license.tier == "developer" and 'loadstring(readfile("SeinHub-dev.luau"))()'
-                or type(_G.SeinQueueSource) == "string" and _G.SeinQueueSource
-                or 'for _i=1,4 do local _u="https://sein.seinhub.workers.dev/loader?t="..os.time() local _o,_b=pcall(function()return game:HttpGet(_u)end) if not(_o and type(_b)=="string" and #_b>32) then local _r=request or http_request or (http and http.request) if _r then local _ro,_rs=pcall(_r,{Url=_u,Method="GET"}) if _ro and type(_rs)=="table" and type(_rs.Body)=="string" then _o,_b=true,_rs.Body end end end local _f=_o and type(_b)=="string" and #_b>32 and loadstring(_b) if _f and pcall(_f) then break end task.wait(3*_i) end'
+            local E = 'for _i=1,4 do local _u="https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/seinnub.lua"; local _o,_b=pcall(function() return game:HttpGet(_u) end); if not (_o and type(_b)=="string" and #_b>32) then local _r=request or http_request or (http and http.request); if _r then local _ro,_rs=pcall(_r,{Url=_u,Method="GET"}); if _ro and type(_rs)=="table" and type(_rs.Body)=="string" then _o,_b=true,_rs.Body end end end; local _f=_o and type(_b)=="string" and #_b>32 and loadstring(_b); if _f then local _ok=pcall(_f); if _ok then break end end; task.wait(3*_i) end'
             local p = table.concat({
                 "local selfSource = ...",
                 "if not game:IsLoaded() then game.Loaded:Wait() end",
