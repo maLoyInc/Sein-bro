@@ -1458,7 +1458,7 @@ local function createInterface(uiOptions)
         end
         if type(requestFunction) == "function" then
             local requestOk, response = pcall(requestFunction, {
-                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=4c87f711b5a8833907d546bfc18c54646f3b96c5",
+                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=topnav-7daf58b328-2?v=4c87f711b5a8833907d546bfc18c54646f3b96c5",
                 Method = "GET",
             })
             if requestOk and type(response) == "table"
@@ -1468,7 +1468,7 @@ local function createInterface(uiOptions)
         end
         if not bytes and type(game.HttpGet) == "function" then
             local fetchOk, response = pcall(function()
-                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=4c87f711b5a8833907d546bfc18c54646f3b96c5")
+                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=topnav-7daf58b328-2?v=4c87f711b5a8833907d546bfc18c54646f3b96c5")
             end)
             if fetchOk then
                 bytes = response
@@ -1710,9 +1710,24 @@ local function createInterface(uiOptions)
     h(IE, UDim2.fromOffset(12, 2), UDim2.fromOffset(9, 14), theme.muted)
     uiResources.layout.rule = h(J, UDim2.new(1, 0, 0, 1), UDim2.fromOffset(0, 52), theme.border)
     uiResources.layout.bottom = h(J, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -36), theme.border)
-    local pE = h(J, UDim2.new(0, 188, 1, -89), UDim2.fromOffset(0, 53))
-    h(pE, UDim2.new(0, 1, 1, 0), UDim2.new(1, -1, 0, 0), theme.border)
+    local pE = R("ScrollingFrame", J, {
+        Name = "TopFeatureNavigation",
+        Size = UDim2.new(1, 0, 0, 52),
+        Position = UDim2.fromOffset(0, 56),
+        BackgroundTransparency = 0,
+        BackgroundColor3 = theme.base,
+        BorderSizePixel = 0,
+        Active = true,
+        ClipsDescendants = true,
+        ScrollBarThickness = 2,
+        ScrollBarImageColor3 = theme.muted,
+        ScrollingDirection = Enum.ScrollingDirection.X,
+        AutomaticCanvasSize = Enum.AutomaticSize.None,
+        CanvasSize = UDim2.fromOffset(0, 0),
+    })
+    h(pE, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -1), theme.border)
     local cE = h(pE, UDim2.fromOffset(168, 25), UDim2.fromOffset(10, 10), theme.runBg)
+    cE.Visible = false
     Z(cE, 14)
     C(cE, 0.62, 0)
     local kE = {
@@ -5344,7 +5359,7 @@ local function createInterface(uiOptions)
             y.advancedButton.BackgroundTransparency = y.advanced and 0 or 1
             y.beginner.TextTransparency = y.advanced and 0.35 or 0
             y.advancedButton.TextTransparency = y.advanced and 0 or 0.35
-            pE.Visible, y.shade.Visible, y.drawer.Visible = not y.mobile, false, false
+            pE.Visible, y.shade.Visible, y.drawer.Visible = true, false, false
         end
         local function D(L, y, I, E, p, c, k, z, a)
             local n = M(L, y, k + 2)
@@ -5497,7 +5512,7 @@ local function createInterface(uiOptions)
             end
             y.nav = e
 
-            -- Icon-tile feature navigation inspired by the supplied reference.
+            -- Icon-only horizontal navigation. The selected tab title is shown in the header.
             y.featureTiles = {}
             local featureNames = {}
             for _, tabName in ipairs(y.nav) do
@@ -5506,42 +5521,34 @@ local function createInterface(uiOptions)
                     local button = nE[tabName]
                     button.Text = ""
                     button.TextTransparency = 1
+                    button.TextStrokeTransparency = 1
                     button.BackgroundTransparency = 0
                     button.BackgroundColor3 = theme.track
                     button.AutoButtonColor = false
                     button.BorderSizePixel = 0
                     button.ClipsDescendants = true
                     button.ZIndex = 8
+                    button.Size = UDim2.fromOffset(42, 42)
 
                     local corner = button:FindFirstChildOfClass("UICorner")
                     if corner then
-                        corner.CornerRadius = UDim.new(0, 11)
+                        corner.CornerRadius = UDim.new(0, 10)
                     else
-                        Z(button, 11)
+                        Z(button, 10)
                     end
                     local stroke = F(button, theme.border)
                     stroke.Thickness = 1
 
                     local icon = zE[tabName]
                     if icon then
-                        icon.AnchorPoint = Vector2.new(0.5, 0)
-                        icon.Position = UDim2.new(0.5, 0, 0, 6)
-                        icon.Size = UDim2.fromOffset(20, 20)
+                        icon.AnchorPoint = Vector2.new(0.5, 0.5)
+                        icon.Position = UDim2.fromScale(0.5, 0.5)
+                        icon.Size = UDim2.fromOffset(21, 21)
                         icon.ImageColor3 = theme.muted
                         icon.ZIndex = 10
                     end
 
-                    local caption = M(button, tabName, 8, true)
-                    caption.Name = "FeatureCaption"
-                    caption.Position = UDim2.new(0, 2, 1, -16)
-                    caption.Size = UDim2.new(1, -4, 0, 12)
-                    caption.TextXAlignment = Enum.TextXAlignment.Center
-                    caption.TextYAlignment = Enum.TextYAlignment.Center
-                    caption.TextColor3 = theme.muted
-                    caption.TextTruncate = Enum.TextTruncate.AtEnd
-                    caption.ZIndex = 10
-
-                    local dot = h(button, UDim2.fromOffset(6, 6), UDim2.fromOffset(6, 6), Color3.fromRGB(55, 218, 139))
+                    local dot = h(button, UDim2.fromOffset(6, 6), UDim2.new(0.5, -3, 0, 3), Color3.fromRGB(55, 218, 139))
                     dot.Name = "ActiveDot"
                     dot.ZIndex = 11
                     Z(dot, 6)
@@ -5549,7 +5556,6 @@ local function createInterface(uiOptions)
                     y.featureTiles[tabName] = {
                         button = button,
                         icon = icon,
-                        caption = caption,
                         stroke = stroke,
                         dot = dot,
                     }
@@ -5559,24 +5565,24 @@ local function createInterface(uiOptions)
             end
 
             local function layoutFeatureNav()
-                local width = y.mobile and 222 or 184
-                local tile = y.mobile and 52 or 48
-                local gap = 8
-                local columns = 3
-                local totalWidth = columns * tile + (columns - 1) * gap
-                local startX = math.max(8, math.floor((width - totalWidth) / 2))
-                local startY = 14
-
+                local mobile = y.mobile == true
+                local tile = mobile and 38 or 42
+                local gap = mobile and 6 or 8
+                local startX = 10
+                local startY = math.max(3, math.floor((52 - tile) / 2))
                 for index, tabName in ipairs(featureNames) do
-                    local column = (index - 1) % columns
-                    local row = math.floor((index - 1) / columns)
                     local item = y.featureTiles[tabName]
                     item.button.Size = UDim2.fromOffset(tile, tile)
                     item.button.Position = UDim2.fromOffset(
-                        startX + column * (tile + gap),
-                        startY + row * (tile + gap)
+                        startX + (index - 1) * (tile + gap),
+                        startY
                     )
                 end
+                local totalWidth = startX * 2 + #featureNames * tile + math.max(0, #featureNames - 1) * gap
+                pE.CanvasSize = UDim2.fromOffset(totalWidth, 0)
+                pE.ScrollingDirection = Enum.ScrollingDirection.X
+                pE.AutomaticCanvasSize = Enum.AutomaticSize.None
+                pE.ScrollingEnabled = totalWidth > math.max(1, pE.AbsoluteSize.X)
                 cE.Visible = false
             end
 
@@ -5586,8 +5592,9 @@ local function createInterface(uiOptions)
                     item.button.BackgroundColor3 = selected and theme.selected or theme.track
                     item.stroke.Color = selected and theme.text or theme.border
                     item.stroke.Thickness = selected and 2 or 1
-                    item.icon.ImageColor3 = selected and theme.text or theme.muted
-                    item.caption.TextColor3 = selected and theme.text or theme.muted
+                    if item.icon then
+                        item.icon.ImageColor3 = selected and theme.text or theme.muted
+                    end
                     item.dot.Visible = selected
                 end
             end
@@ -5596,25 +5603,30 @@ local function createInterface(uiOptions)
                 if not y.featureTiles then
                     return
                 end
-                cE.Visible = true
                 local cursor = 11
+                pE.ScrollingDirection = Enum.ScrollingDirection.Y
+                pE.AutomaticCanvasSize = Enum.AutomaticSize.Y
+                pE.CanvasSize = UDim2.new()
+                pE.ScrollingEnabled = true
+                pE.Size = UDim2.new(0, 188, 1, -89)
+                pE.Position = UDim2.fromOffset(0, 53)
                 for _, tabName in ipairs(y.nav) do
                     local button = nE[tabName]
                     if button then
                         local item = y.featureTiles[tabName]
                         if item then
-                            item.caption:Destroy()
                             item.dot:Destroy()
                             item.stroke:Destroy()
                         end
                         button.Text = tabName
                         button.TextTransparency = 0
+                        button.TextStrokeTransparency = 1
                         button.BackgroundTransparency = 1
                         button.BackgroundColor3 = theme.base
                         button.Size = UDim2.fromOffset(168, 25)
                         button.Position = UDim2.fromOffset(10, cursor)
                         button.TextXAlignment = Enum.TextXAlignment.Left
-                        button.TextSize = 16
+                        button.TextSize = 13
                         button.Font = i.bold
                         if zE[tabName] then
                             zE[tabName].AnchorPoint = Vector2.new(0, 0.5)
@@ -5630,10 +5642,7 @@ local function createInterface(uiOptions)
                         cursor += 28
                     end
                 end
-                local activeButton = nE[window.activeTab]
-                if activeButton then
-                    cE.Position = activeButton.Position
-                end
+                cE.Visible = true
                 y.featureTiles = nil
                 uiResources.layout.featureNavGrid = false
                 uiResources.layout.layoutFeatureNav = nil
@@ -5695,14 +5704,18 @@ local function createInterface(uiOptions)
             o(IE, { Position = UDim2.new(1, -87, 0, 13), BackgroundTransparency = 1 })
             o(EE, { Position = UDim2.new(1, -129, 0, 13), BackgroundTransparency = 1 })
             o(pE, {
+                Parent = J,
                 Position = UDim2.fromOffset(0, 56),
-                Size = UDim2.new(0, 184, 1, -92),
+                Size = UDim2.new(1, 0, 0, 52),
                 BackgroundTransparency = 0,
                 BackgroundColor3 = I,
                 ZIndex = 6,
                 Active = true,
+                ClipsDescendants = true,
             })
-            o(cE, { Size = UDim2.fromOffset(163, 30), BackgroundColor3 = theme.selected })
+            pE.ScrollingDirection = Enum.ScrollingDirection.X
+            pE.CanvasPosition = Vector2.new(0, 0)
+            o(cE, { Visible = false, Size = UDim2.fromOffset(1, 1) })
             o(cE:FindFirstChildOfClass("UICorner"), { CornerRadius = UDim.new(0, 8) })
             o(y.bottom, { Visible = false })
             if y.hints then
@@ -5733,26 +5746,8 @@ local function createInterface(uiOptions)
                 Rotation = 8,
                 Color = ColorSequence.new(gray(255), gray(153)),
             })
-            local L = 11
-            for I, E in ipairs(y.nav) do
-                if nE[E] then
-                    o(nE[E], {
-                        Size = cE.Size,
-                        Position = UDim2.fromOffset(10, L),
-                        TextSize = 16,
-                        Font = i.bold,
-                    })
-                    if E == "Misc" then
-                        o(zE[E], { Image = "rbxassetid://" .. uiResources.icons.sliders })
-                    end
-                    L += 29
-                else
-                    y.sections[E].TextSize = 14
-                    y.sections[E].Position, y.sections[E].Size =
-                        UDim2.fromOffset(20, L + 2), UDim2.fromOffset(152, 20)
-                    L += 28
-                end
-            end
+            layoutFeatureNav()
+            paintFeatureNav()
             if y.exit then
                 o(y.exit, { Visible = false })
             end
@@ -6913,11 +6908,12 @@ local function createInterface(uiOptions)
                 return
             end
             local I = L == eE.Dashboard
-            local E = y.mobile and (I and 12 or 9) or (I and 204 or 200)
-            local p = y.mobile and E or E - 184
+            -- The sidebar is gone: feature pages use the full width below the top icon bar.
+            local E = y.mobile and 12 or 18
+            local p = (L.tab == "Misc" and not y.mobile) and 356 or E
             local c = L.left
             local k = y.mobile and 48 or 56
-            local z = I and (y.mobile and 106 or 74) or k + 62
+            local z = k + 62
             local a = L.box
             if L.bar then
                 L.bar.Position, L.bar.Size =
@@ -7057,8 +7053,7 @@ local function createInterface(uiOptions)
             o(GE, { Visible = not E })
             o(IE, { Position = UDim2.new(1, E and -74 or -87, 0, E and 9 or 13) })
             o(EE, { Position = UDim2.new(1, E and -112 or -129, 0, E and 9 or 13) })
-            y.menu.Visible = E
-            y.menu.Position = UDim2.fromOffset(6, 6)
+            y.menu.Visible = false
             y.close.Position = UDim2.new(1, E and -38 or -46, 0, E and 6 or 10)
             y.language.Position = UDim2.new(1, I and -159 or -206, 0, E and 6 or 10)
             y.langRule.Visible = not I
@@ -7069,28 +7064,19 @@ local function createInterface(uiOptions)
             y.modeBox.Position = I and UDim2.new(1, -201, 0, 60) or UDim2.new(1, -407, 0, 10)
             y.modeLabel.Visible = I and window.activeTab == "Dashboard"
             o(pE, {
-                Parent = E and y.drawer or J,
-                Size = E and UDim2.fromOffset(222, 578) or UDim2.new(0, 184, 1, -a),
-                Position = UDim2.fromOffset(0, E and 52 or a),
+                Parent = J,
+                Size = UDim2.new(1, 0, 0, a == 48 and 46 or 52),
+                Position = UDim2.fromOffset(0, a),
+                BackgroundTransparency = 0,
+                BackgroundColor3 = theme.base,
             })
+            pE.ScrollingDirection = Enum.ScrollingDirection.X
+            pE.AutomaticCanvasSize = Enum.AutomaticSize.None
             if uiResources.layout.layoutFeatureNav then
                 uiResources.layout.layoutFeatureNav()
+                uiResources.layout.paintFeatureNav()
             end
-            local n = E and 0 or 11
-            o(cE, { Size = E and UDim2.fromOffset(197, 37) or UDim2.fromOffset(163, 29) })
-            for L, I in ipairs(y.nav) do
-                if nE[I] then
-                    o(nE[I], { Size = cE.Size, Position = UDim2.fromOffset(E and 12 or 10, n) })
-                    n += E and 37 or 29
-                else
-                    y.sections[I].Position = UDim2.fromOffset(E and 22 or 20, n + (E and 6 or 2))
-                    n += 28
-                end
-            end
-            if nE[window.activeTab] then
-                cE.Position = nE[window.activeTab].Position
-            end
-            y.drawer.CanvasSize = UDim2.fromOffset(0, n + 64)
+            cE.Visible = false
             if y.sizeFields then
                 y.sizeFields(I)
             end
