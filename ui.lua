@@ -5239,10 +5239,13 @@ local farmConfig = ...
                     BackgroundColor3 = rgb(24, 55, 108), ScaleType = Enum.ScaleType.Crop,
                 })
                 Z(image, 12)
-                local shade = h(image, UDim2.fromScale(1, 1), nil, theme.base)
-                y.dashboardShade = shade
-                Z(shade, 12)
-                R("UIGradient", shade)
+                -- Tint only the artwork. A missing cosmetic effect must never block mount.
+                local ok, gradient = pcall(function()
+                    return R("UIGradient", image, {
+                        Color = ColorSequence.new(rgb(8, 8, 8), rgb(255, 255, 255)),
+                    })
+                end)
+                if ok then y.bannerTint = gradient end
                 -- Keep the profile usable even when local image loading is unavailable.
                 task.spawn(function()
                     local ok, uri = pcall(function()
@@ -6126,16 +6129,9 @@ local farmConfig = ...
                 local left = size + (mobile and 25 or 45)
                 local width = mobile and y.width - left - 37 or 305
                 y.dashboardInfo.Position = UDim2.new(1, -84, 0, 8)
-                local fade = {
-                    NumberSequenceKeypoint.new(0, 0.03),
-                    NumberSequenceKeypoint.new(mobile and 0.65 or 0.33, 0.24),
-                }
-                -- Desktop clears the shade early, but both sequences must reach time 1.
-                if not mobile then
-                    table.insert(fade, NumberSequenceKeypoint.new(0.58, 1))
+                if y.bannerTint then
+                    y.bannerTint.Offset = Vector2.new(mobile and 0.18 or -0.12, 0)
                 end
-                table.insert(fade, NumberSequenceKeypoint.new(1, 1))
-                y.dashboardShade:FindFirstChildOfClass("UIGradient").Transparency = NumberSequence.new(fade)
                 y.handle.Position, y.handle.Size = UDim2.new(0, left, 0.5, -62), UDim2.fromOffset(mobile and width - 78 or width, 23)
                 y.greeting.Position, y.greeting.Size = UDim2.new(0, left, 0.5, -39), UDim2.fromOffset(width, 52)
                 y.greeting.TextSize = mobile and 31 or 44
@@ -7182,6 +7178,7 @@ local farmConfig = ...
                 LE()
                 y.placeTabs()
                 L:SelectTab(L.activeTab)
+                print("[Nexora] Dashboard ready | winter-03")
             end
         end
         function window.OnDestroy(L, f)
