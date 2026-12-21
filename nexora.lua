@@ -3095,7 +3095,7 @@ return (function(...)
             if not image or type(def.tx) ~= "number" or type(def.ty) ~= "number" then return nil end
             return {
                 image = image, offset = Vector2.new(def.tx * 32, def.ty * 32),
-                size = Vector2.new(32, 32),
+                size = Vector2.new(32, 32), platform = def.platform == true,
             }
         end
     end
@@ -21981,7 +21981,7 @@ return (function(...)
         farmConfig.block, farmConfig.seed = L, y
         UE = 0
     end
-    state.choiceLabels = function(L)
+    state.choiceLabels = function(L, counts)
         local y = {}
         for L, I in ipairs(L) do
             y[I.label] = (y[I.label] or 0) + 1
@@ -21991,13 +21991,13 @@ return (function(...)
             if y[E] > 1 then
                 E ..= " #" .. I.value
             end
-            local p = inventory:count(I.value)
+            local p = counts[I.value]
             I.name = E
             local c, k = itemDefinitions[I.value], itemDefinitions[I.value + 1]
             if c and c.kind == "seed" then
                 I.sub = string.format("%d seed", p)
             else
-                local L = (k and k.kind == "seed") and inventory:count(I.value + 1) or 0
+                local L = (k and k.kind == "seed") and counts[I.value + 1] or 0
                 I.sub = string.format("%d block · %s", p, L > 0 and (L .. " seed") or "tanpa seed")
             end
             if p > 0 then
@@ -22008,27 +22008,37 @@ return (function(...)
         return L
     end
 
-    local function buildOptions()
-        local L, y = { [2] = true, [state.buildBlock] = true }, {}
-        for y, I in ipairs(inventory.slots) do
-            L[I.id] = true
-        end
-        for L in pairs(L) do
-            if
-                Qo(L)
-                and (
-                    itemDefinitions[L].solid == true
-                    and (itemDefinitions[L + 1] and itemDefinitions[L + 1].kind == "seed")
-                )
-            then
-                table.insert(y, { value = L, label = itemDefinitions[L].name })
+    -- A saved ID or a tile in the world is not proof of current stock.
+    -- Iterate real slots, deduplicate stacks and use the inventory total.
+    function state.backpackCounts()
+        local counts = {}
+        for _, slot in pairs(inventory.slots or {}) do
+            local id = type(slot) == "table" and slot.id
+            if type(id) == "number" and not counts[id] and itemDefinitions[id]
+                and (slot.n == nil or (tonumber(slot.n) or 0) > 0) then
+                local total = inventory:count(id)
+                if total > 0 then counts[id] = total end
             end
         end
-        state.choiceLabels(y)
-        table.sort(y, function(L, y)
-            return L.label < y.label
+        return counts
+    end
+
+    function state.backpackItems(accept)
+        local result, counts = {}, state.backpackCounts()
+        for id in pairs(counts) do
+            if accept(id) then
+                table.insert(result, { value = id, label = itemDefinitions[id].name })
+            end
+        end
+        state.choiceLabels(result, counts)
+        table.sort(result, function(a, b) return a.name < b.name end)
+        return result
+    end
+
+    local function buildOptions()
+        return state.backpackItems(function(id)
+            return Qo(id) and itemDefinitions[id].solid == true and Oo(id + 1)
         end)
-        return y
     end
     do
         local L, y = (jE(2)).read(), (jE(3)).read()
@@ -22054,36 +22064,24 @@ return (function(...)
         end
     end
     farmConfig.platformChoices = function()
-        local L, y = {}, {}
-        if state.buildPlatform then
-            L[state.buildPlatform] = true
+        local choices = state.backpackItems(farmConfig.isPlatform)
+        for _, option in ipairs(choices) do
+            option.sub = string.format("%d platform", inventory:count(option.value))
         end
-        for y, I in ipairs(inventory.slots) do
-            if itemDefinitions[I.id] and itemDefinitions[I.id].platform == true then
-                L[I.id] = true
-            end
+        if not state.buildPlatform and choices[1] then
+            state.buildPlatform = choices[1].value
         end
-        for L in pairs(L) do
-            table.insert(y, { value = L, label = itemDefinitions[L].name })
-        end
-        state.choiceLabels(y)
-        for L, y in ipairs(y) do
-            y.sub = string.format("%d platform", inventory:count(y.value))
-        end
-        table.sort(y, function(L, y)
-            return L.label < y.label
-        end)
-        if not state.buildPlatform and y[1] then
-            state.buildPlatform = y[1].value
-        end
-        return y
+        return choices
     end
-    local initialPlatform = state.buildPlatform
-    if not initialPlatform then
-        for L, y in pairs(itemDefinitions) do
-            if y.platform == true and (not initialPlatform or y.name == "Wooden Platform") then
-                initialPlatform = L
+    -- The design illustration is independent of owned or selected materials.
+    local platformExample
+    for id, def in pairs(itemDefinitions) do
+        if type(id) == "number" and type(def) == "table" and def.platform == true then
+            if def.name == "Wooden Platform" or def.name == "Wood Platform" then
+                platformExample = id
+                break
             end
+            if not platformExample or id < platformExample then platformExample = id end
         end
     end
     hubUI:Dropdown(
@@ -22105,7 +22103,7 @@ return (function(...)
                 value = 4,
                 label = "Dirt + platform 1 baris",
                 sub = "1 baris kosong, ujung platform",
-                sprite = initialPlatform or false,
+                sprite = platformExample or false,
             },
         },
         (state.farmEnds == "platform" and state.farmSpacing == 2) and 4 or state.farmSpacing,
@@ -22279,64 +22277,38 @@ return (function(...)
         end)
     )
     local function farmOptions()
-        local L, y = {}, {}
-        for y, I in ipairs(inventory.slots) do
-            if vo(I.id) then
-                L[I.id] = true
-            end
-        end
-        if state.farmBlock and vo(state.farmBlock) then
-            L[state.farmBlock] = true
-        end
-        local I, E, p = pcall(playerPosition)
-        if I and (type(E) == "number" and inWorld()) then
-            local y, I = math.floor(E), math.floor(p - 0.475)
-            for I = math.max(0, I - 2), math.min(world.h - 1, I), 1 do
-                for y = math.max(0, y - 3), math.min(world.w - 1, y + 3), 1 do
-                    for f, X in ipairs({ "fg", "bg" }) do
-                        local G = tileAt(X, y, I)
-                        if G ~= 0 and vo(G) then
-                            L[G] = true
-                        end
-                    end
-                end
-            end
-        end
-        for L in pairs(L) do
-            table.insert(y, { value = L, label = itemDefinitions[L].name })
-        end
-        state.choiceLabels(y)
-        table.sort(y, function(L, y)
-            return L.label < y.label
+        local y, k = {}, {}
+        local choices = state.backpackItems(function(id)
+            return features.isMagplantRemote(id) or vo(id)
         end)
-        local c = {}
-        local k = {}
-        for L, y in ipairs(inventory.slots) do
-            if y.n > 0 and (features.isMagplantRemote(y.id) and not c[y.id]) then
-                c[y.id] = true
-                local L = features.magplantRemoteItem()
-                local I = L and itemDefinitions[L] or nil
-                local E = L ~= nil and vo(L)
-                local p = I and ("MAGPLANT Remote · " .. I.name) or itemDefinitions[y.id].name
-                local z
-                if I and E then
-                    local y = features.magplantStockState(L)
-                    z = "Isi: "
-                        .. (
-                            I.name
-                            .. (
-                                y == "empty" and " (kosong)"
-                                or y == "disabled" and " (build OFF)"
-                                or " · siap PnB"
-                            )
-                        )
-                elseif I then
-                    z = "Isi: " .. (I.name .. " (bukan block PnB)")
-                else
-                    z = "Belum terhubung ke MAGPLANT 5000"
-                end
-                table.insert(k, { value = y.id, label = p, name = p, sprite = y.id, sub = z })
+        for _, option in ipairs(choices) do
+            local id = option.value
+            if not features.isMagplantRemote(id) then
+                table.insert(y, option)
+                continue
             end
+            local L = features.magplantRemoteItem()
+            local I = L and itemDefinitions[L] or nil
+            local E = L ~= nil and vo(L)
+            local p = I and ("MAGPLANT Remote · " .. I.name) or itemDefinitions[id].name
+            local z
+            if I and E then
+                local y = features.magplantStockState(L)
+                z = "Isi: "
+                    .. (
+                        I.name
+                        .. (
+                            y == "empty" and " (kosong)"
+                            or y == "disabled" and " (build OFF)"
+                            or " · siap PnB"
+                        )
+                    )
+            elseif I then
+                z = "Isi: " .. (I.name .. " (bukan block PnB)")
+            else
+                z = "Belum terhubung ke MAGPLANT 5000"
+            end
+            table.insert(k, { value = id, label = p, name = p, sprite = id, sub = z })
         end
         for L = #k, 1, -1 do
             table.insert(y, 1, k[L])
@@ -23248,6 +23220,7 @@ return (function(...)
                                     icon = hubUI.icons.recycle,
                                     placeholder = "Cari nama atau ID item...",
                                     selected = L.items,
+                                    defaultFilter = "bag",
                                     maxItems = 100,
                                     copyLabel = #y.items > 0 and e or nil,
                                     onCopy = #y.items > 0
@@ -23691,53 +23664,7 @@ return (function(...)
                 "Auto Kerja"
             )
             local function L()
-                local L, y = {}, {}
-                for y, I in ipairs(inventory.slots) do
-                    if xE(I.id) then
-                        L[I.id] = true
-                    end
-                end
-                if world.dropList and features.kerjaPutStockTiles then
-                    local y = features.kerjaPutStockTiles()
-                    if #y > 0 then
-                        for I, E in ipairs(world.dropList()) do
-                            if E and ((E.n or 0) > 0 and (not E.pending and xE(E.id))) then
-                                for y, I in ipairs(y) do
-                                    local p = E.display ~= nil and itemDefinitions[tileAt("fg", I.x, I.y)]
-                                        or nil
-                                    local c = E.display ~= nil
-                                        and (
-                                            E.display.x == I.x
-                                            and (
-                                                E.display.y == I.y
-                                                and (p ~= nil and (p.display == true and not p.displayOne))
-                                            )
-                                        )
-                                    local k = not E.display
-                                        and (
-                                            type(E.uid) == "number"
-                                            and (math.floor(E.x) == I.x and math.abs((E.y - I.y) - 0.5) < 0.8)
-                                        )
-                                    if c or k then
-                                        L[E.id] = true
-                                        break
-                                    end
-                                end
-                            end
-                        end
-                    end
-                end
-                if state.kerjaPutBlock and xE(state.kerjaPutBlock) then
-                    L[state.kerjaPutBlock] = true
-                end
-                for L in pairs(L) do
-                    table.insert(y, { value = L, label = itemDefinitions[L].name })
-                end
-                state.choiceLabels(y)
-                table.sort(y, function(L, y)
-                    return L.label < y.label
-                end)
-                return y
+                return state.backpackItems(xE)
             end
             local y = tonumber(state.loadSetting("KerjaPutBlock"))
             state.kerjaPutBlock = y and (xE(y) and y) or nil
@@ -28677,32 +28604,7 @@ return (function(...)
     end
     do
         local function L()
-            local L, y = {}, {}
-            for y, I in ipairs(inventory.slots) do
-                if Oo(I.id) then
-                    L[I.id] = true
-                end
-            end
-            for y = 0, world.h - 1, 1 do
-                farmConfig.breathe()
-                for I = 0, world.w - 1, 1 do
-                    local E = tileAt("fg", I, y)
-                    if E ~= 0 and Oo(E) then
-                        L[E] = true
-                    end
-                end
-            end
-            if Oo(state.plantSeed) then
-                L[state.plantSeed] = true
-            end
-            for L in pairs(L) do
-                table.insert(y, { value = L, label = itemDefinitions[L].name })
-            end
-            state.choiceLabels(y)
-            table.sort(y, function(L, y)
-                return L.label < y.label
-            end)
-            return y
+            return state.backpackItems(Oo)
         end
         state.plantSeed = Oo(state.loadSetting("PlantSeed")) and state.loadSetting("PlantSeed") or nil
         state.harvestMovement = ({ auto = true, respawn = true, walk = true })[state.loadSetting(
@@ -28879,35 +28781,31 @@ return (function(...)
                 if license.rotation() then
                     local y, I = "Auto Rotasi", state.rotationData
                     local function E()
-                        local y, E = {}, {}
-                        local function p(L)
-                            if E[L] or not Oo(L) or not Qo(L - 1, true) then
-                                return
-                            end
-                            E[L] = true
-                            local I = itemDefinitions[L - 1].name .. (" / " .. itemDefinitions[L].name)
-                            local p, c = inventory:count(L - 1), inventory:count(L)
-                            table.insert(y, {
-                                value = L,
-                                label = I .. (p > 0 and (" · " .. p) or ""),
-                                name = I,
-                                sprite = L - 1,
-                                seedSprite = L,
-                                blockName = itemDefinitions[L - 1].name,
-                                search = tostring(L - 1) .. " " .. tostring(L),
-                                sub = string.format("%d block · %d seed", p, c),
+                        local options, seen = {}, {}
+                        local counts = state.backpackCounts()
+                        for id in pairs(counts) do
+                            local seed = Oo(id) and id or id + 1
+                            local block = seed - 1
+                            if seen[seed] or not Oo(seed) or not Qo(block, true) then continue end
+                            local blocks, seeds = counts[block] or 0, counts[seed] or 0
+                            seen[seed] = true
+                            local blockName, seedName = itemDefinitions[block].name, itemDefinitions[seed].name
+                            -- Rotation is keyed by seed even when only the block is owned.
+                            local name = blocks > 0 and blockName or seedName
+                            table.insert(options, {
+                                value = seed, label = name, name = name,
+                                sprite = blocks > 0 and block or seed,
+                                seedSprite = blocks > 0 and seeds > 0 and seed or nil,
+                                seedOnly = blocks <= 0,
+                                search = blockName .. " " .. seedName .. " " .. block .. " " .. seed,
+                                sub = string.format("%d block · %d seed", blocks, seeds),
                             })
                         end
-                        for L, y in ipairs(L()) do
-                            p(y.value)
-                        end
-                        for L, y in ipairs(farmOptions()) do
-                            p(y.value + 1)
-                        end
-                        if I.seed then
-                            p(I.seed)
-                        end
-                        return y
+                        table.sort(options, function(a, b)
+                            if a.name == b.name then return a.value < b.value end
+                            return a.name < b.name
+                        end)
+                        return options
                     end
                     local p = hubUI:Dropdown(
                         "Pilih Block / Seed",
