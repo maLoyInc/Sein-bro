@@ -96,7 +96,10 @@ local farmConfig = ...
             ["Simpan posisi PnB di world ini."] = "Save the PnB position in this world.",
             ["Siap dimulai"] = "Ready to start",
             ["Siap memindai"] = "Ready to scan",
-            ["Gems didapat"] = "Gems earned",
+            ["Gems bersih"] = "Net gems",
+            ["Durasi sesi"] = "Session time",
+            ["Pemain aktif"] = "Active players",
+            ["Nama Growblox"] = "Growblox name",
             ["Masuk world farm dulu"] = "Enter a farm world first",
             ["Tampilan dan preferensi akun"] = "Appearance and account preferences",
             ["World save & Save Seed"] = "Save world & Save Seed",
@@ -108,7 +111,6 @@ local farmConfig = ...
             Pemula = "Beginner",
             Lanjutan = "Advanced",
             Utilitas = "Utilities",
-            ["Akses cepat"] = "Quick access",
             ["Panduan pemula"] = "Beginner guide",
             ["Buka fitur"] = "Open feature",
             Terhubung = "Connected",
@@ -246,7 +248,6 @@ local farmConfig = ...
             ["Fitur aktif"] = "Active feature",
             ["Lama sesi"] = "Session time",
             ["Tidak ada"] = "None",
-            ["Pengguna Nexora online"] = "Nexora users online",
             ["Pengguna Nexora"] = "Nexora users",
             ["Memuat..."] = "Loading...",
             ["Tidak tersedia"] = "Unavailable",
@@ -2318,6 +2319,7 @@ local farmConfig = ...
                 local finish=button:FindFirstChildOfClass("UIGradient")
                 if finish then finish:Destroy() end
                 button.Name=name
+                if name == "Dashboard" then button.AutoLocalize = false end
                 button.BackgroundTransparency=0
                 button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
                 pads[name]=button:FindFirstChildOfClass("UIPadding")
@@ -2504,6 +2506,7 @@ local farmConfig = ...
                     or (uiResources.layout.mounted and Enum.Font.BuilderSansMedium or i.body)
             end
             uiResources.layout.paintTabs()
+            yE.AutoLocalize = y ~= "Dashboard"
             yE.Text = y
             if y == "Auto PnB" and (uiResources.layout.mounted and L.refreshSpot) then
                 L.refreshSpot()
@@ -3114,8 +3117,8 @@ local farmConfig = ...
             local L = uiResources.howto[window.activeTab]
             if window.activeTab == "Dashboard" then
                 L = language == "en"
-                        and "Choose a shortcut or a tab. Expand a section to edit it. Press ? on a tab for help."
-                    or "Pilih akses cepat atau tab. Ketuk judul bagian untuk membuka pengaturan. Tekan ? di tiap tab untuk panduan."
+                        and "Choose a tab to open a feature. Use Info for session details or ? for help."
+                    or "Pilih tab untuk membuka fitur. Ketuk Info untuk detail sesi atau ? untuk bantuan."
             end
             if not L then
                 return
@@ -3595,7 +3598,6 @@ local farmConfig = ...
                     UDim2.new(1, -46, 0, 16),
                     uiResources.regular,
                     Enum.TextTruncate.AtEnd
-                uiResources.layout.display = E
                 uiResources.layout.profile = { row = L, name = a, handle = n, avatar = z, card = y }
                 return { avatar = z, name = a, handle = n }
             end
@@ -4605,6 +4607,28 @@ local farmConfig = ...
             end
             function window.BindDashboard(L, I)
                 y.dashboard = I
+                local players = game:GetService("Players")
+                local player = players.LocalPlayer
+                local frames, sampledAt = 0, os.clock()
+                Q(game:GetService("RunService").RenderStepped, function()
+                    frames += 1
+                end)
+                -- UpdateHome is also called on resize. Keep the FPS sampling interval independent.
+                function I.sample()
+                    local now = os.clock()
+                    local elapsed = now - sampledAt
+                    if elapsed >= 1 then
+                        I.fps = math.floor(frames / elapsed + 0.5)
+                        frames, sampledAt = 0, now
+                    end
+                    I.playerCount = #players:GetPlayers()
+                    local name = player:GetAttribute("GameName")
+                    if type(name) ~= "string" or not name:find("%S") then
+                        name = player:GetAttribute("Nick")
+                    end
+                    I.gameName = type(name) == "string" and name:find("%S") and name or "—"
+                    I.username = player.Name
+                end
             end
             function window.OnLayout(L, I)
                 y.worldLists = y.worldLists or {}
@@ -4797,11 +4821,6 @@ local farmConfig = ...
                 local k = uiResources.icon(L, uiResources.icons[y], I, c or theme.muted)
                 k.Position = UDim2.fromOffset(E, p)
                 return k
-            end
-            local function aE(L, y, I, E, p)
-                local c = H(L, ({ "refresh", "pickaxe", "sprout", "shop" })[y], p, I, E, theme.accent)
-
-                return c
             end
             local function mE(L, y, I)
                 L.AnchorPoint, L.Position = Vector2.new(1, 0), UDim2.new(1, -y, 0, I)
@@ -5102,30 +5121,20 @@ local farmConfig = ...
                 tE()
             end
             local function WE(L)
-                local I = h(L, UDim2.new(1,0,0,61))
-                I.Name = "SessionStats"
-                y.stats, y.cells, y.metrics = {}, {}, I
-                local E = { "Lama sesi", "Gems didapat", "Ping", "Online" }
-                for L, E in ipairs(E) do
-                    local p = h(I, UDim2.new(0.25, 0, 0, 37), UDim2.new((L - 1) / 4, 0, 0, 12))
-                    if L > 1 then
-                        h(p, UDim2.new(0, 1, 1, 0), nil, theme.border)
-                    end
-                    local c = H(
-                        p,
-                        ({ "clock", "gem", "bars", "users" })[L],
-                        13,
-                        15,
-                        2,
-                        L == 2 and rgb(255, 255, 255) or theme.muted
-                    )
-
-                    local k = D(p, E, 33, 0, -36, 16, 12, theme.muted)
-                    if L == 2 then
-                        y.gemCaption = k
-                    end
-                    y.stats[L] = D(p, "—", 15, 17, -19, 21, 15, L == 2 and theme.accent or theme.text, i.bold)
-                    y.cells[L] = p
+                local row = j(L, 0, 0, 0, 78, theme.base)
+                row.Name = "SessionStats"
+                y.stats, y.cells, y.metrics = {}, {}, row
+                local icons = { "clock", "gem", "bars", "users", "gauge" }
+                for index, label in ipairs({ "Durasi sesi", "Gems bersih", "Ping", "Pemain aktif", "FPS" }) do
+                    local cell = h(row, UDim2.fromScale(0.2, 1))
+                    local divider = h(cell, UDim2.new(0, 1, 1, 0), nil, theme.border)
+                    divider.Name = "Divider"
+                    H(cell, icons[index], 14, 12, 2, theme.muted)
+                    local caption = D(cell, label, 31, 0, -33, 18, 12, theme.muted)
+                    caption.TextScaled = true
+                    R("UITextSizeConstraint", caption, { MinTextSize = 10, MaxTextSize = 14 })
+                    y.stats[index] = D(cell, "—", 12, 20, -15, 29, 19, theme.text, i.bold)
+                    y.cells[index] = cell
                 end
             end
             local function TE(L)
@@ -5153,8 +5162,8 @@ local farmConfig = ...
                     end
                 end
                 y.stats[1].Text, y.stats[2].Text, y.stats[3].Text = L.uptime.Text, I, E
-                y.gemCaption.Text = I:sub(1, 1) == "-" and "Selisih gems sesi" or "Gems didapat"
-                y.stats[4].Text = L.online and L.online.Text or "—"
+                y.stats[4].Text = tostring(L.playerCount or "—")
+                y.stats[5].Text = tostring(L.fps or "—")
                 if
                     y.clearInfo
                     and (L.clearStock and (window.activeTab == "Clear World" or not y.clearInitialized))
@@ -5224,6 +5233,32 @@ local farmConfig = ...
                 y.progressHint.Visible = n ~= nil or a ~= y.summary.Text
                 y.fill.Size = UDim2.fromScale(math.clamp(n or 0, 0, 1), 1)
             end
+            local function dashboardBanner(parent)
+                local image = R("ImageLabel", parent, {
+                    Name = "WinterFarm", Size = UDim2.fromScale(1, 1), BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(24, 55, 108), ScaleType = Enum.ScaleType.Crop,
+                })
+                Z(image, 12)
+                local shade = h(image, UDim2.fromScale(1, 1), nil, theme.base)
+                y.dashboardShade = shade
+                Z(shade, 12)
+                R("UIGradient", shade)
+                -- Keep the profile usable even when local image loading is unavailable.
+                task.spawn(function()
+                    local ok, uri = pcall(function()
+                        local asset = getcustomasset or getsynasset
+                        if not asset or not writefile then return end
+                        local file = "Nexora-winter-119f0934.jpg"
+                        if not (isfile and isfile(file)) then
+                            local bytes = game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-winter.jpg")
+                            if #bytes ~= 259009 or bytes:sub(1, 2) ~= string.char(255, 216) then return end
+                            writefile(file, bytes)
+                        end
+                        return asset(file)
+                    end)
+                    if ok and type(uri) == "string" and image.Parent then image.Image = uri end
+                end)
+            end
             local function sE()
                 local I, p = y.profile, y.dashboard
                 if not I or not p then
@@ -5232,53 +5267,38 @@ local farmConfig = ...
                 if not y.home then
                     local k = N(h(eE.Dashboard.left, UDim2.new(1, 0, 0, 465)))
                     k.Name, k.LayoutOrder, y.home = "NexoraDashboard", 4, k
-                    y.farm = h(k, UDim2.new(1,0,0,74))
-
-                    y.greeting = window:Literal(
-                        D(y.farm, "", 97, 26, -110, 30, 22, theme.text, Enum.Font.BuilderSansExtraBold)
-                    )
-                    y.whereIcon = h(y.farm, UDim2.fromOffset(8,8), UDim2.fromOffset(4,52), theme.run)
-                    Z(y.whereIcon,4)
-                    y.where = window:Literal(D(y.farm, "", 117, 59, -127, 21, 13, theme.text, i.bold))
-
-                    local e = h(k, UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 107))
-                    y.license = e
-                    local m = uiOptions.license and "Premium"
-                        or ({ premium = "Premium", developer = "Developer", free = "Free", key = "Key" })[uiOptions.tier]
-                        or "Nexora"
-                    if m == "Premium" then
-                        local L = h(e, UDim2.fromOffset(14, 12), UDim2.fromOffset(0, 16))
-                        for y, I in ipairs({
-                            { 0, 2, 2, 7, -16 },
-                            { 3, 4, 4, 2, 36 },
-                            { 5, 3, 6, 2, -60 },
-                            { 9, 3, 6, 2, 60 },
-                            { 11, 4, 4, 2, -36 },
-                            { 13, 2, 2, 7, 16 },
-                            { 7, 7, 11, 1, 0 },
-                            { 7, 10, 10, 1, 0 },
-                        }) do
-                            local E =
-                                h(L, UDim2.fromOffset(I[3], I[4]), UDim2.fromOffset(I[1], I[2] + 1), theme.accent)
-                            E.AnchorPoint, E.Rotation = Vector2.new(0.5, 0.5), I[5]
-                        end
-                    else
-                        H(e, "shield", 15, 0, 14, theme.accent)
-                    end
-                    local o = m == "Premium" and 82 or 106
-                    D(e, m, 19, 10, o - 19, 24, 13, theme.accent, i.bold)
-                    y.validity = window:Literal(D(e, "", o, 10, -o - 92, 24, 13, theme.muted))
-                    y.validity.Name = "LicenseValidity"
-                    local g = t(e, "Lisensi", -85, 85, function()
+                    y.farm = h(k, UDim2.new(1, 0, 0, 260))
+                    dashboardBanner(y.farm)
+                    -- Reuse the local player's headshot, including existing privacy controls.
+                    local portrait = I.avatar
+                    portrait.Parent, portrait.Visible = y.farm, portrait.Image ~= ""
+                    Q(portrait:GetPropertyChangedSignal("Image"), function()
+                        window:UpdateHome()
+                    end)
+                    portrait.AnchorPoint = Vector2.new(0, 0.5)
+                    portrait:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+                    local badge = h(portrait, UDim2.fromScale(.29, .29), UDim2.fromScale(.7, .7), theme.base)
+                    badge.Rotation = 14
+                    Z(badge, 5)
+                    F(badge, theme.text)
+                    local logo = h(badge, UDim2.fromScale(.62, .62), UDim2.fromScale(.19, .19), theme.text)
+                    h(logo, UDim2.fromScale(.3, .3), UDim2.fromScale(.35, .35), theme.base)
+                    y.handle = window:Literal(D(y.farm, "", 0, 0, 180, 22, 15, theme.text, i.bold))
+                    y.greeting = window:Literal(D(y.farm, "", 0, 0, 220, 54, 44, theme.text, Enum.Font.BuilderSansExtraBold))
+                    y.nameCaption = D(y.farm, "Nama Growblox", 0, 0, 180, 21, 14, theme.muted, i.bold)
+                    y.whereIcon = h(y.farm, UDim2.fromOffset(9, 9), nil, theme.run)
+                    Z(y.whereIcon, 5)
+                    y.where = window:Literal(D(y.farm, "", 0, 0, 220, 23, 14, theme.text, i.bold))
+                    local g = t(y.farm, "Info", -86, 74, function()
                         window:Notepad(
                             window:Translate("Sesi dan akun"),
                             table.concat({
-                                "Nexora " .. (uiOptions.version .. ("  ·  " .. m)),
-                                uiOptions.license and y.licenseText(true) or "",
-                                I.handle.Text,
+                                "Nexora " .. uiOptions.version,
+                                y.handle.Text,
+                                "Growblox  ·  " .. y.greeting.Text,
                                 "",
                                 "World  ·  " .. p.world.Text,
-                                window:Translate("Lama sesi") .. ("  ·  " .. p.uptime.Text),
+                                window:Translate("Durasi sesi") .. "  ·  " .. p.uptime.Text,
                                 window:Translate("Fitur aktif")
                                     .. ("  ·  " .. (p.feature and p.feature.Text or "—")),
                                 window:Translate("Perangkat")
@@ -5288,12 +5308,13 @@ local farmConfig = ...
                             }, "\n")
                         )
                     end)
-                    g.TextColor3, g.Position, g.Size =
-                        theme.accent, UDim2.new(1, -88, 0, 6), UDim2.fromOffset(88, 32);
-                    (A(g, 1, theme.accent)).Rotation = -90
+                    g.BackgroundColor3, g.BackgroundTransparency = theme.base, 0.35
+                    g.TextColor3, g.Size = theme.text, UDim2.fromOffset(74, 31)
+                    y.dashboardInfo = g
+                    g.Text = "Info"
                     local x = j(k, 0, 151, 0, 115, theme.base)
                     x.Name, y.sessionCard = "Session", x
-                    D(x, "Aktivitas saat ini",16,14,-130,26,15,theme.text,i.bold)
+                    y.activityTitle = D(x, "Aktivitas saat ini", 16, 10, 190, 22, 13, theme.muted, i.bold)
                     y.stopButton = P(x,"Berhenti")
                     y.stopButton.BackgroundColor3 = theme.base
                     F(y.stopButton,uiResources.stopEdge)
@@ -5330,48 +5351,6 @@ local farmConfig = ...
                     Z(b, 4)
                     y.fill = h(b, UDim2.fromScale(0, 1), nil, theme.run)
                     Z(y.fill, 4)
-                    local K = h(k, UDim2.new(1, 0, 0, 109), UDim2.fromOffset(0, 281))
-                    y.quick, y.tiles, y.tileArt = K, {}, {}
-                    Z(K,16)
-                    F(K,theme.border)
-                    D(K, "Akses cepat", 16, 12, -157, 25, 15, theme.text, i.bold)
-                    local w = t(K, "Panduan pemula", -147, 147, function()
-                        uiResources.showHelp()
-                    end)
-                    w.Position, w.Size, w.TextColor3 =
-                        UDim2.new(1, -157, 0, 12), UDim2.fromOffset(147, 25), theme.accent
-                    w.TextXAlignment = Enum.TextXAlignment.Right
-                    local B = h(w, UDim2.fromOffset(14, 10), UDim2.fromOffset(21, 8))
-                    Z(B, 2)
-                    F(B, theme.accent)
-                    h(B, UDim2.fromOffset(1, 11), UDim2.fromOffset(7, 0), theme.accent)
-                    w.TextXAlignment = Enum.TextXAlignment.Right
-                    for L, I in ipairs({ "Auto Rotasi", "Auto PnB", "Auto Plant/Harvest", "Auto Buy Pack" }) do
-                        local E = P(K, "")
-                        E.BackgroundColor3, E.AutoButtonColor, E.Name = rgb(8, 8, 8), false, "Quick" .. L;
-                        (E:FindFirstChildOfClass("UICorner")).CornerRadius = UDim.new(0, 11)
-                        F(E, rgb(72, 72, 72))
-                        local p = aE(E, L, 13, 12, 26)
-                        local k = A(E, -13)
-                        k.Position, k.Rotation = UDim2.new(1, -13, 0, 19), -135
-                        h(k, UDim2.fromOffset(1, 9), UDim2.fromOffset(5, -1), theme.muted)
-                        local z = D(
-                            E,
-                            I,
-                            12,
-                            45,
-                            -16,
-                            21,
-                            13,
-                            eE[I].locked and theme.accent or theme.text,
-                            Enum.Font.BuilderSansExtraBold
-                        )
-                        y.tileArt[L] = { image = p, title = z, arrow = k }
-                        Q(E.Activated, function()
-                            window:SelectTab(I)
-                        end)
-                        y.tiles[L] = E
-                    end
                     WE(k)
                 end
                 o(I.card, { Visible = false })
@@ -5382,63 +5361,16 @@ local farmConfig = ...
                     o(p.users, { Visible = false })
                 end
             end
-            function y.licenseText(y)
-                local I = uiOptions.license
-                if not I then
-                    return uiOptions.version .. "  ·  Roblox"
-                end
-                local E = language == "en"
-                local p = E and "Permanent" or "Permanen"
-                if I.expires > 0 then
-                    local L = I.expires - os.time()
-                    if L <= 0 then
-                        p = E and "Expired" or "Kedaluwarsa"
-                    else
-                        local y = L >= 86400 and 86400 or L >= 3600 and 3600 or 60
-                        local I = math.ceil(L / y)
-                        local c = y == 86400 and (E and "day" or "hari")
-                            or y == 3600 and (E and "hour" or "jam")
-                            or (E and "minute" or "menit")
-                        p = E and (I .. (" " .. (c .. ((I == 1 and "" or "s") .. " left"))))
-                            or ("Sisa " .. (I .. (" " .. c)))
-                    end
-                end
-                if I.limit > 0 then
-                    local L = I.device and (E and "device" or "perangkat") or "slot"
-                    p = p
-                        .. (
-                            " · "
-                            .. (
-                                I.used
-                                .. ("/" .. (I.limit .. (" " .. (L .. (E and (I.limit > 1 and "s") or "")))))
-                            )
-                        )
-                end
-                if y and I.expires > 0 then
-                    p = p
-                        .. (
-                            "\n"
-                            .. (
-                                (E and "Expires" or "Berakhir")
-                                .. (" · " .. (os.date("!%d-%m-%Y %H:%M", I.expires + 25200) .. " WIB"))
-                            )
-                        )
-                end
-                return p
-            end
             function window.UpdateHome(I)
                 if not y.mounted or not y.home then
                     return
                 end
-                local E = y.licenseText(false)
-                if y.validity.Text ~= E then
-                    y.validity.Text = E
-                end
                 local p, z = y.dashboard, y.profile
-                if y.lastImage ~= z.avatar.Image then
-                    y.lastImage = z.avatar.Image
-                    y.greeted = nil
-                end
+                p.sample()
+                local hidden = z.avatar.Image == ""
+                z.avatar.Visible = not hidden
+                y.handle.Text = hidden and "@******" or "@" .. (p.username or "—")
+                y.greeting.Text = hidden and "******" or (p.gameName or "—")
                 y.current = NE[y.owner] or (uiOptions.rotationLocked and "Auto PnB" or "Auto Rotasi")
                 y.featureIcon.Image = kE[y.current] or kE.Dashboard
                 y.activity.Text = y.current
@@ -5454,6 +5386,9 @@ local farmConfig = ...
                 y.fill.BackgroundColor3 = a == "run" and theme.run or theme.muted
                 y.hudFill.BackgroundColor3 = y.fill.BackgroundColor3
                 y.stopButton.Visible = (a == "run" or a == "wait") and type(p.stop) == "function"
+                if not y.mobile then
+                    y.go.Position = UDim2.new(1, -151, 0, y.stopButton.Visible and 10 or 32)
+                end
                 if y.surgNote then
                     y.surgNote.Text = y.owner == "surg" and (a ~= "off" and y.tag.Text) or translate("Nonaktif")
                 end
@@ -5475,11 +5410,6 @@ local farmConfig = ...
                     b()
                 end
                 rE(p)
-                if y.greeted ~= language then
-                    y.greeted = language
-                    local L = y.lastImage == "" and "******" or y.display
-                    y.greeting.Text = (language == "en" and "Hello, " or "Halo, ") .. L
-                end
             end
             local function iE()
                 local L = y.controls["Auto Rotasi"]
@@ -6183,47 +6113,57 @@ local farmConfig = ...
                     return
                 end
                 local mobile = L
-                local top = mobile and 208 or 156
-                local height = 202
-                y.home.Size = UDim2.new(1,0,0,top + height + (mobile and 216 or 0) + 54)
-                y.greeting.Position, y.greeting.Size = UDim2.fromOffset(2,0), UDim2.new(1,-8,0,40)
-                y.greeting.TextSize = mobile and 28 or 34
-                y.where.Position,y.where.Size = UDim2.fromOffset(20,42),UDim2.new(1,-24,0,26)
-                y.metrics.Position,y.metrics.Size = UDim2.fromOffset(0,78),UDim2.new(1,0,0,mobile and 116 or 62)
-                local columns = mobile and 2 or 4
-                for index,cell in ipairs(y.cells) do
-                    cell.Size = UDim2.new(1/columns,0,0,48)
-                    cell.Position = UDim2.new(((index-1)%columns)/columns,0,0,4+math.floor((index-1)/columns)*56)
+                local narrow = mobile and y.width < 650
+                local banner = mobile and 186 or math.clamp(y.height - 351, 145, 298)
+                local stats = narrow and 126 or 76
+                local activity = mobile and 178 or 104
+                local top = banner + stats + 24
+                y.home.Size = UDim2.new(1, 0, 0, top + activity + 3)
+                y.farm.Size = UDim2.new(1, 0, 0, banner)
+                local size = mobile and 70 or math.min(132, banner - 32)
+                local avatar = y.profile.avatar
+                avatar.Position, avatar.Size = UDim2.new(0, mobile and 12 or 24, 0.5, 0), UDim2.fromOffset(size, size)
+                local left = size + (mobile and 25 or 45)
+                local width = mobile and y.width - left - 37 or 305
+                y.dashboardInfo.Position = UDim2.new(1, -84, 0, 8)
+                y.dashboardShade:FindFirstChildOfClass("UIGradient").Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 0.03), NumberSequenceKeypoint.new(mobile and 0.65 or 0.33, 0.24),
+                    NumberSequenceKeypoint.new(mobile and 1 or 0.58, 1),
+                })
+                y.handle.Position, y.handle.Size = UDim2.new(0, left, 0.5, -62), UDim2.fromOffset(mobile and width - 78 or width, 23)
+                y.greeting.Position, y.greeting.Size = UDim2.new(0, left, 0.5, -39), UDim2.fromOffset(width, 52)
+                y.greeting.TextSize = mobile and 31 or 44
+                y.nameCaption.Position = UDim2.new(0, left, 0.5, 13)
+                y.whereIcon.Position = UDim2.new(0, left, 0.5, 46)
+                y.where.Position, y.where.Size = UDim2.new(0, left + 17, 0.5, 39), UDim2.fromOffset(width - 17, 23)
+                y.metrics.Position, y.metrics.Size = UDim2.fromOffset(0, banner + 12), UDim2.new(1, 0, 0, stats)
+                for index, cell in ipairs(y.cells) do
+                    local second = narrow and index > 2
+                    local columns = narrow and (second and 3 or 2) or 5
+                    local col = second and index - 3 or index - 1
+                    cell.Size = UDim2.new(1 / columns, 0, 0, 49)
+                    cell.Position = UDim2.new(col / columns, 0, 0, narrow and (second and 69 or 8) or 13)
+                    cell.Divider.Visible = col > 0
                     y.stats[index].TextSize = mobile and 18 or 22
-                    y.stats[index].Size = UDim2.new(1,-18,0,29)
                 end
-                y.sessionCard.Position = UDim2.fromOffset(0,top)
-                y.sessionCard.Size = UDim2.new(mobile and 1 or .52,mobile and 0 or -7,0,height)
-                y.quick.Position = mobile and UDim2.fromOffset(0,top+216) or UDim2.new(.52,7,0,top)
-                y.quick.Size = UDim2.new(mobile and 1 or .48,mobile and 0 or -7,0,height)
-                y.license.Position = UDim2.new(0,0,1,-44)
-                y.license.Size = UDim2.new(1,0,0,44)
-                y.badge.Visible = false
-                y.tag.Position,y.tag.Size = UDim2.new(1,-108,0,14),UDim2.fromOffset(92,26)
-                y.activity.Position,y.activity.Size = UDim2.fromOffset(16,47),UDim2.new(1,-116,0,27)
-                y.summary.Position,y.summary.Size = UDim2.fromOffset(16,77),UDim2.new(1,-32,0,21)
-                y.fill.Parent.Position = UDim2.fromOffset(17,129)
-                y.percent.Position = UDim2.new(1,-16,0,51)
-                y.progressHint.Position,y.progressHint.Size = UDim2.fromOffset(16,101),UDim2.new(1,-32,0,20)
-                y.go.Position,y.go.Size = UDim2.fromOffset(16,149),UDim2.new(.5,-21,0,40)
-                y.stopButton.Position,y.stopButton.Size = UDim2.new(.5,5,0,149),UDim2.new(.5,-21,0,40)
-                for index,button in ipairs(y.tiles) do
-                    local col = (index-1)%2
-                    button.Size = UDim2.new(.5,-21,0,65)
-                    button.Position = UDim2.new(col*.5,col==0 and 16 or 5,0,47+math.floor((index-1)/2)*74)
-                    local art=y.tileArt[index]
-                    art.arrow.Visible=false
-                    art.image.AnchorPoint=Vector2.new(.5,0)
-                    art.image.Position,art.image.Size=UDim2.new(.5,0,0,8),UDim2.fromOffset(20,20)
-                    art.title.Position,art.title.Size=UDim2.fromOffset(3,30),UDim2.new(1,-6,0,31)
-                    art.title.TextXAlignment,art.title.TextWrapped=Enum.TextXAlignment.Center,true
-                    art.title.TextSize=mobile and 13 or 14
-                end
+                y.sessionCard.Position, y.sessionCard.Size = UDim2.fromOffset(0, top), UDim2.new(1, 0, 0, activity)
+                y.badge.Visible = not mobile
+                y.badge.Position = UDim2.fromOffset(16, 39)
+                y.activityTitle.Position, y.activityTitle.Size = UDim2.fromOffset(16, 9), UDim2.fromOffset(148, 22)
+                y.tag.Position, y.tag.Size = UDim2.new(mobile and 1 or 0, mobile and -104 or 169, 0, 8), UDim2.fromOffset(88, 24)
+                y.activity.Position = UDim2.fromOffset(mobile and 16 or 68, 36)
+                y.activity.Size = mobile and UDim2.new(1,-32,0,26) or UDim2.fromOffset(281,26)
+                y.summary.Position = UDim2.fromOffset(mobile and 16 or 68, 63)
+                y.summary.Size = mobile and UDim2.new(1,-32,0,20) or UDim2.fromOffset(281,20)
+                y.progressHint.Position = UDim2.fromOffset(mobile and 16 or 365, mobile and 85 or 33)
+                y.progressHint.Size = UDim2.new(1, mobile and -105 or -616, 0, 21)
+                y.percent.Position = UDim2.new(1, mobile and -16 or -169, 0, mobile and 85 or 33)
+                y.fill.Parent.Position = UDim2.fromOffset(mobile and 16 or 365, mobile and 111 or 64)
+                y.fill.Parent.Size = UDim2.new(1, mobile and -32 or -534, 0, 6)
+                y.go.Position = mobile and UDim2.fromOffset(16,126) or UDim2.new(1,-151,0,10)
+                y.stopButton.Position = mobile and UDim2.new(.5,5,0,126) or UDim2.new(1,-151,0,55)
+                y.go.Size = mobile and UDim2.new(.5,-21,0,39) or UDim2.fromOffset(135,39)
+                y.stopButton.Size = y.go.Size
             end
 
             function y.resize(L)
