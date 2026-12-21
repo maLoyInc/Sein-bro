@@ -1651,12 +1651,13 @@ local farmConfig = ...
         local O = R("UIScale", J, {})
         local function H(L, y, I, p)
             if tweenService.Create then
-                (tweenService:Create(
+                local tween = tweenService:Create(
                     L,
                     TweenInfo.new(I or 0.22, p or Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
                     y
-                )):Play()
-                return
+                )
+                tween:Play()
+                return tween
             end
             for f, X in pairs(y) do
                 L[f] = X
@@ -2327,6 +2328,9 @@ local farmConfig = ...
             -- One scroll position per tab, independent of screen orientation.
             local z = scrollPane(12, c, K-24)
             z.Name = "FeatureContent"
+            if y.tab ~= "Dashboard" then
+                z:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 10)
+            end
             local n = uiResources.tabGroups[y.tab]
             local e = YE(z, n and n[1] or nil, 20, n and n[2])
             if y.plain then e.Visible = false end
@@ -2761,7 +2765,12 @@ local farmConfig = ...
                     or (uiResources.layout.mounted and Enum.Font.BuilderSansMedium or i.body)
             end
             uiResources.layout.closeOverflow()
-            uiResources.layout.placeTabs()
+            -- Feature tabs share one footprint. Only switching to/from Profile changes it.
+            if uiResources.layout.mounted and (I == "Dashboard") ~= (y == "Dashboard") then
+                LE()
+            else
+                uiResources.layout.placeTabs()
+            end
             if uiResources.layout.mounted then
                 for _, field in ipairs(uiResources.layout.fields) do
                     local control = field.control
@@ -2806,7 +2815,7 @@ local farmConfig = ...
             local I = O.Scale
             O.Scale = I * 0.94
             J.Position = UDim2.fromScale(0.5, 0.5)
-            H(O, { Scale = I }, 0.32, Enum.EasingStyle.Back)
+            uiResources.layout.revealTween = H(O, { Scale = I }, 0.32, Enum.EasingStyle.Back)
         end
         do
             local function L(L, y)
@@ -5075,7 +5084,7 @@ local farmConfig = ...
                         note.Size = split and UDim2.new(1,-80,0,20) or UDim2.new(0,math.max(0,reserve-10),1,0)
                         note.TextXAlignment = split and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
                     end
-                    group.height = split and 54 or 44
+                    group.height = split and 54 or 40
                     head.Size = UDim2.new(1,0,0,group.height)
                     title.Position = UDim2.fromOffset(42, split and 6 or 0)
                     title.Size = split and UDim2.new(1,-82,0,21) or UDim2.new(1,-82-reserve,1,0)
@@ -6317,7 +6326,7 @@ local farmConfig = ...
                 if not box.stateTag then
                     card.Name = "Session"
                     local pad = card:FindFirstChildOfClass("UIPadding")
-                    o(pad, { PaddingTop=UDim.new(0,12), PaddingBottom=UDim.new(0,12),
+                    o(pad, { PaddingTop=UDim.new(0,10), PaddingBottom=UDim.new(0,10),
                         PaddingLeft=UDim.new(0,14), PaddingRight=UDim.new(0,14) })
                     card:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,10)
                     local tag = M(row,"OFF",12)
@@ -6342,7 +6351,7 @@ local farmConfig = ...
                     if box.action then
                         box.action.AnchorPoint = Vector2.new(1,0)
                         box.action.Position = UDim2.new(1,0,0,0)
-                        box.action.Size = UDim2.fromOffset(128,40)
+                        box.action.Size = UDim2.fromOffset(116,38)
                     end
                     box.meter = h(card,UDim2.new(1,0,0,20))
                     box.meter.LayoutOrder, box.meter.Visible = 8, false
@@ -6355,11 +6364,11 @@ local farmConfig = ...
                     box.meterLabel.TextXAlignment = Enum.TextXAlignment.Right
                 end
                 local narrow = y.width < 680
-                row.Size = UDim2.new(1,0,0,40)
-                box.stateTag.Position = UDim2.fromOffset(0,6)
+                row.Size = UDim2.new(1,0,0,38)
+                box.stateTag.Position = UDim2.fromOffset(0,5)
                 local text = box.message.Parent
-                text.Position = narrow and UDim2.fromOffset(0,50) or UDim2.fromOffset(120,0)
-                text.Size = UDim2.new(1,narrow and 0 or (box.action and -264 or -120),0,0)
+                text.Position = narrow and UDim2.fromOffset(0,46) or UDim2.fromOffset(118,0)
+                text.Size = UDim2.new(1,narrow and 0 or (box.action and -248 or -118),0,0)
             end
             local function placePane(pane, left, width, top)
                 pane.Position = UDim2.fromOffset(left - 1, top - 1)
@@ -6461,19 +6470,43 @@ local farmConfig = ...
                 y.stopButton.Position, y.stopButton.Size = y.go.Position, y.go.Size
             end
 
+            local function windowSize(viewport)
+                local portrait = viewport.X < 760 and viewport.X <= viewport.Y
+                local zoom = y.maxZoom(viewport)
+                local availableX, availableY, width, minHeight, maxHeight
+                if window.activeTab == "Dashboard" then
+                    local margin = portrait and 18 or 24
+                    availableX, availableY = viewport.X - margin, viewport.Y - margin
+                    width = portrait and math.clamp(availableX, 372, 730) or K
+                    minHeight, maxHeight = portrait and w or 492, portrait and 1100 or w
+                else
+                    -- Narrow the canvas first so labels keep their normal font size.
+                    -- 852 units fit five navigation pills and both menu buttons.
+                    availableX = viewport.X - math.clamp(viewport.X * (portrait and .08 or .14), 24, 144)
+                    availableY = viewport.Y - math.clamp(viewport.Y * .10, 28, 84)
+                    zoom = math.min(zoom, portrait and 1 or .92)
+                    width = portrait and math.clamp(math.floor(availableX), 372, 640)
+                        or math.clamp(math.floor(availableX / zoom), 720, 852)
+                    minHeight = portrait and 620 or 492
+                    -- Keep the same proportions on tablets with less horizontal space.
+                    maxHeight = portrait and 724 or math.round(width * 600 / 852)
+                end
+                local scale = math.clamp(math.min(availableX / width, availableY / minHeight), .1, zoom)
+                local height = math.clamp(math.floor(availableY / scale + (portrait and .5 or 0)), minHeight, maxHeight)
+                return portrait, width, height, scale
+            end
             function y.resize(L)
                 tE()
-                local I = L.X < 760 and L.X <= L.Y
-                y.mobile = I
+                if y.revealTween then
+                    y.revealTween:Cancel()
+                    y.revealTween = nil
+                end
+                local I, width, height, scale = windowSize(L)
+                y.mobile, y.width, y.height = I, width, height
+                O.Scale = scale
                 local E = I
-                local p = I and 18 or 24
-                local k = I and math.clamp(L.X - p, 372, 730) or K
-                local z = math.clamp(math.min((L.X - p) / k, (L.Y - p) / (I and w or 492)), 0.1, y.maxZoom(L))
-                y.width = k
-                y.height = I and math.clamp(math.floor((L.Y - p) / z + 0.5), w, 1100) or math.clamp(math.floor((L.Y-p)/z),492,w)
-                O.Scale = z
                 local a = E and 48 or 56
-                o(J, { Size = UDim2.fromOffset(k, y.height) })
+                o(J, { Size = UDim2.fromOffset(width, height) })
                 if y.constrain then
                     y.constrain()
                 end
