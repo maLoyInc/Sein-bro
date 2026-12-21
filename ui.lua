@@ -103,8 +103,6 @@ local farmConfig = ...
             ["Buka menu"] = "Open menu",
             ["Dihentikan dari Mini HUD"] = "Stopped from Mini HUD",
             Tampilan = "Appearance",
-            ["Tampilan antarmuka"] = "Interface",
-            Lama = "Original",
             ["Buka semua"] = "Expand all",
             Ringkas = "Collapse",
             Pemula = "Beginner",
@@ -1169,10 +1167,10 @@ local farmConfig = ...
             warning = rgb(255, 131, 0),
             error = rgb(255, 32, 41),
             off = rgb(135, 135, 135),
-            warnBg = rgb(52, 43, 24),
-            errorBg = rgb(58, 30, 26),
+            warnBg = rgb(63, 51, 30),
+            errorBg = rgb(69, 36, 32),
             stop = rgb(0, 0, 0),
-            runBg = rgb(42, 84, 33),
+            runBg = rgb(41, 60, 36),
         }
         local uiResources = {
             layout = {
@@ -1184,7 +1182,7 @@ local farmConfig = ...
                 advanced = uiOptions.advanced == true,
             },
             head = rgb(8, 8, 8),
-            hint = rgb(169, 169, 169),
+            hint = theme.muted,
             dark = rgb(0, 0, 0),
             runText = rgb(205, 205, 205),
             stopEdge = rgb(72, 72, 72),
@@ -1250,7 +1248,7 @@ local farmConfig = ...
         local K, w = 1000, 660
         local B
         window.OnLanguageChanged = function()
-            if uiResources.layout.active then
+            if uiResources.layout.mounted then
                 uiResources.layout.updateHeader()
             end
             if uiResources.layout.placeTabs then uiResources.layout.placeTabs() end
@@ -1321,32 +1319,7 @@ local farmConfig = ...
                 ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
             })
         end
-        local function C(L, y, I)
-            if uiResources.layout.active then
-                return
-            end
-            return R("UIGradient", L, {
-                Name = "OriginalFinish",
-                Rotation = I or 90,
-                Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(y, y, y)),
-            })
-        end
         do
-            local function L(L, y, I)
-                return ColorSequence.new({
-                    ColorSequenceKeypoint.new(0, rgb(255, 255, 255)),
-                    ColorSequenceKeypoint.new(0.46, L),
-                    ColorSequenceKeypoint.new(0.91, y),
-                    ColorSequenceKeypoint.new(1, I),
-                })
-            end
-            local y = {
-                primary = L(rgb(242, 250, 241), rgb(227, 242, 223), rgb(216, 233, 211)),
-                secondary = L(rgb(230, 233, 231), rgb(178, 186, 183), rgb(148, 155, 153)),
-                field = L(rgb(242, 244, 242), rgb(224, 230, 226), rgb(207, 217, 211)),
-                shortcut = L(rgb(247, 249, 247), rgb(227, 233, 228), rgb(216, 225, 218)),
-                rim = L(rgb(177, 188, 180), rgb(112, 122, 116), rgb(89, 97, 93)),
-            }
             uiResources.raised, uiResources.lip = rgb(16, 16, 16), rgb(77, 77, 77)
             uiResources.leaf, uiResources.leafEdge, uiResources.ink =
                 rgb(255, 255, 255), rgb(252, 252, 252), rgb(15, 15, 15)
@@ -1361,30 +1334,9 @@ local farmConfig = ...
                     return
                 end
                 uiResources.commands[L] = y
-                L.BackgroundColor3 = uiResources.layout.active and E[1] or theme.track
-                uiResources.edges[L].Color = uiResources.layout.active and E[2] or theme.border
-                L.TextColor3 = uiResources.layout.active and E[3] or theme.text
-            end
-            function uiResources.finish(L, I, E, p)
-                local c = uiResources.layout.active == true
-                local k = R("UIGradient", L, {
-                    Name = "R3Finish",
-                    Enabled = false,
-                    Rotation = I == "shortcut" and 62 or 86,
-                    Color = y[I],
-                })
-                if E then
-                    R("UIGradient", E, { Name = "R3Finish", Enabled = false, Rotation = 90, Color = y.rim })
-                end
-                p = p or L;
-                (p:GetPropertyChangedSignal("GuiState")):Connect(function()
-                    if not k.Enabled then
-                        return
-                    end
-                    local L = p.GuiState
-                    local y = L == Enum.GuiState.Press and -0.32 or L == Enum.GuiState.Hover and 0.22 or 0
-                    v(k, { Offset = Vector2.new(0, y) })
-                end)
+                L.BackgroundColor3 = E[1]
+                uiResources.edges[L].Color = E[2]
+                L.TextColor3 = E[3]
             end
         end
         local function h(L, y, I, E)
@@ -1424,8 +1376,6 @@ local farmConfig = ...
                     E,
                     { Rotation = 90, Color = ColorSequence.new(rgb(255, 255, 255), rgb(194, 209, 195)) }
                 )
-            else
-                C(E, 0.88)
             end
             return E
         end
@@ -1550,17 +1500,7 @@ local farmConfig = ...
         })
         Z(J, 10)
         J.BackgroundColor3 = rgb(0, 0, 0)
-        C(J, 0.66)
         local q = F(J, Color3.new(1, 1, 1))
-        R("UIGradient", q, {
-            Name = "OriginalFinish",
-            Rotation = 35,
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, rgb(76, 76, 76)),
-                ColorSequenceKeypoint.new(0.4, theme.border),
-                ColorSequenceKeypoint.new(1, theme.border),
-            }),
-        })
         local O = R("UIScale", J, {})
         local function H(L, y, I, p)
             if tweenService.Create then
@@ -1583,7 +1523,7 @@ local farmConfig = ...
         function uiResources.layout.fitDialogs()
             local L = uiResources.layout
             for y, I in pairs(L.dialogs) do
-                y.Scale = L.active and math.min(1, ((L.width or K) - 20) / I[1], ((L.height or w) - 20) / I[2])
+                y.Scale = L.mounted and math.min(1, ((L.width or K) - 20) / I[1], ((L.height or w) - 20) / I[2])
                     or 1
             end
         end
@@ -1596,7 +1536,7 @@ local farmConfig = ...
         end
         local function LE()
             local L = u.ViewportSize
-            if uiResources.layout.active then
+            if uiResources.layout.mounted then
                 local y = l.AbsoluteSize
                 if
                     y and (
@@ -1617,14 +1557,6 @@ local farmConfig = ...
         local fE = h(J, UDim2.new(1, 0, 0, 52), nil, theme.base)
         fE.Active = true
         Z(fE, 10)
-        R("UIGradient", fE, {
-            Name = "OriginalFinish",
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.86),
-                NumberSequenceKeypoint.new(0.42, 1),
-                NumberSequenceKeypoint.new(1, 1),
-            }),
-        })
         uiResources.layout.logo = V(fE, 28, 14, 12)
         local XE = M(fE, 'Nexora', 18)
         XE.RichText = true
@@ -1841,7 +1773,6 @@ local farmConfig = ...
                 LayoutOrder = I,
             })
             xE[k] = F(k)
-            C(k, 0.84)
             do
                 Z(k, c and 16 or 12)
                 if c then
@@ -2050,9 +1981,9 @@ local farmConfig = ...
         end
         function uiResources.button(L, y, I, E)
             local p = R("TextButton", L, {
-                BackgroundColor3 = uiResources.layout.active and uiResources.raised or theme.track,
+                BackgroundColor3 = uiResources.raised,
                 BorderSizePixel = 0,
-                AutoButtonColor = not uiResources.layout.active,
+                AutoButtonColor = false,
                 Text = y,
                 TextColor3 = theme.text,
                 TextSize = 12,
@@ -2061,9 +1992,8 @@ local farmConfig = ...
                 Size = UDim2.fromOffset(0, 26),
             })
             Z(p, 8)
-            local c = F(p, uiResources.layout.active and uiResources.lip or theme.border)
+            local c = F(p, uiResources.lip)
             uiResources.edges[p] = c
-            uiResources.finish(p, E and "primary" or "secondary", c)
             uiResources.command(p, y)
             local k =
                 R("UIPadding", p, { PaddingLeft = UDim.new(0, I and 29 or 11), PaddingRight = UDim.new(0, 11) })
@@ -2092,9 +2022,7 @@ local farmConfig = ...
             for L, y in ipairs(y) do
                 local c = uiResources.button(I, y[1], y[3])
                 c.Name = "RowAction"
-                if uiResources.layout.active then
-                    c.TextSize, c.Font = 14, i.bold
-                end
+                c.TextSize, c.Font = 14, i.bold
                 c.LayoutOrder = L
                 if y[2] then
                     Q(c.Activated, y[2])
@@ -2435,11 +2363,10 @@ local farmConfig = ...
                 end
             end
             function layout.placeTabs()
-                local modern=layout.active
-                local narrow=modern and layout.mobile
+                local narrow=layout.mobile
                 local width=narrow and layout.width or K
-                local top=modern and (narrow and 48 or 56) or 52
-                preferences.Position=UDim2.new(1,narrow and -238 or modern and -455 or -432,0,narrow and 5 or 8)
+                local top=narrow and 48 or 56
+                preferences.Position=UDim2.new(1,narrow and -238 or -455,0,narrow and 5 or 8)
                 local height=52
                 rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.new(1,0,0,height)
                 viewport = width - 112
@@ -2536,7 +2463,7 @@ local farmConfig = ...
         function window.SetVisible(L, y)
             l.Enabled, L.hidden = true, false
             J.Visible, KE.Visible = y, not y
-            if uiResources.layout.active and uiResources.layout.saveHud then
+            if uiResources.layout.mounted and uiResources.layout.saveHud then
                 uiResources.layout.saveHud()
             end
         end
@@ -2574,19 +2501,19 @@ local farmConfig = ...
                 E.page.Visible = p
                 nE[L].TextColor3 = c
                 nE[L].Font = p and i.bold
-                    or (uiResources.layout.active and Enum.Font.BuilderSansMedium or i.body)
+                    or (uiResources.layout.mounted and Enum.Font.BuilderSansMedium or i.body)
             end
             uiResources.layout.paintTabs()
             yE.Text = y
-            if y == "Auto PnB" and (uiResources.layout.active and L.refreshSpot) then
+            if y == "Auto PnB" and (uiResources.layout.mounted and L.refreshSpot) then
                 L.refreshSpot()
             end
-            if uiResources.layout.active then
+            if uiResources.layout.mounted then
                 uiResources.layout.updateHeader()
             end
             if EE then
                 EE.Visible = uiResources.howto[y] ~= nil
-                    or (uiResources.layout.active == true and y == "Dashboard")
+                    or (uiResources.layout.mounted == true and y == "Dashboard")
             end
             if t then
                 t(false)
@@ -2596,19 +2523,17 @@ local farmConfig = ...
             if J.Visible or KE.Visible then
                 return
             end
-            if uiOptions.r3 then
-                y:SetLayout(true)
-            end
+            uiResources.layout.mount(y)
             uiResources.layout.placeTabs()
             do
                 for L, y in pairs(eE) do
                     local I = y.box
-                    if I.action and (not I.r3Only and (#I.starts == 1 and I.starts[1].row)) then
+                    if I.action and (not I.dedicatedAction and (#I.starts == 1 and I.starts[1].row)) then
                         I.starts[1].row.Visible = false
                     end
                 end
             end
-            if uiResources.layout.active and uiResources.layout.hudState.minimized then
+            if uiResources.layout.mounted and uiResources.layout.hudState.minimized then
                 KE.Visible = true
                 return
             end
@@ -3167,11 +3092,7 @@ local farmConfig = ...
                     L.Text, L.TextSize, L.AutoButtonColor = translate(L.Text), 14, false
                     L.BackgroundColor3, L.TextColor3 =
                         E and uiResources.leaf or uiResources.raised, E and uiResources.ink or theme.text
-                    uiResources.finish(
-                        L,
-                        E and "primary" or "secondary",
-                        F(L, E and uiResources.leafEdge or uiResources.lip)
-                    )
+                    F(L, E and uiResources.leafEdge or uiResources.lip)
                 end
                 t(n, -271, 91, false)
                 t(a, -172, 72, false)
@@ -3191,10 +3112,10 @@ local farmConfig = ...
         end
         function uiResources.showHelp()
             local L = uiResources.howto[window.activeTab]
-            if uiResources.layout.active and window.activeTab == "Dashboard" then
+            if window.activeTab == "Dashboard" then
                 L = language == "en"
-                        and "Choose a shortcut or a tab. Expand a section to edit it. Press ? on a tab for help. Switch layouts in Misc."
-                    or "Pilih akses cepat atau tab. Ketuk judul bagian untuk membuka pengaturan. Tekan ? di tiap tab untuk panduan. Ganti tampilan melalui Misc."
+                        and "Choose a shortcut or a tab. Expand a section to edit it. Press ? on a tab for help."
+                    or "Pilih akses cepat atau tab. Ketuk judul bagian untuk membuka pengaturan. Tekan ? di tiap tab untuk panduan."
             end
             if not L then
                 return
@@ -3202,78 +3123,7 @@ local farmConfig = ...
             if t then
                 t(false)
             end
-            if uiResources.layout.active then
-                return uiResources.showReport("Cara pakai · " .. window.activeTab, L, { help = true })
-            end
-            if not uiResources.helpShade then
-                local L = R("TextButton", J, {
-                    Name = "SeinHelp",
-                    Text = "",
-                    AutoButtonColor = false,
-                    BorderSizePixel = 0,
-                    BackgroundColor3 = rgb(0, 0, 0),
-                    BackgroundTransparency = 0.45,
-                    Size = UDim2.fromScale(1, 1),
-                    ZIndex = 20,
-                    Visible = false,
-                })
-                local y = R("Frame", L, {
-                    Size = UDim2.fromOffset(460, 0),
-                    AutomaticSize = Enum.AutomaticSize.Y,
-                    AnchorPoint = Vector2.new(0.5, 0.5),
-                    Position = UDim2.fromScale(0.5, 0.5),
-                    BackgroundColor3 = theme.base,
-                    BorderSizePixel = 0,
-                    Active = true,
-                })
-                uiResources.dialog(y, 460, 300)
-                Z(y, 14)
-                F(y)
-                R("UIListLayout", y, { SortOrder = Enum.SortOrder.LayoutOrder })
-                local I = h(y, UDim2.new(1, 0, 0, 5), nil, theme.accent)
-                I.LayoutOrder = 0
-                local E = h(y, UDim2.new(1, 0, 0, 44))
-                E.LayoutOrder = 1
-                local p = uiResources.icon(E, uiResources.icons.eye, 16, theme.accent)
-                p.AnchorPoint, p.Position = Vector2.new(0, 0.5), UDim2.new(0, 14, 0.5, 0)
-                uiResources.helpTitle = M(E, "", 14)
-                uiResources.helpTitle.Position, uiResources.helpTitle.Size =
-                    UDim2.fromOffset(38, 0), UDim2.new(1, -90, 1, 0)
-                local c = P(E, "")
-                c.Position, c.Size, c.BackgroundTransparency =
-                    UDim2.new(1, -42, 0, 6), UDim2.fromOffset(32, 32), 1
-                local k = uiResources.icon(c, uiResources.icons.x, 16, theme.muted)
-                k.AnchorPoint, k.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5);
-                (h(y, UDim2.new(1, 0, 0, 1), nil, theme.border)).LayoutOrder = 2
-                local z = R("Frame", y, {
-                    BackgroundTransparency = 1,
-                    BorderSizePixel = 0,
-                    Size = UDim2.new(1, 0, 0, 0),
-                    AutomaticSize = Enum.AutomaticSize.Y,
-                    LayoutOrder = 3,
-                })
-                R("UIPadding", z, {
-                    PaddingTop = UDim.new(0, 12),
-                    PaddingBottom = UDim.new(0, 14),
-                    PaddingLeft = UDim.new(0, 14),
-                    PaddingRight = UDim.new(0, 14),
-                })
-                uiResources.helpText = U(z, "", 1)
-                uiResources.helpText.TextSize = 13
-                uiResources.helpShade = L
-                local function a()
-                    L.Visible = false
-                    if t == a then
-                        t = nil
-                    end
-                end
-                uiResources.hideHelp = a
-                Q(L.Activated, a)
-                Q(c.Activated, a)
-            end
-            uiResources.helpTitle.Text, uiResources.helpText.Text = "Cara pakai · " .. window.activeTab, L
-            uiResources.helpShade.Visible = true
-            t = uiResources.hideHelp
+            return uiResources.showReport("Cara pakai · " .. window.activeTab, L, { help = true })
         end
         if EE then
             Q(EE.Activated, uiResources.showHelp)
@@ -3282,173 +3132,7 @@ local farmConfig = ...
             if t then
                 t(false)
             end
-            if uiResources.layout.active then
-                return uiResources.showReport(y, I, E)
-            end
-            if not uiResources.notepad then
-                local L = R("TextButton", J, {
-                    Name = "SeinNotepad",
-                    Text = "",
-                    AutoButtonColor = false,
-                    BorderSizePixel = 0,
-                    BackgroundColor3 = rgb(0, 0, 0),
-                    BackgroundTransparency = 0.45,
-                    Size = UDim2.fromScale(1, 1),
-                    ZIndex = 20,
-                    Visible = false,
-                })
-                local y = h(L, UDim2.fromOffset(560, 360), UDim2.fromScale(0.5, 0.5), theme.base)
-                y.AnchorPoint, y.Active = Vector2.new(0.5, 0.5), true
-                uiResources.dialog(y, 560, 360)
-                Z(y, 14)
-                F(y)
-                Z(h(y, UDim2.new(1, 0, 0, 14), nil, theme.accent), 14)
-                h(y, UDim2.new(1, 0, 0, 9), UDim2.fromOffset(0, 5), theme.base)
-                local I = uiResources.icon(y, uiResources.icons.eye, 16, theme.accent)
-                I.AnchorPoint, I.Position = Vector2.new(0, 0.5), UDim2.new(0, 14, 0, 28)
-                local E = M(y, "", 14)
-                E.Position, E.Size = UDim2.fromOffset(38, 5), UDim2.new(1, -90, 0, 46)
-                E.TextTruncate = Enum.TextTruncate.AtEnd
-                local p = P(y, "")
-                p.Position, p.Size, p.BackgroundTransparency =
-                    UDim2.new(1, -42, 0, 12), UDim2.fromOffset(32, 32), 1
-                local k = uiResources.icon(p, uiResources.icons.x, 16, theme.muted)
-                k.AnchorPoint, k.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-                h(y, UDim2.new(1, 0, 0, 1), UDim2.fromOffset(0, 51), theme.border)
-                local z = R("ScrollingFrame", y, {
-                    Name = "Notes",
-                    Position = UDim2.fromOffset(14, 63),
-                    Size = UDim2.new(1, -28, 1, -116),
-                    BackgroundColor3 = theme.card,
-                    BorderSizePixel = 0,
-                    Active = true,
-                    ScrollBarThickness = 5,
-                    ScrollBarImageColor3 = theme.muted,
-                    CanvasSize = UDim2.new(),
-                    AutomaticCanvasSize = Enum.AutomaticSize.Y,
-                })
-                Z(z, 8)
-                R("UIPadding", z, {
-                    PaddingTop = UDim.new(0, 10),
-                    PaddingBottom = UDim.new(0, 10),
-                    PaddingLeft = UDim.new(0, 12),
-                    PaddingRight = UDim.new(0, 12),
-                })
-                R("UIListLayout", z, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
-                local a = U(z, "", 1, false)
-                a.Font, a.TextSize, a.TextTruncate = Enum.Font.Code, 13, Enum.TextTruncate.None
-                h(y, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -53), theme.border)
-                local n, e = uiResources.button(y, "Tutup", nil, true)
-                n.AnchorPoint, n.Position = Vector2.new(1, 0), UDim2.new(1, -14, 1, -40)
-                n.BackgroundColor3, n.TextColor3, e.Color = theme.accent, uiResources.dark, theme.accent
-                local m = uiResources.button(y, "Salin")
-                m.AnchorPoint, m.Position = Vector2.new(1, 0), UDim2.new(1, -96, 1, -40)
-                m.Visible = false
-                local function o()
-                    L.Visible = false
-                    if t == o then
-                        t = nil
-                    end
-                end
-                Q(m.Activated, function()
-                    local L = uiResources.notepad and uiResources.notepad.rawText
-                    if type(L) ~= "string" or L == "" then
-                        return
-                    end
-                    local y = setclipboard or toclipboard
-                    if type(y) == "function" and pcall(y, L) then
-                        m.Text = translate("Tersalin")
-                        task.delay(1.5, function()
-                            if window.alive and m.Parent then
-                                m.Text = translate("Salin")
-                            end
-                        end)
-                    else
-                        window:Notify("Executor tidak mendukung clipboard")
-                    end
-                end)
-                Q(L.Activated, o)
-                Q(p.Activated, o)
-                Q(n.Activated, o)
-                uiResources.notepad = { shade = L, caption = E, content = a, scroll = z, hide = o, copyBtn = m }
-            end
-            local p = uiResources.notepad
-            p.caption.Text = y
-            p.entries, p.actions = type(I) == "table" and I or nil, E
-            if p.entries then
-                p.rows = p.rows or {}
-                for L = #p.rows + 1, math.max(10, #p.entries), 1 do
-                    local y = L
-                    local I = h(p.scroll, UDim2.new(1, 0, 0, 34), nil, theme.card)
-                    I.Name, I.LayoutOrder = "WorldNoteRow", y + 1
-                    local E = M(I, "", 13)
-                    E.Size, E.Font, E.TextTruncate = UDim2.new(1, -154, 1, 0), i.mono, Enum.TextTruncate.AtEnd
-                    local c = M(I, "", 11, true)
-                    c.Position, c.Size = UDim2.fromOffset(0, 24), UDim2.new(1, -154, 0, 16)
-                    c.TextTruncate = Enum.TextTruncate.AtEnd
-                    local k = uiResources.button(I, "Hapus")
-                    k.AnchorPoint, k.Position, k.Size =
-                        Vector2.new(0, 0.5), UDim2.new(1, -142, 0.5, 0), UDim2.fromOffset(64, 26)
-                    local z = uiResources.button(I, "Warp")
-                    z.AnchorPoint, z.Position, z.Size =
-                        Vector2.new(0, 0.5), UDim2.new(1, -68, 0.5, 0), UDim2.fromOffset(64, 26)
-                    Q(k.Activated, function()
-                        local L = p.entries and p.entries[y]
-                        if p.shade.Visible and (L and (p.actions and p.actions.remove)) then
-                            p.actions.remove(L.slot)
-                        end
-                    end)
-                    Q(z.Activated, function()
-                        local L = p.entries and p.entries[y]
-                        if p.shade.Visible and (L and (p.actions and p.actions.warp)) then
-                            p.actions.warp(L.slot)
-                        end
-                    end)
-                    p.rows[y] = { row = I, name = E, status = c }
-                end
-            end
-            for L, y in ipairs(p.rows or {}) do
-                local I = p.entries and p.entries[L]
-                y.row.Visible = I ~= nil
-                if I then
-                    y.name.Text = string.format("%d. %s%s", L, I.name, I.active and "  (aktif)" or "")
-                    y.name.TextColor3 = I.active and theme.accent or theme.text
-                    y.row.Size = UDim2.new(1, 0, 0, I.status and 48 or 34)
-                    y.name.Position, y.name.Size =
-                        UDim2.fromOffset(0, I.status and 3 or 0), UDim2.new(1, -154, 0, I.status and 20 or 34)
-                    y.status.Visible, y.status.Text = I.status ~= nil, I.status or ""
-                    y.status.TextColor3 = I.ready and theme.accent or theme.warning
-                end
-            end
-            local k = p.entries
-                    and (E and E.empty or "Belum ada world farm. Tambahkan nama world di tab Auto Rotasi.")
-                or tostring(I or "")
-            p.rawText = (not p.entries) and k or nil
-            if p.copyBtn then
-                p.copyBtn.Visible = p.rawText ~= nil and p.rawText ~= ""
-                p.copyBtn.Text = translate("Salin")
-            end
-            p.content.Visible = not p.entries or #p.entries == 0
-            p.content.Text = k
-            if p.content.Visible and not p.entries then
-                local L, y = k:gsub("\n", "\n")
-                local I = math.ceil(16.25)
-                local E = (y + 1) * I + 14
-                local c, z = pcall(game.GetService, game, "TextService")
-                if c and (z and type(z.GetTextSize) == "function") then
-                    local L, y = pcall(z.GetTextSize, z, k, 13, Enum.Font.Code, Vector2.new(498, 100000))
-                    if L and (y and type(y.Y) == "number") then
-                        E = math.max(E, math.ceil(y.Y * 1.18) + 16)
-                    end
-                end
-                p.content.Size = UDim2.new(1, -6, 0, E)
-                p.scroll.CanvasSize = UDim2.fromOffset(0, E + 22)
-            else
-                p.content.Size = UDim2.new(1, 0, 0, 0)
-                p.scroll.CanvasSize = UDim2.new()
-            end
-            p.scroll.CanvasPosition = Vector2.new()
-            p.shade.Visible, t = true, p.hide
+            return uiResources.showReport(y, I, E)
         end
         window:SelectTab("Dashboard")
         for L, y in ipairs(aE) do
@@ -3468,7 +3152,7 @@ local farmConfig = ...
         do
             local L = j(fE, J)
             L.constrain = function()
-                if not uiResources.layout.active then
+                if not uiResources.layout.mounted then
                     return
                 end
                 local L, y, I = l.AbsoluteSize, J.AbsoluteSize, J.Position
@@ -3482,7 +3166,7 @@ local farmConfig = ...
                 end
             end
             Q(l:GetPropertyChangedSignal("AbsoluteSize"), function()
-                if uiResources.layout.active then
+                if uiResources.layout.mounted then
                     LE()
                     L.constrain()
                 end
@@ -3491,7 +3175,7 @@ local farmConfig = ...
         end
         function window.Notify(L, y, I)
             bE.Text = y ~= "" and y or "Siap"
-            if uiResources.layout.active then
+            if uiResources.layout.mounted then
                 uiResources.layout.toast(y)
             end
             I = I or gE[L.activeTab]
@@ -3506,22 +3190,16 @@ local farmConfig = ...
             if not y then
                 return
             end
-            y.Visible = (uiResources.layout.active or not L.r3Only)
-                and (
-                    L.live == true
-                    or #L.starts == 1
-                    or (uiResources.layout.active and (L.primaryToggle ~= nil or L.chooseActivity ~= nil))
-                )
+            y.Visible = L.live == true or #L.starts == 1 or L.primaryToggle ~= nil or L.chooseActivity ~= nil
             y.Text = L.live and "Stop" or "Mulai"
-            local I = uiResources.layout.active
-            y.BackgroundColor3 = L.live and theme.stop or (I and uiResources.leaf or theme.accent)
-            y.TextColor3 = L.live and theme.text or (I and uiResources.ink or uiResources.dark)
-            L.actionEdge.Color = L.live and uiResources.stopEdge or (I and uiResources.leafEdge or theme.accent)
+            y.BackgroundColor3 = L.live and theme.stop or uiResources.leaf
+            y.TextColor3 = L.live and theme.text or uiResources.ink
+            L.actionEdge.Color = L.live and uiResources.stopEdge or uiResources.leafEdge
             L.actionIcon.Visible = L.live == true
             if L.play then
-                L.play.Visible = I and (not L.live and not L.guide)
+                L.play.Visible = not L.live and not L.guide
             end
-            if I and (L.guide and not L.live) then
+            if L.guide and not L.live then
                 y.Text = L.tab == "Clear World"
                         and ((uiResources.layout.mobile or language == "en") and "Cek" or "Cek world")
                     or "Atur"
@@ -3535,7 +3213,7 @@ local farmConfig = ...
                     "rbxassetid://" .. uiResources.icons.square, theme.text
             end
             L.actionPad.PaddingLeft =
-                UDim.new(0, I and (uiResources.layout.mobile and 24) or (L.live or I) and 29 or 11)
+                UDim.new(0, uiResources.layout.mobile and 24 or 29)
         end
         local CE = 0
         function window.SetStatus(L, y, I, E, p, c)
@@ -3549,7 +3227,7 @@ local farmConfig = ...
                 local a = p == nil or p == L
                 local n = a and y or z.off
                 local e = (p == L or (p == nil and L == "build")) and I or ""
-                local m = uiResources.layout.active
+                local m = uiResources.layout.mounted
                     and (
                         not a
                         or (
@@ -3557,7 +3235,7 @@ local farmConfig = ...
                             and (y == "Siap. Semua fitur OFF." or y == "OFF" or y == "Siap" or y == "Ready")
                         )
                     )
-                if L == "build" and (uiResources.layout.active and uiResources.layout.stockNote) then
+                if L == "build" and (uiResources.layout.mounted and uiResources.layout.stockNote) then
                     uiResources.layout.stockNote.Text = m and e or ""
                     if m then
                         e = ""
@@ -3622,12 +3300,10 @@ local farmConfig = ...
             wE.BackgroundColor3, RE.Text =
                 theme[E],
                 c
-                    or (uiResources.layout.active and (uiResources.layout.dashboard and uiResources.layout.dashboard.uptime.Text))
+                    or (uiResources.layout.mounted and (uiResources.layout.dashboard and uiResources.layout.dashboard.uptime.Text))
                     or ""
             uiResources.layout.owner, uiResources.layout.status, uiResources.layout.kind = p, y, E
-            BE.Text = uiResources.layout.active and (NE[p] or "Nexora")
-                or (k and NE[p]) and (NE[p] .. ("  ·  " .. y))
-                or y
+            BE.Text = NE[p] or "Nexora"
         end
         local hE
         function window.SetProblem(L, y, I)
@@ -3733,11 +3409,11 @@ local farmConfig = ...
                 Q(L.Activated, function()
                     if n.live then
                         n.stopCall()
-                    elseif uiResources.layout.active and n.guide then
+                    elseif uiResources.layout.mounted and n.guide then
                         n.guide()
-                    elseif uiResources.layout.active and n.chooseActivity then
+                    elseif uiResources.layout.mounted and n.chooseActivity then
                         n.chooseActivity()
-                    elseif uiResources.layout.active and n.primaryToggle then
+                    elseif uiResources.layout.mounted and n.primaryToggle then
                         n.primaryToggle:Set(true)
                     elseif #n.starts == 1 then
                         n.starts[1]:Set(true)
@@ -3895,7 +3571,7 @@ local farmConfig = ...
             elseif I then
                 E.BackgroundColor3 = I
             end
-            uiResources.styleGuide(E, uiResources.layout.active)
+            uiResources.styleGuide(E, uiResources.layout.mounted)
             return E
         end
         function window.Profile(L, y, I, E, p, k)
@@ -4085,7 +3761,7 @@ local farmConfig = ...
                 if L.paintAction then
                     L.paintAction()
                 end
-                if L.updateNote and uiResources.layout.active then
+                if L.updateNote and uiResources.layout.mounted then
                     L.updateNote()
                 end
                 if E ~= false then
@@ -4138,7 +3814,7 @@ local farmConfig = ...
             })
             uiResources.remember(e, y, o, { kind = "input", caption = t, box = x, stacked = z, used = N })
             local function Y()
-                if uiResources.layout.active then
+                if uiResources.layout.mounted then
                     return
                 end
                 local L = t.Text or ""
@@ -4173,8 +3849,8 @@ local farmConfig = ...
                 W.PaddingTop, W.PaddingBottom = UDim.new(0, 7), UDim.new(0, 7)
                 local function L()
                     local L, y = x.Text:gsub("\n", "")
-                    local I = (y + 1) * (uiResources.layout.active and 18 or 16)
-                    local E = uiResources.layout.active
+                    local I = (y + 1) * (uiResources.layout.mounted and 18 or 16)
+                    local E = uiResources.layout.mounted
                             and math.max(
                                 58,
                                 16 * (y + 1) + 18,
@@ -4245,7 +3921,7 @@ local farmConfig = ...
                 local n = k < 1 and (((string.format("%.2f", B)):gsub("0+$", "")):gsub("%.$", ""))
                     or string.format("%d", B)
                 local e = m
-                if uiResources.layout.active and v then
+                if uiResources.layout.mounted and v then
                     e = translate(v)
                 end
                 W.Text = e and (n .. (" " .. e)) or n
@@ -4302,214 +3978,7 @@ local farmConfig = ...
             if t then
                 t(false)
             end
-            if uiResources.layout.active then
-                return uiResources.showChoice(L, y, I, E)
-            end
-            if not ME.shade then
-                ME.shade = R("TextButton", J, {
-                    Name = "SeinPicker",
-                    Text = "",
-                    AutoButtonColor = false,
-                    BorderSizePixel = 0,
-                    BackgroundColor3 = rgb(0, 0, 0),
-                    BackgroundTransparency = 0.45,
-                    Size = UDim2.fromScale(1, 1),
-                    ZIndex = 20,
-                    Visible = false,
-                })
-                local L = h(ME.shade, UDim2.fromOffset(560, 300), UDim2.fromScale(0.5, 0.5), theme.base)
-                L.AnchorPoint, L.Active = Vector2.new(0.5, 0.5), true
-                ME.dims = uiResources.dialog(L, 560, 300)
-                Z(L, 14)
-                F(L)
-                local y = h(L, UDim2.new(1, 0, 0, 14), nil, theme.accent)
-                Z(y, 14)
-                h(L, UDim2.new(1, 0, 0, 9), UDim2.fromOffset(0, 5), theme.base)
-                ME.icon = uiResources.icon(L, nil, 16, theme.accent)
-                ME.icon.AnchorPoint, ME.icon.Position = Vector2.new(0, 0.5), UDim2.new(0, 14, 0, 28)
-                ME.title = M(L, "", 14)
-                ME.title.Position, ME.title.Size = UDim2.fromOffset(38, 5), UDim2.new(1, -90, 0, 46)
-                ME.title.TextTruncate = Enum.TextTruncate.AtEnd
-                local I = P(L, "")
-                I.Position, I.Size, I.BackgroundTransparency =
-                    UDim2.new(1, -42, 0, 12), UDim2.fromOffset(32, 32), 1
-                local E = uiResources.icon(I, uiResources.icons.x, 16, theme.muted)
-                E.AnchorPoint, E.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-                h(L, UDim2.new(1, 0, 0, 1), UDim2.fromOffset(0, 51), theme.border)
-                ME.find = h(L, UDim2.new(1, -28, 0, 32), UDim2.fromOffset(14, 63), theme.card)
-                Z(ME.find, 8)
-                F(ME.find)
-                local p = uiResources.icon(ME.find, uiResources.icons.search, 14, uiResources.hint)
-                p.AnchorPoint, p.Position = Vector2.new(0, 0.5), UDim2.new(0, 10, 0.5, 0)
-                ME.search = R("TextBox", ME.find, {
-                    Position = UDim2.fromOffset(32, 0),
-                    Size = UDim2.new(1, -40, 1, 0),
-                    BackgroundTransparency = 1,
-                    BorderSizePixel = 0,
-                    Text = "",
-                    PlaceholderText = "Cari nama...",
-                    PlaceholderColor3 = uiResources.hint,
-                    TextColor3 = theme.text,
-                    Font = uiResources.regular,
-                    TextSize = 12,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    ClearTextOnFocus = false,
-                })
-                ME.grid = R("ScrollingFrame", L, {
-                    BackgroundTransparency = 1,
-                    BorderSizePixel = 0,
-                    ScrollBarThickness = 3,
-                    ScrollBarImageColor3 = theme.idle,
-                    CanvasSize = UDim2.new(),
-                    AutomaticCanvasSize = Enum.AutomaticSize.Y,
-                })
-                R("UIGridLayout", ME.grid, {
-                    CellSize = UDim2.new(0.5, -4, 0, 56),
-                    CellPadding = UDim2.fromOffset(8, 8),
-                    SortOrder = Enum.SortOrder.LayoutOrder,
-                })
-                R("UIPadding", ME.grid, {
-                    PaddingTop = UDim.new(0, 1),
-                    PaddingLeft = UDim.new(0, 1),
-                    PaddingRight = UDim.new(0, 5),
-                    PaddingBottom = UDim.new(0, 2),
-                })
-                h(L, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -53), theme.border)
-                local c = h(L, UDim2.new(1, -28, 0, 28), UDim2.new(0, 14, 1, -40))
-                R("UIListLayout", c, {
-                    FillDirection = Enum.FillDirection.Horizontal,
-                    HorizontalAlignment = Enum.HorizontalAlignment.Right,
-                    VerticalAlignment = Enum.VerticalAlignment.Center,
-                    Padding = UDim.new(0, 8),
-                    SortOrder = Enum.SortOrder.LayoutOrder,
-                })
-                local k = uiResources.button(c, "Batal")
-                k.LayoutOrder = 1
-                local z
-                ME.use, z = uiResources.button(c, "Pakai", nil, true)
-                ME.use.LayoutOrder, ME.use.BackgroundColor3, ME.use.TextColor3, z.Color =
-                    2, theme.accent, uiResources.dark, theme.accent
-                ME.panel, ME.cards = L, {}
-                function ME.close()
-                    ME.shade.Visible = false
-                    if t == ME.close then
-                        t = nil
-                    end
-                end
-                Q(ME.shade.Activated, ME.close)
-                Q(I.Activated, ME.close)
-                Q(k.Activated, ME.close)
-                Q(ME.use.Activated, function()
-                    local L, y = ME.control, ME.value
-                    ME.close()
-                    if L and (y ~= nil and y ~= L.Value) then
-                        L:Set(y)
-                    end
-                end)
-                Q(ME.search:GetPropertyChangedSignal("Text"), function()
-                    local L = string.lower(ME.search.Text)
-                    local y = 0
-                    for I, E in ipairs(ME.cards) do
-                        local p = E.search or string.lower(E.name)
-                        local c = L == "" or string.find(p, L, 1, true) ~= nil
-                        E.button.Visible = c
-                        if c then
-                            y += 1
-                        end
-                    end
-                    local I = math.ceil(y / 2)
-                    ME.grid.CanvasSize = UDim2.fromOffset(0, I > 0 and ((I * 64 - 8) + 4) or 0)
-                    ME.grid.CanvasPosition = Vector2.new()
-                end)
-            end
-            for L, y in ipairs(ME.cards) do
-                y.link:Disconnect()
-                y.button:Destroy()
-            end
-            table.clear(ME.cards)
-            ME.control, ME.value = L, L.Value
-            local function p()
-                local y
-                for L, I in ipairs(ME.cards) do
-                    local E = I.option.value == ME.value
-                    I.button.BackgroundColor3, I.edge.Color =
-                        E and theme.selected or theme.card, E and theme.accent or theme.border
-                    I.title.Font, I.check.Visible = E and i.body or uiResources.regular, E
-                    if E then
-                        y = I.name
-                    end
-                end
-                ME.use.Text = y and ("Pakai " .. y) or "Pakai"
-                if L.startChoice then
-                    ME.use.Text = "Mulai"
-                end
-            end
-            for y, I in ipairs(I) do
-                local c, k = string.match(I.label, "^(.-) · (%d+)$")
-                c = I.name or c or I.label
-                local z = R("TextButton", ME.grid, {
-                    Text = "",
-                    AutoButtonColor = false,
-                    BorderSizePixel = 0,
-                    BackgroundColor3 = theme.card,
-                    LayoutOrder = y,
-                })
-                Z(z, 10)
-                local a = F(z)
-                uiResources.finish(z, "secondary")
-                R("UIPadding", z, { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
-                local n = uiResources.slot(z, { icon = E or uiResources.icons.box })
-                uiResources.sprite(n, uiResources.optionSprite(L, I, I.value))
-                local e = I.sub or (k and (k .. " di tas")) or nil
-                local m = M(z, c, 13)
-                m.Position, m.Size, m.TextTruncate =
-                    UDim2.fromOffset(40, e and 9 or 18), UDim2.new(1, -66, 0, 18), Enum.TextTruncate.AtEnd
-                if e then
-                    local L = M(z, e, 11, true)
-                    L.Position, L.Size, L.Font, L.TextTruncate =
-                        UDim2.fromOffset(40, 28),
-                        UDim2.new(1, -66, 0, 15),
-                        uiResources.regular,
-                        Enum.TextTruncate.AtEnd
-                end
-                local o = uiResources.icon(z, uiResources.icons.check, 16, theme.accent)
-                o.AnchorPoint, o.Position = Vector2.new(1, 0.5), UDim2.new(1, 0, 0.5, 0)
-                local g = type(I.search) == "string" and I.search or string.lower(c)
-                local N = {
-                    button = z,
-                    edge = a,
-                    option = I,
-                    name = c,
-                    search = g,
-                    title = m,
-                    check = o,
-                }
-                N.link = z.Activated:Connect(function()
-                    ME.value = I.value
-                    p()
-                end)
-                table.insert(ME.cards, N)
-            end
-            local c = #I > 6
-            ME.find.Visible, ME.search.Text = c, ""
-            ME.search.PlaceholderText = "Cari nama " .. string.lower(y)
-            local k = c and 107 or 63
-            local z = math.ceil(#I / 2)
-            local a = (math.max(math.min(z, 4), 1) * 64 - 8) + (z > 4 and 32 or 0)
-            ME.grid.Position, ME.grid.Size = UDim2.fromOffset(14, k), UDim2.new(1, -24, 0, a)
-            ME.grid.ScrollBarThickness, ME.grid.ScrollBarImageColor3 = 5, theme.muted
-            ME.grid.CanvasSize = UDim2.fromOffset(0, z > 0 and ((z * 64 - 8) + 4) or 0)
-            ME.grid.CanvasPosition = Vector2.new()
-            ME.dims[2] = ((k + a) + 14) + 53
-            ME.panel.Size = UDim2.fromOffset(560, ME.dims[2])
-            uiResources.layout.fitDialogs()
-            ME.title.Text = "Pilih " .. string.lower(y)
-            ME.icon.Image = "rbxassetid://" .. (E or uiResources.icons.box)
-            p()
-            ME.shade.Visible = true
-            ME.panel.Position = UDim2.new(0.5, 0, 0.5, 12)
-            H(ME.panel, { Position = UDim2.fromScale(0.5, 0.5) }, 0.2)
-            t = ME.close
+            return uiResources.showChoice(L, y, I, E)
         end
         function window.MultiItemPicker(L, y)
             assert(type(y) == "table" and type(y.query) == "function", "MultiItemPicker spec tidak valid")
@@ -4652,10 +4121,6 @@ local farmConfig = ...
                 I.panel = L
                 function I.arrange()
                     local c = uiResources.layout
-                    I.dims[1], I.dims[2] = 560, 420
-                    if not c.active then
-                        return
-                    end
                     local k = math.min(470, math.max(368, (c.width or 860) - 20))
                     local z = math.min(480, math.max(364, (c.height or 560) - 20))
                     I.dims[1], I.dims[2] = k, z
@@ -4747,10 +4212,7 @@ local farmConfig = ...
                             L += 1
                         end
                     end
-                    local y = language == "en" and "Save" or "Simpan"
-                    I.saveBtn.Text = uiResources.layout.active
-                            and (language == "en" and "Save selection" or "Simpan pilihan")
-                        or string.format("%s (%d)", y, L)
+                    I.saveBtn.Text = language == "en" and "Save selection" or "Simpan pilihan"
                     local E = I.lastShown or 0
                     local p = I.lastTotal or E
                     if I.lastCapped then
@@ -4780,7 +4242,7 @@ local farmConfig = ...
                                 and string.format("%d items · %d selected · tap cards to toggle", E, L)
                             or string.format("%d item · %d dipilih · klik kartu untuk pilih/batal", E, L)
                     end
-                    if uiResources.layout.active and (not I.lastCapped and not I.lastHint) then
+                    if (not I.lastCapped and not I.lastHint) then
                         I.meta.Text = string.format(
                             language == "en" and "%d/%d selected" or "%d/%d terpilih",
                             L,
@@ -4816,25 +4278,21 @@ local farmConfig = ...
                         })
                         Z(p, 10)
                         local k = F(p)
-                        if not uiResources.layout.active then
-                            uiResources.finish(p, "secondary")
-                        end
                         R("UIPadding", p, { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
                         local z = uiResources.slot(p, { icon = L.icon or uiResources.icons.box })
                         uiResources.sprite(z, E.sprite ~= nil and E.sprite or E.value)
                         local a = E.sub
-                        local n = uiResources.layout.active
-                        local e = M(p, E.name or tostring(E.value), n and 16 or 12)
+                        local e = M(p, E.name or tostring(E.value), 16)
                         e.Position, e.Size, e.TextTruncate =
-                            UDim2.fromOffset(40, n and (a and 7 or 17) or (a and 9 or 18)),
+                            UDim2.fromOffset(40, a and 7 or 17),
                             UDim2.new(1, -64, 0, 18),
                             Enum.TextTruncate.AtEnd
                         window:Literal(e)
                         if a then
-                            local L = M(p, a, n and 14 or 11, true)
+                            local L = M(p, a, 14, true)
                             L.Position, L.Size, L.Font, L.TextTruncate =
-                                UDim2.fromOffset(40, n and 26 or 28),
-                                UDim2.new(1, -64, 0, n and 19 or 15),
+                                UDim2.fromOffset(40, 26),
+                                UDim2.new(1, -64, 0, 19),
                                 uiResources.regular,
                                 Enum.TextTruncate.AtEnd
                             window:Literal(L)
@@ -4845,12 +4303,10 @@ local farmConfig = ...
                             local L = I.draft[E.value] == true
                             p.BackgroundColor3 = L and theme.selected or theme.card
                             k.Color = L and theme.accent or theme.border
-                            e.Font = (L or n) and i.bold or uiResources.regular
-                            if n then
-                                k.Enabled = false
-                                p.BackgroundTransparency = L and 0 or 1
-                                e.TextColor3 = L and uiResources.leaf or theme.text
-                            end
+                            e.Font = i.bold
+                            k.Enabled = false
+                            p.BackgroundTransparency = L and 0 or 1
+                            e.TextColor3 = L and uiResources.leaf or theme.text
                             m.Visible = L
                         end
                         o()
@@ -4876,8 +4332,7 @@ local farmConfig = ...
                         end)
                         table.insert(I.cards, { button = p, link = g })
                     end
-                    local p = math.ceil(#E / 2)
-                    local k = uiResources.layout.active and #E * 54 + 3 or p > 0 and ((p * 64 - 8) + 6) or 0
+                    local k = #E * 54 + 3
                     I.grid.CanvasSize = UDim2.fromOffset(0, k)
                     I.grid.CanvasPosition = Vector2.new()
                     I.empty.Visible = #E == 0
@@ -4935,13 +4390,6 @@ local farmConfig = ...
                 I.copyBtn.Visible = true
             else
                 I.copyBtn.Visible = false
-            end
-            local E = (J.AbsoluteSize.X or 0) > 100 and math.min(560, math.max(360, J.AbsoluteSize.X - 24))
-                or 560
-            local p = (J.AbsoluteSize.Y or 0) > 100 and math.min(430, math.max(300, J.AbsoluteSize.Y - 24))
-                or 420
-            if not uiResources.layout.active then
-                I.panel.Size = UDim2.fromOffset(E, p)
             end
             I.arrange()
             uiResources.layout.fitDialogs()
@@ -5038,7 +4486,7 @@ local farmConfig = ...
                             c = E
                             local L, p = string.match(E.label, "^(.-) · (%d+)$")
                             s.Text, s.TextColor3 = (N and (E.name or L)) or E.label, theme.text
-                            if uiResources.layout.active and y == "Mulai dari" then
+                            if uiResources.layout.mounted and y == "Mulai dari" then
                                 s.Text = ({ bottom = "Bawah", top = "Atas" })[I] or s.Text
                             end
                             if N and p then
@@ -5103,100 +4551,36 @@ local farmConfig = ...
         do
             local y = uiResources.layout
             local I, E = rgb(0, 0, 0), rgb(8, 8, 8)
-            local p = {
-                base = rgb(0, 0, 0),
-                card = E,
-                track = rgb(16, 16, 16),
-                border = rgb(52, 52, 52),
-                text = rgb(255, 255, 255),
-                muted = rgb(189, 189, 189),
-                idle = rgb(120, 120, 120),
-                accent = rgb(255, 255, 255),
-                run = rgb(0, 255, 71),
-                selected = rgb(49, 49, 49),
-                runBg = rgb(41, 60, 36),
-                wait = rgb(190, 190, 190),
-                off = rgb(135, 135, 135),
-                stop = rgb(0, 0, 0),
-                warnBg = rgb(63, 51, 30),
-                errorBg = rgb(69, 36, 32),
-            }
-            local z, a, n, e = table.clone(theme), uiResources.head, uiResources.hint, uiResources.dark
-            local function m(L)
-                local y = {}
-                local function I(L)
-                    if not L or not L.R then
-                        return L
-                    end
-                    return (math.floor(L.R * 255 + 0.5) * 65536 + math.floor(L.G * 255 + 0.5) * 256)
-                        + math.floor(L.B * 255 + 0.5)
-                end
-                for f, X in pairs(p) do
-                    local G = L and X or z[f]
-                    y[I(theme[f])], theme[f] = G, G
-                end
-                y[I(uiResources.head)] = L and rgb(8, 8, 8) or a
-                if not L then
-                    y[I(uiResources.raised)] = z.track
-                    y[I(uiResources.lip)] = z.border
-                end
-                uiResources.head = y[I(uiResources.head)]
-                uiResources.hint, uiResources.dark = L and theme.muted or n, L and theme.base or e
-                local function E(L, f)
-                    local X = y[I(L[f])]
-                    if X then
-                        L[f] = X
-                    end
-                end
+            local p = theme
+            local function styleControls()
                 for y, I in ipairs(l:GetDescendants()) do
                     if I:IsA("GuiObject") then
-                        E(I, "BackgroundColor3")
                         if I.Name == "IndentGuide" then
-                            uiResources.styleGuide(I, L)
+                            uiResources.styleGuide(I, true)
                         end
                         if uiResources.edges[I] then
-                            I.AutoButtonColor = not L
+                            I.AutoButtonColor = false
                             if I.Name == "RowAction" then
-                                I.TextSize, I.Font = L and 14 or 12, L and i.bold or i.body
+                                I.TextSize, I.Font = 14, i.bold
                             end
-                            if L and I.BackgroundColor3 == theme.track then
+                            if I.BackgroundColor3 == theme.track then
                                 I.BackgroundColor3 = uiResources.raised
                             end
                             if uiResources.commands[I] then
                                 uiResources.command(I, uiResources.commands[I])
                             end
                         end
-                        if I:IsA("TextLabel") or I:IsA("TextButton") or I:IsA("TextBox") then
-                            E(I, "TextColor3")
-                        end
-                        if I:IsA("TextBox") then
-                            E(I, "PlaceholderColor3")
-                        end
-                        if I:IsA("ScrollingFrame") then
-                            E(I, "ScrollBarImageColor3")
-                        end
-                        if I:IsA("ImageLabel") and I.ImageRectSize == Vector2.new() then
-                            E(I, "ImageColor3")
-                        end
                     elseif I:IsA("UIStroke") then
-                        E(I, "Color")
-                        if L and (uiResources.edges[I.Parent] == I and I.Color == theme.border) then
+                        if (uiResources.edges[I.Parent] == I and I.Color == theme.border) then
                             I.Color = uiResources.lip
                         end
-                    elseif I:IsA("UIGradient") and I.Name == "R3Finish" then
-                        I.Enabled, I.Offset = false, Vector2.new()
                     end
                 end
             end
             local function o(L, I)
-                local E = y.saved[L] or {}
                 for f, X in pairs(I) do
-                    if E[f] == nil then
-                        E[f] = L[f]
-                    end
                     L[f] = X
                 end
-                y.saved[L] = E
             end
             y.present = o
             local function N(L)
@@ -5211,20 +4595,13 @@ local farmConfig = ...
                 Q(c.Activated, p)
                 return c
             end
-            function window.Appearance(I, E)
+            -- Existing entry points still pass a saved style. Nexora has one layout.
+            function window.IsR3()
+                return true
+            end
+            function window.Appearance(I)
                 y.appearance = I:Card("Tampilan", "Misc", "left")
                 y.appearance.LayoutOrder = 12
-                return I:Dropdown(
-                    "Tampilan antarmuka",
-                    { { value = "r3", label = "R3" }, { value = "legacy", label = "Lama" } },
-                    E == "legacy" and "legacy" or "r3",
-                    function(y)
-                        I:SetLayout(y == "r3")
-                        uiOptions.save("InterfaceStyle", y)
-                    end,
-                    "Misc",
-                    y.appearance
-                )
             end
             function window.BindDashboard(L, I)
                 y.dashboard = I
@@ -5237,9 +4614,6 @@ local farmConfig = ...
                 for L, f in ipairs(y.worldLists or {}) do
                     f()
                 end
-            end
-            function window.IsR3(L)
-                return y.active == true
             end
             local function B(L, y)
                 return L.frame.Parent == y.left or L.frame.Parent == y.right
@@ -5370,7 +4744,7 @@ local farmConfig = ...
                 return false
             end
             function y.updateHeader()
-                if y.active then
+                if y.mounted then
                     o(
                         yE,
                         { TextSize = y.mobile and (window.activeTab == "Auto Plant/Harvest" and 16 or 19) or 22 }
@@ -5503,7 +4877,6 @@ local farmConfig = ...
                 F(y.helpRing, theme.muted)
                 for L, y in ipairs({ y.beginner, y.advancedButton }) do
                     y.BackgroundColor3, y.AutoButtonColor = rgb(65, 65, 65), false
-                    uiResources.finish(y, "secondary")
                 end
             end
             function y.toast(L)
@@ -5512,7 +4885,7 @@ local farmConfig = ...
                 bE.Visible = L ~= ""
                 if bE.Visible then
                     task.delay(4, function()
-                        if window.alive and (y.active and y.toastId == I) then
+                        if window.alive and (y.mounted and y.toastId == I) then
                             bE.Visible = false
                         end
                     end)
@@ -5580,7 +4953,7 @@ local farmConfig = ...
                     folded = I.folded == true,
                 }
                 function y.saveHud()
-                    if not y.active or not y.hud then
+                    if not y.mounted or not y.hud then
                         return
                     end
                     local I = y.hudState
@@ -5591,7 +4964,7 @@ local farmConfig = ...
                 end
             end
             local function tE(L)
-                if not y.active or not y.hud then
+                if not y.mounted or not y.hud then
                     return
                 end
                 local I = u.ViewportSize
@@ -5858,7 +5231,7 @@ local farmConfig = ...
                 end
                 if not y.home then
                     local k = N(h(eE.Dashboard.left, UDim2.new(1, 0, 0, 465)))
-                    k.Name, k.LayoutOrder, y.home = "DashboardR3", 4, k
+                    k.Name, k.LayoutOrder, y.home = "NexoraDashboard", 4, k
                     y.farm = h(k, UDim2.new(1,0,0,74))
 
                     y.greeting = window:Literal(
@@ -5949,7 +5322,7 @@ local farmConfig = ...
                     for L = 0, 4, 1 do
                         h(s, UDim2.fromOffset(2, 12 - L * 2), UDim2.fromOffset(L * 2, L), uiResources.ink)
                     end
-                    uiResources.finish(Y, "primary", F(Y, uiResources.leafEdge))
+                    F(Y, uiResources.leafEdge)
                     y.progressHint = D(x, "", 17, 69, -106, 20, 12)
                     y.percent = mE(D(x, "", 0, 0, 76, 20, 12, theme.text, i.bold), 17, 69)
                     y.percent.TextXAlignment = Enum.TextXAlignment.Right
@@ -5977,7 +5350,7 @@ local farmConfig = ...
                         local E = P(K, "")
                         E.BackgroundColor3, E.AutoButtonColor, E.Name = rgb(8, 8, 8), false, "Quick" .. L;
                         (E:FindFirstChildOfClass("UICorner")).CornerRadius = UDim.new(0, 11)
-                        uiResources.finish(E, "shortcut", F(E, rgb(72, 72, 72)))
+                        F(E, rgb(72, 72, 72))
                         local p = aE(E, L, 13, 12, 26)
                         local k = A(E, -13)
                         k.Position, k.Rotation = UDim2.new(1, -13, 0, 19), -135
@@ -6054,7 +5427,7 @@ local farmConfig = ...
                 return p
             end
             function window.UpdateHome(I)
-                if not y.active or not y.home then
+                if not y.mounted or not y.home then
                     return
                 end
                 local E = y.licenseText(false)
@@ -6128,7 +5501,7 @@ local farmConfig = ...
                         k.Position, k.Size =
                             UDim2.new((E - 1) / 3, 9, 0, 29), UDim2.new(0.33333333333333331, -16, 0, 32)
                         k.BackgroundColor3, k.AutoButtonColor = rgb(24, 24, 24), false
-                        uiResources.finish(k, "field", F(k, rgb(72, 72, 72)))
+                        F(k, rgb(72, 72, 72))
                         local z = M(k, ({ "Block dan seed", "Panen", "PnB" })[E], 16)
                         z.Position, z.Size, z.Font = UDim2.fromOffset(0, -25), UDim2.new(1, 0, 0, 24), i.bold
                         local a = M(k, "", 15)
@@ -6177,7 +5550,7 @@ local farmConfig = ...
                                 E.chooseActivity = function()
                                     local I = { startChoice = true }
                                     function I.Set(I, p)
-                                        if y.active and (not E.live and window.activeTab == L) then
+                                        if y.mounted and (not E.live and window.activeTab == L) then
                                             local L = p == "plant" and k or z
                                             if not L.control.Value then
                                                 L.control:Set(true)
@@ -6204,7 +5577,7 @@ local farmConfig = ...
                             local k = p and p[L]
                             if k and k.control then
                                 if L == "Auto Buy Pack" and not E.action then
-                                    E.r3Only = true
+                                    E.dedicatedAction = true
                                     window:Button("Stop", function()
                                         k.control:Set(false)
                                     end, true, L)
@@ -6324,10 +5697,9 @@ local farmConfig = ...
                         end
                         if L == "Misc" then
                             k.BackgroundColor3 = uiResources.raised
-                            uiResources.finish(k, "secondary", F(k, uiResources.lip))
+                            F(k, uiResources.lip)
                         else
                             local I = F(k, uiResources.leafEdge)
-                            uiResources.finish(k, "primary", I)
                             if L == "Auto Spam" then
                                 y.spamEdge = I
                             end
@@ -6353,7 +5725,7 @@ local farmConfig = ...
                         k.BackgroundTransparency, k.TextColor3 = 1, p.muted
                     else
                         k.BackgroundColor3 = rgb(36, 36, 36)
-                        uiResources.finish(k, "secondary", F(k, theme.border))
+                        F(k, theme.border)
                     end
                     Q(k.Activated, E)
                     return k
@@ -6516,7 +5888,7 @@ local farmConfig = ...
                     L.BackgroundColor3 = y and rgb(36, 36, 36) or theme.track
                 end
                 o = function()
-                    local L, I = y.active == true, y.mobile
+                    local L, I = y.mounted == true, y.mobile
                     local c, o, g = 0, 0, nil
                     local N = z.world()
                     local Y = false
@@ -6713,7 +6085,7 @@ local farmConfig = ...
                 return window:Translate(z), window:Translate(a)
             end
             local function UE(L)
-                if not y.active then
+                if not y.mounted then
                     return
                 end
                 local I = L == eE.Dashboard
@@ -6958,7 +6330,7 @@ local farmConfig = ...
                 local I = L.row
                 local E = y and 34 or 48
                 local p = y and 0.65 or L.title == "Pilih block" and 0.65 or 0.414
-                L.r3Width = p
+                L.fieldWidth = p
                 local c = L.title
                 if c == "Pilih Seed (tanam & panen)" then
                     c = "Pilih seed"
@@ -6984,7 +6356,7 @@ local farmConfig = ...
                         L.tap = N(uiResources.tap(I))
                         Q(L.tap.Activated, L.open)
                     end
-                    uiResources.finish(L.box, "field", F(L.box, rgb(72, 72, 72)), L.tap)
+                    F(L.box, rgb(72, 72, 72))
                     A(L.box, -9)
                 end
                 o(L.tap, { ZIndex = 3 })
@@ -7110,10 +6482,10 @@ local farmConfig = ...
                         if not I.row.Parent then
                             continue
                         end
-                        if I.r3Width and (I.box and I.value.Parent == I.box) then
+                        if I.fieldWidth and (I.box and I.value.Parent == I.box) then
                             local y = L
-                                    and (I.title == "Gerakan penyimpanan" and 0.56 or math.max(I.r3Width, 0.61))
-                                or I.r3Width
+                                    and (I.title == "Gerakan penyimpanan" and 0.56 or math.max(I.fieldWidth, 0.61))
+                                or I.fieldWidth
                             I.box.Size, I.box.Position =
                                 UDim2.new(y, 0, 0, L and 33 or 31), UDim2.new(1 - y, 0, 0.5, L and -16 or -15)
                             o(I.caption, { Size = UDim2.new(1 - y, -6, 1, 0), TextSize = L and 14 or 15 })
@@ -7205,7 +6577,7 @@ local farmConfig = ...
                 if not E then
                     return
                 end
-                local p = E:FindFirstChild("R3Note")
+                local p = E:FindFirstChild("NexoraNote")
                 if not p then
                     for I, E in ipairs(E:GetChildren()) do
                         if E:IsA("TextLabel") and E ~= y.byFrame[L].heading then
@@ -7213,7 +6585,7 @@ local farmConfig = ...
                         end
                     end
                     p = N(mE(D(E, "", 0, 0, 175, 36, 14, theme.muted), 39, 0))
-                    p.Name, p.TextXAlignment = "R3Note", Enum.TextXAlignment.Right
+                    p.Name, p.TextXAlignment = "NexoraNote", Enum.TextXAlignment.Right
                 else
                     for I, E in ipairs(E:GetChildren()) do
                         if E:IsA("TextLabel") and (E ~= p and E ~= y.byFrame[L].heading) then
@@ -7225,16 +6597,9 @@ local farmConfig = ...
                 return p
             end
             function y.mountGroups()
-                if y.added then
-                    for L, y in pairs(y.added) do
-                        y.Visible = true
-                    end
-                    return
-                end
-                y.added, y.byTab, y.byFrame = {}, {}, {}
+                y.byTab, y.byFrame = {}, {}
                 local function L(L, I, E, p)
                     local c = YE(eE[L].left, I, p, uiResources.icons[E])
-                    table.insert(y.added, c)
                     return c
                 end
                 L("Build Dirt Farm", "Bahan", "box", 24)
@@ -7304,7 +6669,7 @@ local farmConfig = ...
             function window.ShowPnBPosition(L, I, E)
                 y.spotText = E and "Tidak perlu (mode World)"
                     or (I and string.format("(%d,%d)", I.x, I.y) or "Belum diatur")
-                if y.active and y.spotNote then
+                if y.mounted and y.spotNote then
                     y.spotNote.Text = y.spotText
                 end
             end
@@ -7338,7 +6703,7 @@ local farmConfig = ...
                         R("UIPadding", I, { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) })
                     end
                     local function E()
-                        if not y.active then
+                        if not y.mounted then
                             return
                         end
                         local L = language == "en"
@@ -7772,11 +7137,6 @@ local farmConfig = ...
                 end
             end
             local function uE()
-                for L, y in ipairs(J:GetDescendants()) do
-                    if y:IsA("UIGradient") and y.Name == "OriginalFinish" then
-                        o(y, { Enabled = false })
-                    end
-                end
                 o(J, { BackgroundColor3 = theme.base })
                 o(J:FindFirstChildOfClass("UICorner"), { CornerRadius = UDim.new(0, 17) })
                 o(q, { Color = theme.border })
@@ -7821,7 +7181,7 @@ local farmConfig = ...
                     if E.stateRow and not y.pins[E] then
                         y.pins[E] = true
                         local function L()
-                            if y.active and y.height then
+                            if y.mounted and y.height then
                                 UE(I)
                             end
                         end
@@ -7830,15 +7190,12 @@ local farmConfig = ...
                     end
                 end
             end
-            function window.SetLayout(L, I)
-                if L:IsR3() == I then
+            function y.mount(L)
+                if y.mounted then
                     return
                 end
-                y.active = I
-                if not I and y.hudScale then
-                    y.hudScale.Scale = 1
-                end
-                m(I)
+                y.mounted = true
+                styleControls()
                 if y.privacyPaint then
                     y.privacyPaint()
                 end
@@ -7858,41 +7215,22 @@ local farmConfig = ...
                         end
                     end
                 end
-                if I then
-                    y.saved = {}
-                    y.height = nil
-                    if not y.close then
-                        oE()
-                    end
-                    for L, y in ipairs(y.extra) do
-                        y.Visible = true
-                    end
-                    uE()
-                    L:UpdateHome()
-                else
-                    for L, y in ipairs(y.extra) do
-                        y.Visible = false
-                    end
-                    for L, f in pairs(y.saved) do
-                        for f, X in pairs(f) do
-                            L[f] = X
-                        end
-                    end
-                    y.greeted = nil
-                    y.saved = nil
+                y.height = nil
+                if not y.close then
+                    oE()
                 end
+                for L, y in ipairs(y.extra) do
+                    y.Visible = true
+                end
+                uE()
+                L:UpdateHome()
                 for L, y in pairs(eE) do
                     local E = y.box
                     E.lamp.Position = UDim2.fromOffset(0, E.detail.Visible and 9 or 17)
                     x(E)
                 end
-                if I and y.spam then
+                if y.spam then
                     y.spam.paintAction()
-                end
-                if not I then
-                    for L, y in pairs(y.added or {}) do
-                        y.Visible = false
-                    end
                 end
                 b()
                 LE()
