@@ -1,8 +1,51 @@
--- Nexora | LocalScript. Keep the "ui" ModuleScript beside this script.
+-- Nexora | Entry point for executor/loadstring use.
+-- Keep ui.lua separate; this loader downloads and initializes it at runtime.
+
 local players = game:GetService("Players")
 local input = game:GetService("UserInputService")
-local createInterface = require(script.Parent:WaitForChild("ui"))
+
+local UI_URL = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
+
+local function loadInterface(url)
+    local requestOk, source = pcall(function()
+        return game:HttpGet(url)
+    end)
+
+    if not requestOk then
+        error("[Nexora] Gagal mengambil ui.lua: " .. tostring(source), 0)
+    end
+
+    if type(source) ~= "string" or source == "" then
+        error("[Nexora] ui.lua kosong atau respons download tidak valid.", 0)
+    end
+
+    if type(loadstring) ~= "function" then
+        error("[Nexora] Executor tidak menyediakan loadstring untuk memuat ui.lua.", 0)
+    end
+
+    local chunk, compileError = loadstring(source)
+    if type(chunk) ~= "function" then
+        error("[Nexora] Gagal compile ui.lua: " .. tostring(compileError), 0)
+    end
+
+    local runOk, createInterface = pcall(chunk)
+    if not runOk then
+        error("[Nexora] Gagal inisialisasi ui.lua: " .. tostring(createInterface), 0)
+    end
+
+    if type(createInterface) ~= "function" then
+        error("[Nexora] ui.lua harus mengembalikan function createInterface.", 0)
+    end
+
+    return createInterface
+end
+
+local createInterface = loadInterface(UI_URL)
 local player = players.LocalPlayer
+
+if not player then
+    error("[Nexora] LocalPlayer belum tersedia. Jalankan dari client.", 0)
+end
 
 local window = createInterface({
     version = "v4.54",
