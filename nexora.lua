@@ -12,7 +12,7 @@ return (function(...)
     end
     local license = { tier = "free" }
     do
-        local licenseConfig = { HubName = "Seinhub" }
+        local licenseConfig = { HubName = "Nexora" }
         function license.sha256(L)
             local y, I, E, p, c = bit32.band, bit32.bnot, bit32.bxor, bit32.rrotate, bit32.rshift
             local k = {
@@ -1374,7 +1374,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Sein] Memuat v4.54")
+    print("[Nexora] Memuat v4.54")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -1696,7 +1696,7 @@ return (function(...)
                             x.recovered =
                                 { at = type(y.time) == "function" and y.time() or 0, from = c, archive = k }
                             if type(y.warn) == "function" then
-                                y.warn("[Seinhub] File akun rusak dipulihkan otomatis dari cadangan: " .. c)
+                                y.warn("[Nexora] File akun rusak dipulihkan otomatis dari cadangan: " .. c)
                             end
                             return z, I
                         end
@@ -1796,7 +1796,7 @@ return (function(...)
                     assert(y.read(c) == L, "Verifikasi cadangan akun gagal")
                 end)
                 if not I and type(y.warn) == "function" then
-                    y.warn("[Seinhub] Cadangan akun belum diperbarui: " .. tostring(E))
+                    y.warn("[Nexora] Cadangan akun belum diperbarui: " .. tostring(E))
                 end
                 return I
             end
@@ -2126,7 +2126,7 @@ return (function(...)
                         if I and (type(k) == "table" and k.user == L) then
                             p[c] = k
                         else
-                            y.warn("[Seinhub] Checkpoint lama tidak dapat diimpor: " .. E)
+                            y.warn("[Nexora] Checkpoint lama tidak dapat diimpor: " .. E)
                         end
                     end
                 end
@@ -2163,12 +2163,12 @@ return (function(...)
         })
         local I, E = pcall(state.account.migrateRoot)
         if not I then
-            warn("[Seinhub] " .. tostring(E))
+            warn("[Nexora] " .. tostring(E))
         end
         state.accountRead = function(L, y)
             local I, E = pcall(state.account.get, L, y)
             if not I then
-                warn("[Seinhub] " .. tostring(E))
+                warn("[Nexora] " .. tostring(E))
                 return nil
             end
             return E
@@ -2176,7 +2176,7 @@ return (function(...)
         state.accountWrite = function(L, y)
             local I, E = pcall(state.account.set, L, y)
             if not I then
-                warn("[Seinhub] " .. tostring(E))
+                warn("[Nexora] " .. tostring(E))
             end
             return I
         end
@@ -2199,12 +2199,12 @@ return (function(...)
                 return f
             end)
             if not I then
-                warn("[Seinhub] " .. tostring(E))
+                warn("[Nexora] " .. tostring(E))
             end
         end
         local k, z = pcall(state.account.importCheckpoints)
         if not k then
-            warn("[Seinhub] " .. tostring(z))
+            warn("[Nexora] " .. tostring(z))
         end
         state.accountRead("storage_capacity", { "SeinHub-3.json", "Growblox-storage-capacity.json" })
         state.accountRead("pnb_spots", { "SeinHub-2.json", "Growblox-pnb-spots.json" })
@@ -4808,7 +4808,7 @@ return (function(...)
                 state.saveError = nil
             else
                 if state.saveError ~= tostring(y) then
-                    warn("[Sein] Simpan progres: " .. tostring(y))
+                    warn("[Nexora] Simpan progres: " .. tostring(y))
                 end
                 state.saveError = tostring(y)
                 go = false
@@ -23111,7 +23111,7 @@ return (function(...)
             local y, I = pcall(features.pnbDoorStep, L, os.clock(), true)
             if not y and (state.auto == L and not L.doorWatchError) then
                 L.doorWatchError = true
-                warn("[Sein] Steam Door: " .. tostring(I))
+                warn("[Nexora] Steam Door: " .. tostring(I))
             end
         end
         table.insert(hubUI.connections, (game:GetService("RunService")).Heartbeat:Connect(L))
@@ -25350,10 +25350,10 @@ return (function(...)
             L.feature, L.uptime = hubUI:Pair(L.session, "Fitur aktif", "Tidak ada", "Lama sesi", "00:00:00")
             L.device, L.world = hubUI:Pair(L.session, "Perangkat", L.device, "World", "-")
             hubUI:Literal(L.world)
-            L.users = hubUI:Card("Pengguna SeinHub", "Dashboard", "left")
+            L.users = hubUI:Card("Pengguna Nexora", "Dashboard", "left")
             L.online = hubUI:Info(
                 L.users,
-                "Pengguna SeinHub online",
+                "Pengguna Nexora online",
                 "Memuat...",
                 { icon = hubUI.icons.users, plain = true }
             )
@@ -26101,7 +26101,7 @@ return (function(...)
                         })
                     end
                     return {
-                        title = "SeinHub · Growscan",
+                        title = "Nexora · Growscan",
                         color = 7652952,
                         timestamp = c,
                         fields = z,
@@ -27187,7 +27187,7 @@ return (function(...)
             local W, T, r, s = 0, nil, nil, nil
             local i, b = 0, 0
             local K
-            local w = "SeinHub"
+            local w = "Nexora"
             local B =
                 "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\nSUVORK5CYII=\n    "
             local function R()
@@ -27542,7 +27542,7 @@ return (function(...)
                 if not Y and L == "error" then
                     Y, W =
                         "Fitur berhenti karena terjadi kesalahan.",
-                        "Buka panel Masalah di SeinHub untuk melihat detail."
+                        "Buka panel Masalah di Nexora untuk melihat detail."
                 elseif not Y and L == "wait" then
                     Y = "Fitur menunggu sebelum melanjutkan."
                 end
@@ -27710,10 +27710,10 @@ return (function(...)
                 return P,
                     z,
                     {
-                        title = "SeinHub · Status",
+                        title = "Nexora · Status",
                         color = l[L],
                         fields = m,
-                        footer = { text = "SeinHub " .. hubUI.version },
+                        footer = { text = "Nexora " .. hubUI.version },
                     }
             end
             local u = {
@@ -28250,7 +28250,7 @@ return (function(...)
                 end
                 if n then
                     local L = hubUI:Translate("Batas tampilan")
-                    local y = hubUI:Translate("Sebagian detail disingkat. Lihat daftar penuh di SeinHub.")
+                    local y = hubUI:Translate("Sebagian detail disingkat. Lihat daftar penuh di Nexora.")
                     if #L + #y <= a then
                         table.insert(k, { name = L, value = y })
                         table.insert(z, L)
@@ -30199,7 +30199,7 @@ return (function(...)
                     LE("Gerakan terhenti; rute diperiksa ulang")
                 else
                     QE("Berhenti karena error: " .. formatNumber(L), false, true)
-                    warn("[Sein] " .. L)
+                    warn("[Nexora] " .. L)
                 end
             end
             local p = (state.mode == "plant" and (state.plant and state.plant.search))
@@ -30342,7 +30342,7 @@ return (function(...)
                 local y = type(L) == "function" and pcall(L)
                 if not y then
                     state.teleportQueueConflict = true
-                    warn("[Sein] Antrean Auto rejoin lama belum dapat diganti; mulai ulang executor")
+                    warn("[Nexora] Antrean Auto rejoin lama belum dapat diganti; mulai ulang executor")
                     return
                 end
                 localPlayer:SetAttribute("SeinTpQueued", nil)
@@ -30427,7 +30427,7 @@ return (function(...)
                 state.teleportQueueConflict = nil
             else
                 state.teleportQueueConflict = true
-                warn("[Sein] Antrean Auto rejoin gagal dipasang")
+                warn("[Nexora] Antrean Auto rejoin gagal dipasang")
             end
             setthreadidentity(threadIdentity)
         end
@@ -30762,6 +30762,6 @@ return (function(...)
         hubUI:Notify("File akun rusak · buka Misc > Penyimpanan akun untuk reset aman")
     end
     state.startDiscordStatus(statusCode)
-    print("[Sein] UI siap · " .. (tostring(hubUI.version) .. " · Semua fitur OFF"))
+    print("[Nexora] UI siap · " .. (tostring(hubUI.version) .. " · Semua fitur OFF"))
     return state.snapshot()
 end)(...)
