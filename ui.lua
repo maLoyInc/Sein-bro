@@ -1458,7 +1458,7 @@ local function createInterface(uiOptions)
         end
         if type(requestFunction) == "function" then
             local requestOk, response = pcall(requestFunction, {
-                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png",
+                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=4c87f711b5a8833907d546bfc18c54646f3b96c5",
                 Method = "GET",
             })
             if requestOk and type(response) == "table"
@@ -1468,7 +1468,7 @@ local function createInterface(uiOptions)
         end
         if not bytes and type(game.HttpGet) == "function" then
             local fetchOk, response = pcall(function()
-                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png")
+                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=4c87f711b5a8833907d546bfc18c54646f3b96c5")
             end)
             if fetchOk then
                 bytes = response
