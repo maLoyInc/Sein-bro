@@ -621,6 +621,8 @@ local farmConfig = ...
             ["Sensor nama"] = "Hide names",
             ["Tombol panik"] = "Panic key",
             ["Batas FPS"] = "FPS limit",
+            ["Aktivitas saat ini"] = "Current activity",
+            ["Status sesi"] = "Session status",
             ["Unload skrip"] = "Unload script",
             ["Tutup script"] = "Close script",
             ["Terakhir selesai"] = "Last completed",
@@ -1152,23 +1154,24 @@ local farmConfig = ...
         local rgb = Color3.fromRGB
         local theme = {
             base = rgb(0, 0, 0),
-            card = rgb(25, 25, 25),
+            card = rgb(8, 8, 8),
             border = rgb(52, 52, 52),
-            text = rgb(248, 248, 248),
+            text = rgb(255, 255, 255),
             muted = rgb(189, 189, 189),
-            track = rgb(36, 36, 36),
+            track = rgb(16, 16, 16),
             idle = rgb(120, 120, 120),
             selected = rgb(49, 49, 49),
-            accent = rgb(245, 245, 245),
+            accent = rgb(255, 255, 255),
             soil = rgb(133, 88, 55),
             badge = rgb(32, 32, 32),
-            run = rgb(116, 198, 88),
-            wait = rgb(238, 180, 66),
-            error = rgb(238, 104, 84),
-            off = rgb(78, 71, 64),
+            run = rgb(0, 255, 71),
+            wait = rgb(190, 190, 190),
+            warning = rgb(255, 131, 0),
+            error = rgb(255, 32, 41),
+            off = rgb(135, 135, 135),
             warnBg = rgb(52, 43, 24),
             errorBg = rgb(58, 30, 26),
-            stop = rgb(156, 56, 42),
+            stop = rgb(0, 0, 0),
             runBg = rgb(42, 84, 33),
         }
         local uiResources = {
@@ -1180,11 +1183,11 @@ local farmConfig = ...
                 pins = {},
                 advanced = uiOptions.advanced == true,
             },
-            head = rgb(17, 17, 17),
+            head = rgb(8, 8, 8),
             hint = rgb(169, 169, 169),
             dark = rgb(0, 0, 0),
-            runText = rgb(201, 231, 185),
-            stopEdge = rgb(138, 58, 46),
+            runText = rgb(205, 205, 205),
+            stopEdge = rgb(72, 72, 72),
             white = rgb(255, 255, 255),
             regular = Enum.Font.BuilderSans,
             rows = {},
@@ -1244,7 +1247,7 @@ local farmConfig = ...
             mono = Enum.Font.RobotoMono,
         }
         local b = uiInputService.KeyboardEnabled ~= false
-        local K, w = 860, 628
+        local K, w = 1000, 660
         local B
         window.OnLanguageChanged = function()
             if uiResources.layout.active then
@@ -1344,13 +1347,13 @@ local farmConfig = ...
                 shortcut = L(rgb(247, 249, 247), rgb(227, 233, 228), rgb(216, 225, 218)),
                 rim = L(rgb(177, 188, 180), rgb(112, 122, 116), rgb(89, 97, 93)),
             }
-            uiResources.raised, uiResources.lip = rgb(46, 46, 46), rgb(77, 77, 77)
+            uiResources.raised, uiResources.lip = rgb(16, 16, 16), rgb(77, 77, 77)
             uiResources.leaf, uiResources.leafEdge, uiResources.ink =
-                rgb(244, 244, 244), rgb(252, 252, 252), rgb(15, 15, 15)
+                rgb(255, 255, 255), rgb(252, 252, 252), rgb(15, 15, 15)
             uiResources.commands = setmetatable({}, { __mode = "k" })
             local I = {
-                Warp = { rgb(58, 85, 61), rgb(102, 149, 98), rgb(204, 251, 181) },
-                Hapus = { rgb(73, 55, 51), rgb(125, 91, 83), rgb(255, 209, 194) },
+                Warp = { theme.base, theme.border, theme.text },
+                Hapus = { theme.base, theme.border, theme.text },
             }
             function uiResources.command(L, y)
                 local E = I[y]
@@ -1366,12 +1369,12 @@ local farmConfig = ...
                 local c = uiResources.layout.active == true
                 local k = R("UIGradient", L, {
                     Name = "R3Finish",
-                    Enabled = c,
+                    Enabled = false,
                     Rotation = I == "shortcut" and 62 or 86,
                     Color = y[I],
                 })
                 if E then
-                    R("UIGradient", E, { Name = "R3Finish", Enabled = c, Rotation = 90, Color = y.rim })
+                    R("UIGradient", E, { Name = "R3Finish", Enabled = false, Rotation = 90, Color = y.rim })
                 end
                 p = p or L;
                 (p:GetPropertyChangedSignal("GuiState")):Connect(function()
@@ -1473,7 +1476,8 @@ local farmConfig = ...
         local function D(L, y, I)
             local E = I < 20
             local p = E and 2 or 3
-            local c = P(L, "", true)
+            local c = P(L, "")
+            c:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1,0)
             c.Size, c.AnchorPoint, c.Position =
                 UDim2.fromOffset(y, I), Vector2.new(1, 0.5), UDim2.new(1, 0, 0.5, 0)
             c.AutoButtonColor, c.BackgroundColor3 = false, theme.idle
@@ -1487,7 +1491,7 @@ local farmConfig = ...
                         BackgroundColor3 = L and uiResources.dark
                             or theme.text,
                     })
-                    v(c, { BackgroundColor3 = L and theme.accent or theme.idle })
+                    v(c, { BackgroundColor3 = L and theme.run or theme.idle })
                 end
         end
         local function j(L, I)
@@ -1630,7 +1634,7 @@ local farmConfig = ...
         GE.Position, GE.Size = UDim2.fromOffset(130, 3), UDim2.fromOffset(56, 52)
         local yE = M(fE, "", 16)
         yE.Name, yE.Position, yE.Size, yE.Font =
-            "Title", UDim2.fromOffset(204, 0), UDim2.new(1, -600, 1, 0), i.bold
+            "Title", UDim2.fromOffset(204, 0), UDim2.new(1, -650, 1, 0), i.bold
         do
             XE.Font, XE.TextSize, yE.Font, yE.TextSize = i.body, 16, i.body, 15
         end
@@ -1809,8 +1813,8 @@ local farmConfig = ...
         local nE, eE, mE, oE, gE, NE = {}, {}, {}, {}, {}, {}
         local function tE(L, y, I)
             local E = R("ScrollingFrame", y, {
-                Position = UDim2.fromOffset(L, 148),
-                Size = UDim2.new(0, I or 318, 1, -194),
+                Position = UDim2.fromOffset(L, 116),
+                Size = UDim2.new(0, I or 318, 1, -162),
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 ScrollBarThickness = 3,
@@ -1839,7 +1843,7 @@ local farmConfig = ...
             xE[k] = F(k)
             C(k, 0.84)
             do
-                Z(k, c and 10 or 12)
+                Z(k, c and 16 or 12)
                 if c then
                     R("UIPadding", k, {
                         PaddingTop = UDim.new(0, 8),
@@ -2035,30 +2039,13 @@ local farmConfig = ...
             E.icon = y.icon
             return E
         end
-        function uiResources.sprite(L, y)
-            local I, E = pcall(function()
-                return window.ItemSprite and (y ~= nil and window.ItemSprite(y))
-            end)
-            local p = L.glyph
-            if L.over then
-                L.over.Visible = false
-            end
-            if I and (type(E) == "table" and E.image) then
-                local y = E.over and 20 or 22
-                p.Image, p.ImageRectOffset, p.ImageRectSize = E.image, E.offset, E.size
-                p.ImageColor3, p.Size = E.color or uiResources.white, UDim2.fromOffset(y, y)
-                if E.over then
-                    L.over = L.over or uiResources.icon(L.slot, nil, y, uiResources.white)
-                    L.over.AnchorPoint, L.over.Position, L.over.Size = p.AnchorPoint, p.Position, p.Size
-                    L.over.Image, L.over.ImageRectOffset, L.over.ImageRectSize =
-                        E.over.image, E.over.offset, E.over.size
-                    L.over.ImageColor3, L.over.Visible = E.over.color or uiResources.white, true
-                end
-                return true
-            end
-            p.Image, p.ImageRectOffset, p.ImageRectSize =
-                L.icon and ("rbxassetid://" .. L.icon) or "", Vector2.new(), Vector2.new()
-            p.ImageColor3, p.Size = theme.muted, UDim2.fromOffset(16, 16)
+        -- Show the slot's outline icon. Item names, counts and selection remain on the row.
+        function uiResources.sprite(slot, item)
+            local glyph = slot.glyph
+            local id = slot.icon or uiResources.icons.box
+            glyph.Image = "rbxassetid://" .. id
+            glyph.ImageColor3 = item ~= nil and theme.text or theme.muted
+            glyph.Size = UDim2.fromOffset(16, 16)
             return false
         end
         function uiResources.button(L, y, I, E)
@@ -2159,7 +2146,7 @@ local farmConfig = ...
             local c = h(y, UDim2.new(1, 0, 0, 6), nil, theme.track)
             c.LayoutOrder = 2
             Z(c, 3)
-            local k = h(c, UDim2.fromScale(0, 1), nil, theme.accent)
+            local k = h(c, UDim2.fromScale(0, 1), nil, theme.run)
             Z(k, 3)
             local z = M(y, "", 11, true)
             z.Size, z.AutomaticSize, z.LayoutOrder, z.Font =
@@ -2171,7 +2158,7 @@ local farmConfig = ...
             local I = h(L, UDim2.new(1, 0, 0, 8), nil, theme.track)
             I.LayoutOrder = y
             Z(I, 4)
-            local E = h(I, UDim2.fromScale(0, 1), nil, theme.accent)
+            local E = h(I, UDim2.fromScale(0, 1), nil, theme.run)
             Z(E, 4)
             return E
         end
@@ -2203,8 +2190,8 @@ local farmConfig = ...
                 local L = M(E, y.badge, 10)
                 L.AnchorPoint, L.Position, L.Size =
                     Vector2.new(1, 0.5), UDim2.new(1, 45, 0.5, 0), UDim2.fromOffset(40, 16)
-                L.Font, L.TextColor3, L.TextXAlignment = i.bold, theme.wait, Enum.TextXAlignment.Center
-                L.BackgroundTransparency, L.BackgroundColor3 = 0, theme.warnBg
+                L.Font, L.TextColor3, L.TextXAlignment = i.bold, theme.accent, Enum.TextXAlignment.Center
+                L.BackgroundTransparency, L.BackgroundColor3 = 0, theme.track
                 Z(L, 4)
             end
             local c = R("Frame", J, {
@@ -2214,8 +2201,8 @@ local farmConfig = ...
                 Visible = false,
             })
             local k = y.tab == "Misc"
-            local z = tE(12, c, (not k) and 836 or 412)
-            local a = (not k) and z or tE(436, c, 412)
+            local z = tE(12, c, (not k) and K-24 or (K-36)/2)
+            local a = (not k) and z or tE(K/2+6, c, (K-36)/2)
             local n = uiResources.tabGroups[y.tab]
             local e = YE(z, n and n[1] or nil, 20, n and n[2])
             if y.plain then
@@ -2276,7 +2263,7 @@ local farmConfig = ...
                 Visible = false,
             })
             Z(o.problem, 6)
-            o.problemEdge = F(o.problem, theme.wait)
+            o.problemEdge = F(o.problem, theme.warning)
             o.problemEdge.Transparency = 0.55
             R("UIPadding", o.problem, {
                 PaddingTop = UDim.new(0, 10),
@@ -2329,7 +2316,7 @@ local farmConfig = ...
                 Name="NexoraNavigation", BackgroundColor3=theme.base, BorderSizePixel=0, ZIndex=7,
             })
             local strip = R("ScrollingFrame",rail,{
-                Name="Tabs", Active=true, BackgroundTransparency=1, BorderSizePixel=0,
+                Name="Tabs", CanvasPosition=Vector2.new(), Active=true, BackgroundTransparency=1, BorderSizePixel=0,
                 ScrollingDirection=Enum.ScrollingDirection.X, ScrollBarThickness=0,
                 CanvasSize=UDim2.new(), ClipsDescendants=true,
             })
@@ -2338,21 +2325,47 @@ local farmConfig = ...
             local function scroll(x)
                 strip.CanvasPosition=Vector2.new(math.clamp(x,0,math.max(0,span-viewport)),0)
             end
-            local arrows={}
-            for _,dir in ipairs({-1,1}) do
-                local button=P(rail,"")
-                button.Size=UDim2.fromOffset(34,36)
-                button.Position=UDim2.new(dir==1 and 1 or 0,dir==1 and -35 or 1,0,6)
-                button.BackgroundTransparency=1
-                for _,sign in ipairs({-1,1}) do
-                    local line=h(button,UDim2.fromOffset(9,2),UDim2.fromOffset(13,17+sign*3),theme.text)
-                    line.Rotation=-dir*sign*45
-                end
-                Q(button.Activated,function()
-                    scroll(strip.CanvasPosition.X+dir*math.max(110,viewport-120))
-                end)
-                table.insert(arrows,button)
+            -- Use the existing searchable chooser so locks and translations stay in sync.
+            local search = P(rail,"")
+            search.Name = "SearchTabs"
+            search.Size,search.Position = UDim2.fromOffset(40,40),UDim2.new(1,-94,0,6)
+            search.BackgroundColor3=theme.base
+            F(search)
+            local lens = uiResources.icon(search,uiResources.icons.search,18,theme.text)
+            lens.Position,lens.AnchorPoint = UDim2.fromScale(.5,.5),Vector2.new(.5,.5)
+            local nextPage=P(rail,"")
+            nextPage.Name="NextTabs"
+            nextPage.Position,nextPage.Size=UDim2.new(1,-48,0,6),UDim2.fromOffset(40,40)
+            nextPage.BackgroundColor3=theme.base
+            F(nextPage)
+            for _,direction in ipairs({-1,1}) do
+                local edge=h(nextPage,UDim2.fromOffset(9,2),UDim2.fromOffset(16,19+direction*3),theme.text)
+                edge.Rotation=-direction*45
             end
+            Q(nextPage.Activated,function()
+                local x=strip.CanvasPosition.X
+                scroll(x+viewport>=span-1 and 0 or x+math.max(96,viewport-132))
+            end)
+            local preferences=P(fE,"")
+            preferences.Name="OpenSettings"
+            preferences.BackgroundTransparency=1
+            preferences.Size=UDim2.fromOffset(38,38)
+            local sliders=uiResources.icon(preferences,uiResources.icons.sliders,18,theme.text)
+            sliders.AnchorPoint,sliders.Position=Vector2.new(.5,.5),UDim2.fromScale(.5,.5)
+            Q(preferences.Activated,function() window:SelectTab("Misc") end)
+            Q(search.Activated,function()
+                local options={}
+                for _,spec in ipairs(aE) do
+                    table.insert(options,{label=spec.tab,value=spec.tab})
+                end
+                local selection={Value=window.activeTab}
+                function selection:Set(name)
+                    window:SelectTab(name)
+                end
+                Y(selection,"menu",options,uiResources.icons.search)
+            end)
+            local strokes={}
+
             -- Each path uses a 16-unit grid. Separate strokes avoid font/asset dependencies.
             local shapes={
                 Dashboard={{2,2,6,2,6,6,2,6,2,2},{10,2,14,2,14,6,10,6,10,2},{2,10,6,10,6,14,2,14,2,10},{10,10,14,10,14,14,10,14,10,10}},
@@ -2382,6 +2395,7 @@ local farmConfig = ...
                 pads[name]=button:FindFirstChildOfClass("UIPadding")
                 pads[name].PaddingLeft=UDim.new(0,32)
                 outlines[name]=R("UIStroke",button,{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1})
+                strokes[name]={}
                 local icon=zE[name]
                 icon.Position=UDim2.new(0,-22,.5,0)
                 for _,path in ipairs(shapes[name]) do
@@ -2393,6 +2407,7 @@ local farmConfig = ...
                         stroke.AnchorPoint=Vector2.new(.5,.5)
                         stroke.Rotation=math.deg(math.atan2(dy,dx))
                         Z(stroke,1)
+                        table.insert(strokes[name],stroke)
                     end
                 end
                 oE[tab.owner].Position=UDim2.new(1,2,.5,0)
@@ -2406,8 +2421,11 @@ local farmConfig = ...
             function layout.paintTabs()
                 for name,button in pairs(nE) do
                     local on=window.activeTab==name
-                    button.BackgroundColor3=on and rgb(57,57,60) or rgb(24,24,25)
-                    outlines[name].Color=on and rgb(157,157,162) or rgb(51,51,54)
+                    button.BackgroundColor3=on and theme.text or theme.base
+                    outlines[name].Color=on and theme.text or theme.border
+                    for _,line in ipairs(strokes[name]) do
+                        line.BackgroundColor3=on and theme.base or theme.text
+                    end
                     button.AutoButtonColor=false
                 end
                 local pos=positions[window.activeTab]
@@ -2421,53 +2439,39 @@ local farmConfig = ...
                 local narrow=modern and layout.mobile
                 local width=narrow and layout.width or K
                 local top=modern and (narrow and 48 or 56) or 52
-                local height=narrow and 48 or 84
+                preferences.Position=UDim2.new(1,narrow and -238 or modern and -455 or -432,0,narrow and 5 or 8)
+                local height=52
                 rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.new(1,0,0,height)
-                local inset=narrow and 36 or 12
-                viewport=width-inset*2
-                strip.Position,strip.Size=UDim2.fromOffset(inset,0),UDim2.new(1,-inset*2,1,0)
-                for _,arrow in ipairs(arrows) do arrow.Visible=narrow end
+                viewport = width - 112
+                strip.Position,strip.Size = UDim2.fromOffset(12,0),UDim2.new(1,-112,1,0)
                 local widths={}
                 for index,tab in ipairs(aE) do
                     local button=nE[tab.tab]
                     local ok, measured = pcall(function()
-                        return game:GetService("TextService"):GetTextSize(button.Text,13,i.bold,Vector2.new(1000,40)).X
+                        return game:GetService("TextService"):GetTextSize(button.Text,14,i.bold,Vector2.new(1000,40)).X
                     end)
                     if not ok or type(measured)~="number" or measured<=0 then measured=#button.Text*7 end
                     widths[index]=math.ceil(measured)+46+(tab.badge and 46 or 0)
                 end
-                local rows=narrow and 1 or 2
-                local split=math.ceil(#aE/rows)
-                span=0
-                for row=1,rows do
-                    local first,last=(row-1)*split+1,math.min(row*split,#aE)
-                    local used=6*(last-first)
-                    for j=first,last do used+=widths[j] end
-                    local extra=narrow and 0 or (viewport-4-used)/(last-first+1)
-                    local x=2
-                    for j=first,last do
-                        local name=aE[j].tab
-                        local button=nE[name]
-                        local size=widths[j]+extra
-                        button.Size=UDim2.fromOffset(size,34)
-                        button.Position=UDim2.fromOffset(x,6+38*(row-1))
-                        button.TextSize=13
-                        button.TextScaled=true
-                        button.TextWrapped=false
-                        button.TextXAlignment=Enum.TextXAlignment.Center
-                        pads[name].PaddingRight=UDim.new(0,aE[j].badge and 51 or 10)
-                        positions[name]={x,x+size}
-                        x+=size+6
-                    end
-                    span=math.max(span,x-4)
+                local x=2
+                for index,tab in ipairs(aE) do
+                    local name=tab.tab
+                    local button=nE[name]
+                    local size=widths[index]+(narrow and 6 or 16)
+                    button.Size=UDim2.fromOffset(size,40)
+                    button.Position=UDim2.fromOffset(x,6)
+                    button.TextSize=14
+                    button.TextXAlignment=Enum.TextXAlignment.Center
+                    pads[name].PaddingRight=UDim.new(0,tab.badge and 51 or 10)
+                    positions[name]={x,x+size}
+                    x+=size+8
                 end
+                span=x-6
                 strip.CanvasSize=UDim2.fromOffset(span,0)
-                if not narrow then scroll(0) end
+
                 layout.paintTabs()
             end
-            for _,button in pairs(nE) do
-                R("UITextSizeConstraint",button,{MinTextSize=9,MaxTextSize=13})
-            end
+
             layout.placeTabs()
         end
         local TE, rE, sE, iE
@@ -2560,7 +2564,7 @@ local farmConfig = ...
             L.activeTab = y
             for L, E in pairs(eE) do
                 local p = L == y
-                local c = p and theme.text
+                local c = p and theme.base
                     or (E.locked and theme.idle)
                     or rgb(227,227,229)
                 if p and (not E.page.Visible and I ~= nil) then
@@ -2568,7 +2572,7 @@ local farmConfig = ...
                     H(E.page, { Position = UDim2.new() }, 0.22)
                 end
                 E.page.Visible = p
-                v(nE[L], { TextColor3 = c })
+                nE[L].TextColor3 = c
                 nE[L].Font = p and i.bold
                     or (uiResources.layout.active and Enum.Font.BuilderSansMedium or i.body)
             end
@@ -3413,7 +3417,7 @@ local farmConfig = ...
                     y.name.Position, y.name.Size =
                         UDim2.fromOffset(0, I.status and 3 or 0), UDim2.new(1, -154, 0, I.status and 20 or 34)
                     y.status.Visible, y.status.Text = I.status ~= nil, I.status or ""
-                    y.status.TextColor3 = I.ready and theme.accent or theme.wait
+                    y.status.TextColor3 = I.ready and theme.accent or theme.warning
                 end
             end
             local k = p.entries
@@ -3525,9 +3529,7 @@ local farmConfig = ...
                 L.actionIcon.Image = "rbxassetid://"
                     .. (L.tab == "Clear World" and uiResources.icons.dashed or uiResources.icons.pin)
                 L.actionIcon.ImageColor3 = uiResources.ink
-                if L.tab ~= "Clear World" then
-                    y.BackgroundColor3, L.actionEdge.Color = theme.wait, theme.wait
-                end
+                y.BackgroundColor3, L.actionEdge.Color = theme.accent, theme.accent
             else
                 L.actionIcon.Image, L.actionIcon.ImageColor3 =
                     "rbxassetid://" .. uiResources.icons.square, theme.text
@@ -3578,7 +3580,7 @@ local farmConfig = ...
                     z.detail.Visible = y ~= ""
                     z.linePad.PaddingTop = UDim.new(0, y ~= "" and 0 or 8)
                     z.lamp.Position = UDim2.fromOffset(
-                        uiResources.layout.active and (uiResources.layout.mobile and -1 or 51) or 0,
+                        0,
                         y ~= "" and 9 or 17
                     )
                 end
@@ -3586,21 +3588,22 @@ local farmConfig = ...
                 local o = a and E or "off"
                 z.pill.Text, z.pill.TextColor3 = s[o], o == "off" and theme.muted or theme[o]
                 z.lamp.BackgroundColor3 = theme[o]
+                if z.stateTag then
+                    z.stateTag.Text=s[o]
+                    z.stateTag.BackgroundColor3=(o=="run" or o=="error") and theme[o] or theme.track
+                    z.stateTag.TextColor3=(o=="run" or o=="error") and theme.base or theme.text
+                end
                 do
-                    z.statusStroke.Color = (o == "run" and theme.accent)
-                        or (o == "wait" and theme.wait)
-                        or (o == "error" and theme.error)
-                        or theme.border
-                    z.statusCard.BackgroundColor3 = o == "run" and theme.runBg
-                        or (uiResources.layout.active and theme.base or theme.track)
+                    z.statusStroke.Color = o == "error" and theme.error or theme.border
+                    z.statusCard.BackgroundColor3 = theme.base
                     z.detail.TextColor3 = o == "run" and uiResources.runText or theme.muted
                     z.lamp.BackgroundColor3 = o == "off" and uiResources.hint or theme[o]
                 end
                 if m then
                     local L = z.guide and z.tab ~= "Clear World"
-                    z.lamp.BackgroundColor3 = L and theme.wait or theme.accent
+                    z.lamp.BackgroundColor3 = L and theme.warning or theme.accent
                     if L then
-                        z.message.TextColor3 = theme.wait
+                        z.message.TextColor3 = theme.warning
                     end
                 end
                 z.timer.Text = (a and c) or ""
@@ -3647,9 +3650,9 @@ local farmConfig = ...
                 if p then
                     local L = I.level == "error"
                     E.problem.BackgroundColor3 = L and theme.errorBg or theme.warnBg
-                    E.problemEdge.Color = L and theme.error or theme.wait
+                    E.problemEdge.Color = L and theme.error or theme.warning
                     E.problemTitle.Text = I.title or "Masalah"
-                    E.problemTitle.TextColor3 = L and theme.error or theme.wait
+                    E.problemTitle.TextColor3 = L and theme.error or theme.warning
                     E.problemReason.Text = "Penyebab: " .. (I.reason or "-")
                     E.problemSolution.Text = I.solution and ("Solusi: " .. I.solution) or ""
                     E.problemSolution.Visible = I.solution ~= nil
@@ -3899,7 +3902,7 @@ local farmConfig = ...
             do
                 local L = uiResources.row(y, 34)
                 local z = R("ImageLabel", L, {
-                    Name = "Avatar",
+                    Name = "Avatar", Visible = false,
                     Size = UDim2.fromOffset(34, 34),
                     BackgroundColor3 = theme.track,
                     BorderSizePixel = 0,
@@ -3909,10 +3912,10 @@ local farmConfig = ...
                 (F(z, theme.accent)).Thickness = 2
                 local a = window:Literal(M(L, E, 13))
                 a.Position, a.Size, a.TextTruncate =
-                    UDim2.fromOffset(46, 0), UDim2.new(1, -46, 0, 18), Enum.TextTruncate.AtEnd
+                    UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 18), Enum.TextTruncate.AtEnd
                 local n = M(L, "@" .. (p .. (k and (" · " .. k) or "")), 12, true)
                 n.Position, n.Size, n.Font, n.TextTruncate =
-                    UDim2.fromOffset(46, 18),
+                    UDim2.fromOffset(0, 18),
                     UDim2.new(1, -46, 0, 16),
                     uiResources.regular,
                     Enum.TextTruncate.AtEnd
@@ -4219,7 +4222,7 @@ local farmConfig = ...
             s.Size, s.Position, s.BackgroundTransparency = UDim2.new(1, 0, 0, 26), UDim2.fromOffset(0, 22), 1
             local b = h(s, UDim2.new(1, 0, 0, 6), UDim2.fromOffset(0, 10), theme.track)
             Z(b, 3)
-            local K = h(b, UDim2.fromScale(0, 1), nil, theme.accent)
+            local K = h(b, UDim2.fromScale(0, 1), nil, theme.run)
             Z(K, 3)
             local w = h(b, UDim2.fromOffset(14, 14), nil, theme.text)
             w.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -4999,8 +5002,8 @@ local farmConfig = ...
                             E.AnchorPoint, E.Position, E.Size =
                                 Vector2.new(0, 0.5), UDim2.new(1, 4, 0.5, 0), UDim2.fromOffset(I, 16)
                             E.Font, E.TextColor3, E.TextXAlignment =
-                                i.bold, theme.wait, Enum.TextXAlignment.Center
-                            E.BackgroundTransparency, E.BackgroundColor3 = 0, theme.warnBg
+                                i.bold, theme.text, Enum.TextXAlignment.Center
+                            E.BackgroundTransparency, E.BackgroundColor3 = 0, theme.track
                             Z(E, 4)
                             uiResources.pads[x[L]].PaddingRight = UDim.new(0, (11 + I) + 6)
                             x[L].AutomaticSize = Enum.AutomaticSize.None
@@ -5096,119 +5099,25 @@ local farmConfig = ...
                 return n
             end
         end
-        do
-            local L = {
-                avatar = "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABnUlEQVR4AYyUPS8EURSGD0Gh00gUyCb4DzqVQoNCsqJRqIVfQrc1idhQU0iIRCGbKESJZENBolFRIGGeE+/NzJ07kxXPnq/3vLN7Z2f7reZvbHrmt4qqtaShTLbbE9a52TBijDSxcckQoZabU/OxPtTSoA/NLCkYMkSY9f2//Xhm4EXFC3r2NC4YqkncaT4b5HNqQT9FyVALk4MDBtREmBsd9h45fYhNS4aIWWyMDLmWmhxoKNKnjk1Lhoi6718GWiZP9WX6+nDfxxyCoQ62tTRO356+f9yUCJdvn94j5wJEabXLYjCk0BURUy/v79nW4QGpR3LQnAHHQxQFw9b/u9Nwd3XNgJooqKsIhpzDwnHXdacrDXtpLdaCBjFHwS45BEOKFLObJ5Ynpcn3CoZciXcJtxd3BhxDHnqABtipNORudbIfA0BcB48csJM0ZIARQ55fxMCd504COT1AB+TskoN/ZBoMMILzqw9mDl8RvndA7s3sJa9hF4+sbW5IIvQo5ReOrtcNpNEspQ2GiEBLvcZ4JximDGIxmlSPvvgDAAD//yd8kJQAAAAGSURBVAMAvGce2PAXItAAAAAASUVORK5CYII=",
-                grass = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABG0lEQVR4AZTPvS5EURQF4E0yjZcQjVYkOoXoNJrxFJrxAkqlal7B1BqJUIhKLRqFRiRCo55GQb6b7J1zuQjJsvb6OWtmFuOPv9nz3sdvlW8DQw/SS24Ha6ANxycbvU89vX7q3iQT2a+BNJXG28uhAPzU2Hj6shrwEJQE7iFOL/MauL8ayUJwdPjS3fmP5+brAQ01sP86jwzcQg8wyPhAb83eUdTA7s5SCBUlx2+j0srna9yI7GFODZxdzGMy2QxFIY1pRRonUteAx48PtyGAr0VjsLK63kVuRw1Mpzd0B2MKhjDTjfV4qWtAmFDKGxvEQ+gNWLUO+VV5fprHbhmmoTeQoUI+UqIxtDfdG2jD9lb8CTVwcHm38F8Y/QQAAP//vlNBRwAAAAZJREFUAwCqjNAhscqlqgAAAABJRU5ErkJggg==",
-                chest = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABCElEQVR4AaSRMQvBQRiHX0b5ACYlJZtMyiITi1KMPoAUdt8CJR/AqpQBkyzKJJuUlIUPICs9V3edO/1L1OPee+/3Pq4Tlj8/nqBfyryCcH/vQ8BgpRyRzrgorC70ydgSI+CAQKy9VeeJak5cOCBDlhqMgA3ch3m5zHYyaK7V6tbsyWk8wXz5FOD6rGDX3EoPs3oCrggER4+kADU9YMjGCAimG1fRENpvpgLUus9Klh4YQSt6luMkLov6TcFhtlAToKZ/7MVUhiw9MAI2LgjB7dt7T5BIZdUj8i/Y8JiX096eVbUnIMSrf0NNOF+egBcPwpmXD4F95aDalhhBd3UI/YKWGIFu/Lq+AQAA///jOGtlAAAABklEQVQDAB7fuCHgBA0hAAAAAElFTkSuQmCC",
-                pick = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABHUlEQVR4AZySsWoCQRCG51LkGSIhVQpDujQ2KRLSBQKBpEmdIhFfQLARLERbC0FfQAu1UcHOysbGVm2sRB9AbM/7RnZRvFXPg393bmf+b+f29kocT/z5y0eOtF0OBWCs1JuC3n4LCmLNuoLAvIcCJoOW9//zHZSJdKppBQHDhPxuytdkMIQCgnUB8nrneU8vW1AiJgq6jSfkIb/UPHVOAEkEiG4+/oqSyxZtR3RC/iSAwnHmRj7nNZlPhjJciJhuyB0FUIB5Nh1JeXWvbdMNEHZHTsCu+b0RUzMG80nEKBTgMmMw4jyIDwDnmOmC82DeA5xjZleEmdkCopgxGingUjMQBRDI47W0e2sNowwWUEr27b+ODOBAzEWJYqZ2AwAA//9iuiiWAAAABklEQVQDACGCodR6//e+AAAAAElFTkSuQmCC",
-                plant = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABGUlEQVR4AaTQIU4DURSF4TckGJbACgimmiARYFBoEiymbKCyG6ArQKBrSAgIgiIYDIZgSQjsAIMo+S7cl2HaNG3a5O9975xzz7SzVlb8LFWwdbIzaePZCxdYHAw3S2IZUcAEYRY8i+mN79/yWKLATeDy/aj+RBrmLfNrgQsUbe99F4vuiafC/eVuvbxePDbOtSBNItol6VlELstFAYExHHyUdliJEG98/NTIgZZEgQsDwqAl9Dx3Zy1IQzhJbd6cKshw9yWm3p3/Cs73e5NE0F+57pWSmklvUwuY/f5uOTzYCN/i6edXnGngy4X49xUFRIHR6CFkQQfa1c1vicmnyfMRBWe3z40AwRQ0kZoJmrwzosCBuCjyyQ8AAAD//+qWnusAAAAGSURBVAMAr5m0IZ1omqAAAAAASUVORK5CYII=",
-                gem = "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAAhklEQVR4AWTNwQkCMRCF4TFgQRZgEfbiRfG2YgN24fZgC8KevViHB91vICHsBl7mzXs/SYnu7C63X1UXR4OUz+EUdBiOYa9gQgKl8B5fI3qwVEBJiMf0MRqYL+2ndygo2/niabZRXtfzZjuO/Epyfb7ECHrKLpclxAgUvjDtcmqQRbEE5H8AAAD//0aMmPMAAAAGSURBVAMA87dLRfebGWMAAAAASUVORK5CYII=",
-                farm = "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",
-            }
-            local y = {}
-            function uiResources.art(I, E)
-                local p = getcustomasset or getsynasset
-                if type(p) ~= "function" or type(isfile) ~= "function" then
-                    return
-                end
-                local function c(L)
-                    if not I.Parent or (E == "avatar" and uiResources.layout.lastImage ~= "") then
-                        return
-                    end
-                    I.Image = L
-                    I.ImageColor3 = uiResources.white
-                    I.Visible = true
-                end
-                if type(y[E]) == "string" then
-                    c(y[E])
-                    return
-                end
-                if y[E] then
-                    table.insert(y[E], c)
-                    return
-                end
-                y[E] = { c }
-                task.spawn(function()
-                    local I, c = pcall(function()
-                        local y = "SeinHub Growblox/SeinHub-r3-" .. (E .. ".png")
-                        if not isfile(y) then
-                            if type(writefile) ~= "function" then
-                                return
-                            end
-                            if makefolder and (isfolder and not isfolder("SeinHub Growblox")) then
-                                makefolder("SeinHub Growblox")
-                            end
-                            local I = L[E]
-                            local p = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-                            local c, k, z = 0, 0, {}
-                            for L = 1, #I, 1 do
-                                local y = p:find(I:sub(L, L), 1, true)
-                                if not y then
-                                    break
-                                end
-                                c, k = (c * 64 + y) - 1, k + 6
-                                if k >= 8 then
-                                    k -= 8
-                                    z[#z + 1] = string.char(math.floor(c / 2 ^ k))
-                                    c %= 2 ^ k
-                                end
-                            end
-                            writefile(y, table.concat(z))
-                        end
-                        return p(y)
-                    end)
-                    local k = y[E]
-                    y[E] = I and (type(c) == "string" and c) or nil
-                    if y[E] then
-                        for L, f in ipairs(k) do
-                            f(c)
-                        end
-                    end
-                end)
-            end
-        end
-        local function PE(L)
-            local y = R("ImageLabel", L, {
-                Name = "Farm",
-                BackgroundColor3 = rgb(30, 48, 40),
-                BorderSizePixel = 0,
-                Size = UDim2.fromScale(1, 1),
-                ScaleType = Enum.ScaleType.Crop,
-                Image = "",
-            })
-            Z(y, 12)
-            local I = h(y, UDim2.fromScale(1, 1), nil, rgb(26, 40, 35))
-            Z(I, 12)
-            R("UIGradient", I, {
-                Transparency = NumberSequence.new({
-                    NumberSequenceKeypoint.new(0, 0.02),
-                    NumberSequenceKeypoint.new(0.32, 0.12),
-                    NumberSequenceKeypoint.new(0.84, 1),
-                    NumberSequenceKeypoint.new(1, 1),
-                }),
-            })
-            uiResources.art(y, "farm")
-            return y
-        end
+
         do
             local y = uiResources.layout
-            local I, E = rgb(9, 9, 9), rgb(25, 25, 25)
+            local I, E = rgb(0, 0, 0), rgb(8, 8, 8)
             local p = {
                 base = rgb(0, 0, 0),
                 card = E,
-                track = rgb(36, 36, 36),
+                track = rgb(16, 16, 16),
                 border = rgb(52, 52, 52),
-                text = rgb(248, 248, 248),
+                text = rgb(255, 255, 255),
                 muted = rgb(189, 189, 189),
                 idle = rgb(120, 120, 120),
-                accent = rgb(245, 245, 245),
-                run = rgb(144, 216, 98),
+                accent = rgb(255, 255, 255),
+                run = rgb(0, 255, 71),
                 selected = rgb(49, 49, 49),
                 runBg = rgb(41, 60, 36),
-                wait = rgb(245, 195, 101),
-                off = rgb(88, 98, 91),
-                stop = rgb(123, 56, 48),
+                wait = rgb(190, 190, 190),
+                off = rgb(135, 135, 135),
+                stop = rgb(0, 0, 0),
                 warnBg = rgb(63, 51, 30),
                 errorBg = rgb(69, 36, 32),
             }
@@ -5226,7 +5135,7 @@ local farmConfig = ...
                     local G = L and X or z[f]
                     y[I(theme[f])], theme[f] = G, G
                 end
-                y[I(uiResources.head)] = L and rgb(17, 17, 17) or a
+                y[I(uiResources.head)] = L and rgb(8, 8, 8) or a
                 if not L then
                     y[I(uiResources.raised)] = z.track
                     y[I(uiResources.lip)] = z.border
@@ -5275,7 +5184,7 @@ local farmConfig = ...
                             I.Color = uiResources.lip
                         end
                     elseif I:IsA("UIGradient") and I.Name == "R3Finish" then
-                        I.Enabled, I.Offset = L, Vector2.new()
+                        I.Enabled, I.Offset = false, Vector2.new()
                     end
                 end
             end
@@ -5401,7 +5310,7 @@ local farmConfig = ...
             end
             local function d(L)
                 L.height = B(L, eE["Auto Rotasi"]) and 37 or 39
-                o(L.head, { Size = UDim2.new(1, 0, 0, L.height), BackgroundColor3 = rgb(29, 29, 29) })
+                o(L.head, { Size = UDim2.new(1, 0, 0, L.height), BackgroundColor3 = rgb(8, 8, 8) })
                 o(L.heading, {
                     TextColor3 = p.text,
                     TextSize = 16,
@@ -5433,7 +5342,7 @@ local farmConfig = ...
                         end
                     elseif I:IsA("Frame") and I ~= L.globe then
                         L.sill = I
-                        o(I, { BackgroundColor3 = rgb(29, 29, 29) })
+                        o(I, { BackgroundColor3 = rgb(8, 8, 8) })
                     elseif I:IsA("TextLabel") and (I ~= L.heading and I ~= L.arrow) then
                         o(I, {
                             Position = UDim2.new(1, -39, 0, 0),
@@ -5467,6 +5376,7 @@ local farmConfig = ...
                         { TextSize = y.mobile and (window.activeTab == "Auto Plant/Harvest" and 16 or 19) or 22 }
                     )
                 end
+                o(yE, { Visible = not y.mobile and not (eE[window.activeTab] and eE[window.activeTab].box.stateRow) })
                 local L = window.activeTab == "Dashboard"
                 if y.languageLast ~= language then
                     y.languageLast = language
@@ -5516,8 +5426,7 @@ local farmConfig = ...
             end
             local function aE(L, y, I, E, p)
                 local c = H(L, ({ "refresh", "pickaxe", "sprout", "shop" })[y], p, I, E, theme.accent)
-                c.ResampleMode = Enum.ResamplerMode.Pixelated
-                uiResources.art(c, ({ "grass", "pick", "plant", "chest" })[y])
+
                 return c
             end
             local function mE(L, y, I)
@@ -5756,13 +5665,12 @@ local farmConfig = ...
                     y.hudHint = D(y.hud, "", 14, 31, 211, 20, 13, theme.text)
                     y.hudPercent = D(y.hud, "", 226, 31, 68, 20, 13, theme.text, i.bold)
                     y.hudPercent.TextXAlignment = Enum.TextXAlignment.Right
-                    local E = h(y.hud, UDim2.fromOffset(280, 7), UDim2.fromOffset(14, 57), rgb(58, 64, 59))
+                    local E = h(y.hud, UDim2.fromOffset(280, 7), UDim2.fromOffset(14, 57), rgb(36, 36, 36))
                     Z(E, 4)
-                    y.hudFill = h(E, UDim2.fromScale(0, 1), nil, theme.accent)
+                    y.hudFill = h(E, UDim2.fromScale(0, 1), nil, theme.run)
                     Z(y.hudFill, 4)
-                    local p = H(y.hud, "gem", 16, 14, 76, rgb(76, 229, 247))
-                    p.ResampleMode = Enum.ResamplerMode.Pixelated
-                    uiResources.art(p, "gem")
+                    local p = H(y.hud, "gem", 16, 14, 76, rgb(255, 255, 255))
+
                     y.balance = D(y.hud, "", 38, 73, 157, 23, 15, theme.text, i.bold)
                     H(y.hud, "clock", 16, 216, 76)
                     local k = t(y.hud, "Buka menu", 0, 136, function()
@@ -5779,12 +5687,12 @@ local farmConfig = ...
                         y.Size, y.Position =
                             UDim2.fromOffset(136, 34), UDim2.fromOffset(L == 1 and 14 or 158, 106)
                         y.BackgroundTransparency = 0
-                        y.BackgroundColor3 = L == 1 and theme.track or rgb(66, 40, 36)
-                        y.TextColor3 = L == 1 and theme.text or rgb(255, 181, 164);
+                        y.BackgroundColor3 = L == 1 and theme.track or rgb(0, 0, 0)
+                        y.TextColor3 = L == 1 and theme.text or rgb(255, 255, 255);
                         (y:FindFirstChildOfClass("UICorner")).CornerRadius = UDim.new(0, 8)
-                        F(y, L == 1 and rgb(66, 73, 67) or rgb(109, 65, 58))
+                        F(y, L == 1 and rgb(72, 72, 72) or rgb(72, 72, 72))
                     end
-                    H(z, "square", 16, 9, 9, rgb(255, 173, 159))
+                    H(z, "square", 16, 9, 9, rgb(255, 255, 255))
                     R("UIPadding", z, { PaddingLeft = UDim.new(0, 20) })
                 end
                 y.hud.Visible = not y.hudState.folded
@@ -5800,7 +5708,7 @@ local farmConfig = ...
                     elseif y:IsA("UIGradient") then
                         o(y, { Enabled = false })
                     elseif y:IsA("UIStroke") then
-                        o(y, { Color = rgb(66, 73, 67) })
+                        o(y, { Color = rgb(72, 72, 72) })
                     end
                 end
                 o(y.miniMark, { Position = UDim2.fromOffset(39, 18), Size = UDim2.fromOffset(25, 25) })
@@ -5821,7 +5729,7 @@ local farmConfig = ...
                 tE()
             end
             local function WE(L)
-                local I = j(L, 0, 404, 0, 61, theme.base)
+                local I = h(L, UDim2.new(1,0,0,61))
                 I.Name = "SessionStats"
                 y.stats, y.cells, y.metrics = {}, {}, I
                 local E = { "Lama sesi", "Gems didapat", "Ping", "Online" }
@@ -5836,12 +5744,9 @@ local farmConfig = ...
                         13,
                         15,
                         2,
-                        L == 2 and rgb(76, 229, 247) or theme.muted
+                        L == 2 and rgb(255, 255, 255) or theme.muted
                     )
-                    if L == 2 then
-                        c.ResampleMode = Enum.ResamplerMode.Pixelated
-                        uiResources.art(c, "gem")
-                    end
+
                     local k = D(p, E, 33, 0, -36, 16, 12, theme.muted)
                     if L == 2 then
                         y.gemCaption = k
@@ -5894,7 +5799,7 @@ local farmConfig = ...
                 end
                 y.running.Text, y.running.TextColor3, y.running.BackgroundColor3 =
                     y.tag.Text, y.tag.TextColor3, y.tag.BackgroundColor3
-                local z = y.kind == "wait" and 86 or 62
+                local z = 85
                 y.running.Position, y.running.Size = UDim2.fromOffset(294 - z, 0), UDim2.fromOffset(z, 23)
                 local a, n = y.status or window:Translate("Siap"), nil
                 if p and (p.harvestTarget and (p.harvested and p.harvestTarget > 0)) then
@@ -5914,6 +5819,19 @@ local farmConfig = ...
                     )
                 end
                 local e = n and string.format("%.1f%%", n * 100) or ""
+                -- Only show measurable progress for the feature that owns this session.
+                for tab,page in pairs(eE) do
+                    local box = page.box
+                    if box.meter then
+                        local visible = tab == y.current and y.owner ~= nil and n ~= nil and y.kind ~= "off"
+                        box.meter.Visible = visible
+                        if visible then
+                            box.meterFill.Size = UDim2.fromScale(math.clamp(n,0,1),1)
+                            box.meterFill.BackgroundColor3 = y.fill.BackgroundColor3
+                            box.meterLabel.Text = language=="id" and e:gsub("%.",",") or e
+                        end
+                    end
+                end
                 y.hudPercent.Text = language == "id" and e:gsub("%.", ",") or e
                 y.hudHint.Text = a:gsub("[\r\n]+", " ")
                 y.hudHint.Size = UDim2.fromOffset(n and 211 or 280, 20)
@@ -5929,6 +5847,8 @@ local farmConfig = ...
                 y.progressHint.Text = a
                 local m = n and string.format("%.1f%%", n * 100) or ""
                 y.percent.Text = language == "id" and m:gsub("%.", ",") or m
+                y.fill.Parent.Visible = n ~= nil
+                y.progressHint.Visible = n ~= nil or a ~= y.summary.Text
                 y.fill.Size = UDim2.fromScale(math.clamp(n or 0, 0, 1), 1)
             end
             local function sE()
@@ -5939,23 +5859,15 @@ local farmConfig = ...
                 if not y.home then
                     local k = N(h(eE.Dashboard.left, UDim2.new(1, 0, 0, 465)))
                     k.Name, k.LayoutOrder, y.home = "DashboardR3", 4, k
-                    y.farm = PE(k)
-                    y.farm.Size = UDim2.new(1, 0, 0, 107)
-                    local z = j(y.farm, 20, 23, 62, 62, theme.selected);
-                    (z:FindFirstChildOfClass("UICorner")).CornerRadius = UDim.new(1, 0)
-                    local a = z:FindFirstChildOfClass("UIStroke")
-                    a.Color, a.Thickness = theme.accent, 2
-                    y.picture = H(z, "users", 58, 2, 2, theme.accent)
-                    Z(y.picture, 29)
-                    local n = h(z, UDim2.fromOffset(12, 12), UDim2.new(1, -14, 1, -17), theme.accent)
-                    Z(n, 6);
-                    (F(n, theme.base)).Thickness = 2
+                    y.farm = h(k, UDim2.new(1,0,0,74))
+
                     y.greeting = window:Literal(
                         D(y.farm, "", 97, 26, -110, 30, 22, theme.text, Enum.Font.BuilderSansExtraBold)
                     )
-                    y.whereIcon = H(y.farm, "pin", 14, 97, 63, theme.text)
+                    y.whereIcon = h(y.farm, UDim2.fromOffset(8,8), UDim2.fromOffset(4,52), theme.run)
+                    Z(y.whereIcon,4)
                     y.where = window:Literal(D(y.farm, "", 117, 59, -127, 21, 13, theme.text, i.bold))
-                    y.avatarFrame = z
+
                     local e = h(k, UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 107))
                     y.license = e
                     local m = uiOptions.license and "Premium"
@@ -5974,14 +5886,14 @@ local farmConfig = ...
                             { 7, 10, 10, 1, 0 },
                         }) do
                             local E =
-                                h(L, UDim2.fromOffset(I[3], I[4]), UDim2.fromOffset(I[1], I[2] + 1), theme.wait)
+                                h(L, UDim2.fromOffset(I[3], I[4]), UDim2.fromOffset(I[1], I[2] + 1), theme.accent)
                             E.AnchorPoint, E.Rotation = Vector2.new(0.5, 0.5), I[5]
                         end
                     else
-                        H(e, "shield", 15, 0, 14, theme.wait)
+                        H(e, "shield", 15, 0, 14, theme.accent)
                     end
                     local o = m == "Premium" and 82 or 106
-                    D(e, m, 19, 10, o - 19, 24, 13, theme.wait, i.bold)
+                    D(e, m, 19, 10, o - 19, 24, 13, theme.accent, i.bold)
                     y.validity = window:Literal(D(e, "", o, 10, -o - 92, 24, 13, theme.muted))
                     y.validity.Name = "LicenseValidity"
                     local g = t(e, "Lisensi", -85, 85, function()
@@ -6006,24 +5918,23 @@ local farmConfig = ...
                     g.TextColor3, g.Position, g.Size =
                         theme.accent, UDim2.new(1, -88, 0, 6), UDim2.fromOffset(88, 32);
                     (A(g, 1, theme.accent)).Rotation = -90
-                    local x = j(k, 0, 151, 0, 115, E)
+                    local x = j(k, 0, 151, 0, 115, theme.base)
                     x.Name, y.sessionCard = "Session", x
+                    D(x, "Aktivitas saat ini",16,14,-130,26,15,theme.text,i.bold)
+                    y.stopButton = P(x,"Berhenti")
+                    y.stopButton.BackgroundColor3 = theme.base
+                    F(y.stopButton,uiResources.stopEdge)
+                    Q(y.stopButton.Activated,function()
+                        if y.dashboard.stop then y.dashboard.stop() end
+                    end)
                     y.badge = h(x, UDim2.fromOffset(42, 42), UDim2.fromOffset(17, 16), theme.selected)
                     Z(y.badge, 10)
                     y.featureIcon = H(y.badge, "refresh", 22, 10, 10, theme.accent)
                     y.activity = D(x, "", 71, 14, -222, 23, 18, theme.text, Enum.Font.BuilderSansExtraBold)
                     y.tag = D(x, "", 176, 15, 71, 23, 11, theme.accent, i.bold)
                     y.tag.BackgroundTransparency, y.tag.TextXAlignment = 0, Enum.TextXAlignment.Center
-                    Z(y.tag, 6)
-                    Q(y.activity:GetPropertyChangedSignal("TextBounds"), function()
-                        if not y.active then
-                            return
-                        end
-                        local L = y.mobile
-                        local I =
-                            math.clamp(y.activity.TextBounds.X / math.max(O.Scale, 0.1), 48, L and 119 or 185)
-                        y.tag.Position = UDim2.fromOffset(((L and 12 or 71) + I) + 9, 15)
-                    end)
+                    Z(y.tag, 13)
+
                     y.summary = D(x, "", 71, 39, -230, 18, 13, theme.muted)
                     local Y = t(x, "Buka fitur", -133, 116, function()
                         window:SelectTab(y.current or "Auto Rotasi")
@@ -6042,18 +5953,20 @@ local farmConfig = ...
                     y.progressHint = D(x, "", 17, 69, -106, 20, 12)
                     y.percent = mE(D(x, "", 0, 0, 76, 20, 12, theme.text, i.bold), 17, 69)
                     y.percent.TextXAlignment = Enum.TextXAlignment.Right
-                    local b = h(x, UDim2.new(1, -34, 0, 7), UDim2.fromOffset(17, 94), rgb(62, 68, 63))
+                    local b = h(x, UDim2.new(1, -34, 0, 7), UDim2.fromOffset(17, 94), rgb(36, 36, 36))
                     Z(b, 4)
-                    y.fill = h(b, UDim2.fromScale(0, 1), nil, theme.accent)
+                    y.fill = h(b, UDim2.fromScale(0, 1), nil, theme.run)
                     Z(y.fill, 4)
                     local K = h(k, UDim2.new(1, 0, 0, 109), UDim2.fromOffset(0, 281))
                     y.quick, y.tiles, y.tileArt = K, {}, {}
-                    D(K, "Akses cepat", 0, 0, -157, 25, 14, theme.text, i.bold)
+                    Z(K,16)
+                    F(K,theme.border)
+                    D(K, "Akses cepat", 16, 12, -157, 25, 15, theme.text, i.bold)
                     local w = t(K, "Panduan pemula", -147, 147, function()
                         uiResources.showHelp()
                     end)
                     w.Position, w.Size, w.TextColor3 =
-                        UDim2.new(1, -147, 0, 0), UDim2.fromOffset(147, 25), theme.accent
+                        UDim2.new(1, -157, 0, 12), UDim2.fromOffset(147, 25), theme.accent
                     w.TextXAlignment = Enum.TextXAlignment.Right
                     local B = h(w, UDim2.fromOffset(14, 10), UDim2.fromOffset(21, 8))
                     Z(B, 2)
@@ -6062,9 +5975,9 @@ local farmConfig = ...
                     w.TextXAlignment = Enum.TextXAlignment.Right
                     for L, I in ipairs({ "Auto Rotasi", "Auto PnB", "Auto Plant/Harvest", "Auto Buy Pack" }) do
                         local E = P(K, "")
-                        E.BackgroundColor3, E.AutoButtonColor, E.Name = rgb(35, 35, 35), false, "Quick" .. L;
+                        E.BackgroundColor3, E.AutoButtonColor, E.Name = rgb(8, 8, 8), false, "Quick" .. L;
                         (E:FindFirstChildOfClass("UICorner")).CornerRadius = UDim.new(0, 11)
-                        uiResources.finish(E, "shortcut", F(E, rgb(70, 80, 72)))
+                        uiResources.finish(E, "shortcut", F(E, rgb(72, 72, 72)))
                         local p = aE(E, L, 13, 12, 26)
                         local k = A(E, -13)
                         k.Position, k.Rotation = UDim2.new(1, -13, 0, 19), -135
@@ -6077,7 +5990,7 @@ local farmConfig = ...
                             -16,
                             21,
                             13,
-                            eE[I].locked and theme.wait or theme.text,
+                            eE[I].locked and theme.accent or theme.text,
                             Enum.Font.BuilderSansExtraBold
                         )
                         y.tileArt[L] = { image = p, title = z, arrow = k }
@@ -6152,13 +6065,6 @@ local farmConfig = ...
                 if y.lastImage ~= z.avatar.Image then
                     y.lastImage = z.avatar.Image
                     y.greeted = nil
-                    y.picture.ResampleMode = y.lastImage == "" and Enum.ResamplerMode.Pixelated
-                        or Enum.ResamplerMode.Default
-                    y.picture.Image, y.picture.ImageColor3 = y.lastImage, uiResources.white
-                    if y.lastImage == "" then
-                        y.picture.Image = "rbxassetid://" .. uiResources.icons.users
-                        uiResources.art(y.picture, "avatar")
-                    end
                 end
                 y.current = NE[y.owner] or (uiOptions.rotationLocked and "Auto PnB" or "Auto Rotasi")
                 y.featureIcon.Image = kE[y.current] or kE.Dashboard
@@ -6170,26 +6076,15 @@ local farmConfig = ...
                     wait = "Waiting",
                     error = "Error",
                 } or { off = "Siap", run = "Berjalan", wait = "Menunggu", error = "Error" }))[a] or s[a]
-                y.tag.TextColor3 = a == "wait" and theme.wait
-                    or a == "error" and theme.error
-                    or a == "run" and theme.accent
-                    or theme.muted
-                y.tag.BackgroundColor3 = a == "wait" and theme.warnBg
-                    or a == "error" and theme.errorBg
-                    or a == "run" and theme.selected
-                    or theme.track
+                y.tag.BackgroundColor3 = a == "run" and theme.run or a == "error" and theme.error or theme.track
+                y.tag.TextColor3 = (a == "run" or a == "error") and theme.base or theme.text
+                y.fill.BackgroundColor3 = a == "run" and theme.run or theme.muted
+                y.hudFill.BackgroundColor3 = y.fill.BackgroundColor3
+                y.stopButton.Visible = (a == "run" or a == "wait") and type(p.stop) == "function"
                 if y.surgNote then
                     y.surgNote.Text = y.owner == "surg" and (a ~= "off" and y.tag.Text) or translate("Nonaktif")
                 end
-                local n = y.activity.TextBounds and y.activity.TextBounds.X / math.max(O.Scale, 0.1) or 0
-                if n <= 0 then
-                    n = #y.current * 9
-                end
-                local e = y.mobile
-                local m = math.clamp(n, 48, e and 119 or 185)
-                y.tag.Position = UDim2.fromOffset(((e and 12 or 71) + m) + 9, 15)
-                y.tag.Size = UDim2.fromOffset(a == "off" and 48 or e and 66 or 76, 23)
-                y.activity.Size = UDim2.fromOffset(e and 119 or 185, 23)
+
                 y.where.Text = p.world.Text .. ("   ·   " .. window:Translate("Terhubung"))
                 y.summary.Text = y.owner and y.status
                     or (
@@ -6210,7 +6105,7 @@ local farmConfig = ...
                 if y.greeted ~= language then
                     y.greeted = language
                     local L = y.lastImage == "" and "******" or y.display
-                    y.greeting.Text = (language == "en" and "Hello, " or "Halo, ") .. (L .. "!")
+                    y.greeting.Text = (language == "en" and "Hello, " or "Halo, ") .. L
                 end
             end
             local function iE()
@@ -6233,7 +6128,7 @@ local farmConfig = ...
                         k.Position, k.Size =
                             UDim2.new((E - 1) / 3, 9, 0, 29), UDim2.new(0.33333333333333331, -16, 0, 32)
                         k.BackgroundColor3, k.AutoButtonColor = rgb(24, 24, 24), false
-                        uiResources.finish(k, "field", F(k, rgb(76, 86, 78)))
+                        uiResources.finish(k, "field", F(k, rgb(72, 72, 72)))
                         local z = M(k, ({ "Block dan seed", "Panen", "PnB" })[E], 16)
                         z.Position, z.Size, z.Font = UDim2.fromOffset(0, -25), UDim2.new(1, 0, 0, 24), i.bold
                         local a = M(k, "", 15)
@@ -6267,18 +6162,7 @@ local farmConfig = ...
                 elseif y == "Misc" then
                     E.Image = "rbxassetid://" .. uiResources.icons.sliders
                 end
-                local p = ({
-                    ["Auto Rotasi"] = "grass",
-                    ["Build Dirt Farm"] = "grass",
-                    ["Auto PnB"] = "pick",
-                    ["Clear World"] = "pick",
-                    ["Auto Plant/Harvest"] = "plant",
-                    ["Auto Buy Pack"] = "chest",
-                })[y]
-                if p then
-                    E.Size, E.ResampleMode = UDim2.fromOffset(26, 26), Enum.ResamplerMode.Pixelated
-                    uiResources.art(E, p)
-                end
+
                 return I
             end
             local function ZE()
@@ -6458,7 +6342,7 @@ local farmConfig = ...
                 local function g(L, y, E)
                     local p = h(I, UDim2.new(1, 0, 0, y))
                     p.Name, p.LayoutOrder, p.Visible = E, L, false
-                    h(p, UDim2.new(1, 0, 0, 1), nil, rgb(54, 58, 55))
+                    h(p, UDim2.new(1, 0, 0, 1), nil, rgb(36, 36, 36))
                     return p
                 end
                 local function N(L, y, I, E, c)
@@ -6468,8 +6352,8 @@ local farmConfig = ...
                     if c then
                         k.BackgroundTransparency, k.TextColor3 = 1, p.muted
                     else
-                        k.BackgroundColor3 = rgb(51, 57, 53)
-                        uiResources.finish(k, "secondary", F(k, rgb(73, 81, 75)))
+                        k.BackgroundColor3 = rgb(36, 36, 36)
+                        uiResources.finish(k, "secondary", F(k, theme.border))
                     end
                     Q(k.Activated, E)
                     return k
@@ -6491,7 +6375,7 @@ local farmConfig = ...
                     local I = N(s, y[1], L == 4 and 56 or 54, y[2])
                     I.Position = UDim2.new(1, -250 + (L - 1) * 61, 0.5, 0)
                     if L == 4 then
-                        I.BackgroundColor3 = rgb(74, 52, 47)
+                        I.BackgroundColor3 = rgb(0, 0, 0)
                     end
                     K[L] = I
                 end
@@ -6527,7 +6411,7 @@ local farmConfig = ...
                         z.warp(L)
                     end)
                     uiResources.edges[x] = x:FindFirstChildOfClass("UIStroke")
-                    x.TextColor3, x.BackgroundColor3 = rgb(208, 250, 187), rgb(50, 74, 49)
+                    x.TextColor3, x.BackgroundColor3 = theme.text, theme.track
                     local Y = N(y, "", 27, function()
                         z.up(L)
                         o()
@@ -6538,8 +6422,8 @@ local farmConfig = ...
                         z.remove(L)
                         o()
                     end, true)
-                    T.BackgroundColor3, T.TextTransparency = rgb(74, 52, 47), 1
-                    H(T, "x", 16, 6, 6, rgb(206, 171, 167))
+                    T.BackgroundColor3, T.TextTransparency = rgb(0, 0, 0), 1
+                    H(T, "x", 16, 6, 6, rgb(255, 255, 255))
                     a[L] = {
                         row = y,
                         mark = I,
@@ -6629,7 +6513,7 @@ local farmConfig = ...
                     UDim2.new(1, -121, 0.5, 0), uiResources.leaf, uiResources.ink
                 local function J(L, y)
                     L.TextColor3 = y and p.text or p.wait
-                    L.BackgroundColor3 = y and rgb(51, 57, 53) or rgb(69, 57, 37)
+                    L.BackgroundColor3 = y and rgb(36, 36, 36) or theme.track
                 end
                 o = function()
                     local L, I = y.active == true, y.mobile
@@ -6836,8 +6720,8 @@ local farmConfig = ...
                 local E = y.mobile and (I and 12 or 9) or (I and 20 or 16)
                 local p = E
                 local c = L.left
-                local k = y.mobile and 96 or 140
-                local z = I and (y.mobile and 154 or 158) or k + 62
+                local k = y.mobile and 100 or 108
+                local z = I and (y.mobile and 154 or 122) or k + 62
                 local a = L.box
                 if L.bar then
                     L.bar.Position, L.bar.Size =
@@ -6859,40 +6743,62 @@ local farmConfig = ...
                         UDim2.new(1, (-I - c) - 8, 0, 20), UDim2.new(1, (-I - c) - 8, 0, 19)
                 elseif a.stateRow then
                     local I = a.statusCard
-                    local n = not a.problem.Visible and not a.info.Visible
-                    local e = math.ceil(I.AbsoluteSize.Y / math.max(O.Scale, 0.1))
-                    local m = y.mobile and 11 or 62
-                    a.badge.Visible = not y.mobile
+                    local compact = y.mobile
+                    local m = 16
+                    a.badge.Visible = false
+                    if not L.statusPane then
+                        local pane = R("ScrollingFrame",L.page,{
+                            Name="FeatureStatus",BackgroundTransparency=1,BorderSizePixel=0,
+                            ScrollBarThickness=2,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,
+                            ScrollBarImageColor3=theme.idle,
+                        })
+                        R("UIListLayout",pane,{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,12)})
+                        R("UIPadding",pane,{PaddingLeft=UDim.new(0,2),PaddingRight=UDim.new(0,6),PaddingTop=UDim.new(0,2)})
+                        L.statusPane=N(pane)
+                        local heading=M(pane,a.tab,22)
+                        heading.Font,heading.Size,heading.LayoutOrder=i.bold,UDim2.new(1,0,0,32),0
+                        local headingBar=h(I,UDim2.new(1,0,0,28))
+                        headingBar.LayoutOrder=-1
+                        L.statusHeading=N(headingBar)
+                        local caption=M(headingBar,"Status sesi",16)
+                        caption.Font,caption.Size=i.bold,UDim2.new(1,-110,1,0)
+                        a.stateTag=M(headingBar,"Siap",12)
+                        a.stateTag.Position,a.stateTag.Size=UDim2.new(1,-104,0,1),UDim2.fromOffset(104,25)
+                        a.stateTag.TextXAlignment=Enum.TextXAlignment.Center
+                        a.stateTag.BackgroundTransparency=0
+                        a.stateTag.BackgroundColor3=theme.track
+                        Z(a.stateTag,13)
+                        a.meter=N(h(I,UDim2.new(1,0,0,26)))
+                        a.meter.LayoutOrder,a.meter.Visible=8,false
+                        local track=h(a.meter,UDim2.new(1,-70,0,6),UDim2.fromOffset(0,10),theme.track)
+                        Z(track,3)
+                        a.meterFill=h(track,UDim2.fromScale(0,1),nil,theme.run)
+                        Z(a.meterFill,3)
+                        a.meterLabel=M(a.meter,"",14)
+                        a.meterLabel.Position,a.meterLabel.Size=UDim2.new(1,-68,0,0),UDim2.fromOffset(68,26)
+                        a.meterLabel.TextXAlignment=Enum.TextXAlignment.Right
+                    end
+                    L.statusPane.Visible=not compact
+                    L.statusPane.Size,L.statusPane.Position=UDim2.new(0,314,1,-k-24),UDim2.new(1,-326,0,k+12)
+                    L.statusHeading.Visible=true
+                    local target=compact and c or L.statusPane
+                    if I.Parent~=target then o(I,{Parent=target}) end
+                    o(I,{Size=UDim2.new(1,0,0,0),BackgroundTransparency=0})
+                    o(a.statusStroke,{Enabled=true})
+                    local pad=I:FindFirstChildOfClass("UIPadding")
+                    o(pad,{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)})
+                    o(a.message,{TextWrapped=true,AutomaticSize=Enum.AutomaticSize.Y,TextSize=16,Size=UDim2.new(1,0,0,20)})
                     o(a.message.Parent, {
                         Position = UDim2.fromOffset(m, 0),
-                        Size = UDim2.new(1, -m - (y.mobile and 88 or 121), 0, 0),
+                        Size = UDim2.new(1, -m, 0, 0),
                     })
                     if a.action then
-                        local L = a.tab == "Auto Rotasi" or a.tab == "Auto PnB" or a.tab == "Clear World"
-                        local I = y.mobile and (L and 72 or a.tab == "Auto Buy Pack" and 73 or 78) or 99
-                        o(a.action, {
-                            Size = UDim2.fromOffset(I, 34),
-                            TextSize = (y.mobile or a.tab == "Clear World") and 14 or 15,
-                        })
-                        if a.play then
-                            a.play.Position = UDim2.new(0, y.mobile and -13 or -6, 0.5, -6)
-                        end
+                        o(a.action,{Parent=I,LayoutOrder=12,AnchorPoint=Vector2.new(),Position=UDim2.new(),
+                            Size=UDim2.new(1,0,0,42),TextSize=15})
+                        if a.play then a.play.Position=UDim2.new(0,-5,.5,-6) end
                     end
-                    if n and e < y.height * 0.36 then
-                        if I.Parent ~= L.page then
-                            o(I, { Parent = L.page })
-                        end
-                        o(
-                            I,
-                            { Position = UDim2.fromOffset(E + 1, k + 7), Size = UDim2.new(1, (-E - p) - 2, 0, 0) }
-                        )
-                        z = math.max(z, (k + e) + 10)
-                    else
-                        if I.Parent ~= c then
-                            o(I, { Parent = c, Size = UDim2.new(1, 0, 0, 0) })
-                        end
-                        z = k + 8
-                    end
+                    z=k+12
+                    if not compact then p+=328 end
                 end
                 o(c, {
                     Position = UDim2.fromOffset(E - 1, z - 1),
@@ -6904,66 +6810,60 @@ local farmConfig = ...
                 if not y.home then
                     return
                 end
-                local I = L
-                local E = I and 2 or 4
-                y.home.Size = UDim2.new(1, 0, 0, L and 633 or 465)
-                local p, c = 1, 0
-                y.farm.Size = UDim2.new(p, c, 0, L and 116 or 107)
-                y.license.Size = UDim2.new(p, c, 0, 44)
-                y.sessionCard.Size = UDim2.new(p, c, 0, L and 113 or 115)
-                y.fill.Parent.Position = UDim2.new(0, 17, 1, -21)
-                y.progressHint.Position = UDim2.new(0, 17, 1, -46)
-                y.percent.Position = UDim2.new(1, -17, 1, -46)
-                y.license.Position = UDim2.fromOffset(0, L and 120 or 107)
-                y.sessionCard.Position = UDim2.fromOffset(0, L and 168 or 151)
-                y.avatarFrame.Position = UDim2.fromOffset(I and 12 or 20, L and 35 or 23)
-                local k = L and math.floor(((y.width - 24) * 82) / 116 + 0.5) or 384
-                k = math.clamp(k, 1, 384)
-                y.farm.ImageRectOffset = Vector2.new(math.floor((384 - k) * 0.79 + 0.5), 0)
-                y.farm.ImageRectSize = Vector2.new(k, 82)
-                y.farm.ResampleMode = Enum.ResamplerMode.Pixelated
-                y.avatarFrame.Size = UDim2.fromOffset(I and 46 or 62, I and 46 or 62)
-                y.picture.Size = UDim2.new(1, -4, 1, -4)
-                local z = I and 68 or 97
-                y.greeting.Position, y.greeting.TextSize = UDim2.fromOffset(z, L and 31 or 25), I and 20 or 26
-                y.whereIcon.Position, y.where.Position = UDim2.fromOffset(z, 64), UDim2.fromOffset(z + 19, 60)
-                y.badge.Visible = not I
-                local a = I and 12 or 71
-                y.activity.Position, y.summary.Position = UDim2.fromOffset(a, 14), UDim2.fromOffset(a, 39)
-                y.activity.Size, y.summary.Size = UDim2.new(1, -a - 137, 0, 23), UDim2.new(1, -a - 123, 0, 18)
-                y.go.Position = UDim2.new(1, L and -112 or -133, 0, 19)
-                y.go.Size = UDim2.fromOffset(L and 100 or 116, 35)
-                y.quick.Position = UDim2.fromOffset(0, L and 300 or 281)
-                y.quick.Size = UDim2.new(p, c, 0, L and 195 or 109)
-                y.metrics.Position = UDim2.fromOffset(0, L and 515 or 404)
-                y.metrics.Size = UDim2.new(p, c, 0, L and 112 or 61)
-                for I, p in ipairs(y.tiles) do
-                    local c = (I - 1) % E
-                    local k = math.floor((I - 1) / E)
-                    local z = L and 8 or 10
-                    local a = L and 78 or 76
-                    p.Size = UDim2.new(1 / E, -z + z / E, 0, a)
-                    p.Position = UDim2.new(c / E, (c * z) / E, 0, 33 + k * (a + z))
-                    local n = y.tileArt[I]
-                    n.arrow.Visible = true
-                    n.image.Position = UDim2.fromOffset(13, 12)
-                    n.image.Size = UDim2.fromOffset(26, 26)
-                    n.title.Position = UDim2.fromOffset(12, 45)
-                    n.title.Size = UDim2.new(1, -16, 0, 21)
-                    y.cells[I].Size, y.cells[I].Position =
-                        UDim2.new(1 / E, 0, 0, 37), UDim2.new(c / E, 0, 0, 12 + k * 49)
+                local mobile = L
+                local top = mobile and 208 or 156
+                local height = 202
+                y.home.Size = UDim2.new(1,0,0,top + height + (mobile and 216 or 0) + 54)
+                y.greeting.Position, y.greeting.Size = UDim2.fromOffset(2,0), UDim2.new(1,-8,0,40)
+                y.greeting.TextSize = mobile and 28 or 34
+                y.where.Position,y.where.Size = UDim2.fromOffset(20,42),UDim2.new(1,-24,0,26)
+                y.metrics.Position,y.metrics.Size = UDim2.fromOffset(0,78),UDim2.new(1,0,0,mobile and 116 or 62)
+                local columns = mobile and 2 or 4
+                for index,cell in ipairs(y.cells) do
+                    cell.Size = UDim2.new(1/columns,0,0,48)
+                    cell.Position = UDim2.new(((index-1)%columns)/columns,0,0,4+math.floor((index-1)/columns)*56)
+                    y.stats[index].TextSize = mobile and 18 or 22
+                    y.stats[index].Size = UDim2.new(1,-18,0,29)
+                end
+                y.sessionCard.Position = UDim2.fromOffset(0,top)
+                y.sessionCard.Size = UDim2.new(mobile and 1 or .52,mobile and 0 or -7,0,height)
+                y.quick.Position = mobile and UDim2.fromOffset(0,top+216) or UDim2.new(.52,7,0,top)
+                y.quick.Size = UDim2.new(mobile and 1 or .48,mobile and 0 or -7,0,height)
+                y.license.Position = UDim2.new(0,0,1,-44)
+                y.license.Size = UDim2.new(1,0,0,44)
+                y.badge.Visible = false
+                y.tag.Position,y.tag.Size = UDim2.new(1,-108,0,14),UDim2.fromOffset(92,26)
+                y.activity.Position,y.activity.Size = UDim2.fromOffset(16,47),UDim2.new(1,-116,0,27)
+                y.summary.Position,y.summary.Size = UDim2.fromOffset(16,77),UDim2.new(1,-32,0,21)
+                y.fill.Parent.Position = UDim2.fromOffset(17,129)
+                y.percent.Position = UDim2.new(1,-16,0,51)
+                y.progressHint.Position,y.progressHint.Size = UDim2.fromOffset(16,101),UDim2.new(1,-32,0,20)
+                y.go.Position,y.go.Size = UDim2.fromOffset(16,149),UDim2.new(.5,-21,0,40)
+                y.stopButton.Position,y.stopButton.Size = UDim2.new(.5,5,0,149),UDim2.new(.5,-21,0,40)
+                for index,button in ipairs(y.tiles) do
+                    local col = (index-1)%2
+                    button.Size = UDim2.new(.5,-21,0,65)
+                    button.Position = UDim2.new(col*.5,col==0 and 16 or 5,0,47+math.floor((index-1)/2)*74)
+                    local art=y.tileArt[index]
+                    art.arrow.Visible=false
+                    art.image.AnchorPoint=Vector2.new(.5,0)
+                    art.image.Position,art.image.Size=UDim2.new(.5,0,0,8),UDim2.fromOffset(20,20)
+                    art.title.Position,art.title.Size=UDim2.fromOffset(3,30),UDim2.new(1,-6,0,31)
+                    art.title.TextXAlignment,art.title.TextWrapped=Enum.TextXAlignment.Center,true
+                    art.title.TextSize=mobile and 13 or 14
                 end
             end
+
             function y.resize(L)
                 tE()
-                local I = L.X < 740 and L.X < L.Y
+                local I = L.X < 760 and L.X < L.Y
                 y.mobile = I
                 local E = I
                 local p = I and 18 or 24
-                local k = I and math.clamp(L.X - p, 372, 700) or K
-                local z = math.clamp(math.min((L.X - p) / k, (L.Y - p) / w), 0.1, y.maxZoom(L))
+                local k = I and math.clamp(L.X - p, 372, 730) or K
+                local z = math.clamp(math.min((L.X - p) / k, (L.Y - p) / (I and w or 492)), 0.1, y.maxZoom(L))
                 y.width = k
-                y.height = I and math.clamp(math.floor((L.Y - p) / z + 0.5), w, 1100) or w
+                y.height = I and math.clamp(math.floor((L.Y - p) / z + 0.5), w, 1100) or math.clamp(math.floor((L.Y-p)/z),492,w)
                 O.Scale = z
                 local a = E and 48 or 56
                 o(J, { Size = UDim2.fromOffset(k, y.height) })
@@ -6979,7 +6879,7 @@ local farmConfig = ...
                 })
                 o(y.logo, { Visible = true, Position = UDim2.fromOffset(E and 10 or 16,E and 10 or 14) })
                 o(XE, { Visible = true, TextSize = E and 19 or 23, Position = UDim2.fromOffset(E and 43 or 52,0), Size = UDim2.fromOffset(88,a) })
-                o(yE, { Visible = not E })
+                o(yE, { Visible = not E and not (eE[window.activeTab] and eE[window.activeTab].box.stateRow) })
                 o(GE, { Visible = not E })
                 o(IE, { Position = UDim2.new(1, E and -74 or -87, 0, E and 9 or 13) })
                 o(EE, { Position = UDim2.new(1, E and -112 or -129, 0, E and 9 or 13) })
@@ -7078,13 +6978,13 @@ local farmConfig = ...
                     Text = c,
                 })
                 if not L.box then
-                    L.box = N(h(I, UDim2.new(), nil, rgb(34, 34, 34)))
+                    L.box = N(h(I, UDim2.new(), nil, rgb(16, 16, 16)))
                     Z(L.box, 7)
                     if not L.tap then
                         L.tap = N(uiResources.tap(I))
                         Q(L.tap.Activated, L.open)
                     end
-                    uiResources.finish(L.box, "field", F(L.box, rgb(76, 86, 78)), L.tap)
+                    uiResources.finish(L.box, "field", F(L.box, rgb(72, 72, 72)), L.tap)
                     A(L.box, -9)
                 end
                 o(L.tap, { ZIndex = 3 })
@@ -7925,7 +7825,6 @@ local farmConfig = ...
                                 UE(I)
                             end
                         end
-                        Q(E.statusCard:GetPropertyChangedSignal("AbsoluteSize"), L)
                         Q(E.problem:GetPropertyChangedSignal("Visible"), L)
                         Q(E.info:GetPropertyChangedSignal("Visible"), L)
                     end
@@ -7984,7 +7883,7 @@ local farmConfig = ...
                 end
                 for L, y in pairs(eE) do
                     local E = y.box
-                    E.lamp.Position = UDim2.fromOffset(I and 49 or 0, E.detail.Visible and 9 or 17)
+                    E.lamp.Position = UDim2.fromOffset(0, E.detail.Visible and 9 or 17)
                     x(E)
                 end
                 if I and y.spam then
