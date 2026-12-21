@@ -260,6 +260,9 @@ local farmConfig = ...
             MENUNGGU = "WAITING",
             Siap = "Ready",
             ["Belum ada pilihan"] = "No options yet",
+            ["Tidak ada di tas"] = "None in backpack",
+            ["Stok berubah. Pilih lagi."] = "Stock changed. Select again.",
+            ["Gagal membaca isi tas."] = "Could not read the backpack.",
             ["Pilih..."] = "Select...",
             Ganti = "Change",
             Pakai = "Use",
@@ -900,7 +903,7 @@ local farmConfig = ...
             ["menunggu pekerjaan berikutnya"] = "waiting for more work",
             ["1. Berdiri di lantai utuh (atau simpan Tempat PnB).\n2. Pilih block dan mode PnB.\n3. Kosongkan petak target sesuai mode: 2 di kiri, 2 di kanan, atau 3 di atas kepala.\n4. Pilih Peran akun (Break only untuk akun kedua di petak yang sama).\n5. Nyalakan Auto PnB."] = "1. Stand on a solid floor (or save a PnB position).\n2. Select a block and PnB mode.\n3. Clear the target tiles for that mode: 2 on the left, 2 on the right, or 2 above.\n4. Choose the account role (Break only for a second account on the same tile).\n5. Enable Auto PnB. It stops when Block stock is exhausted.",
             ["1. Pilih Seed tanaman.\n2. Atur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\n3. Nyalakan Auto Plant, Auto Harvest, atau keduanya."] = "1. Select a crop Seed.\n2. Configure Seed/Block Storage: click Select tiles, then tap world tiles.\n3. Enable Auto Plant, Auto Harvest, or both.\n4. Choose Storage movement: Automatic, Respawn, or Walk only. The same choice applies to Auto PnB and Auto Rotation.",
-            ["1. Tambahkan nama world (maksimal 10), lihat daftar lewat Lihat list, lalu pilih jumlah world aktif.\n2. Pilih Seed untuk seluruh farm.\n3. Siapkan petak Seed/Block pada tab Auto Rotasi di setiap world. Atur posisi dan mode PnB pada kartu Pengaturan PnB di tab ini.\n4. Nyalakan Auto Rotasi. STOP/F8 menghentikan seluruh rotasi; nyalakan lagi untuk lanjut."] = "1. Add up to 10 worlds, open View list, and choose the active world count.\n2. Select a Seed for all farms.\n3. Configure Seed/Block storage in Auto Rotation in each world. Save the PnB position and choose its mode in PnB settings.\n4. Enable Auto Rotation. STOP/F8 stops the rotation; enable it again to resume.",
+            ["1. Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode panen, dan mode PnB.\n2. Tambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\n3. Atur petak penyimpanan seed dan block serta posisi PnB di setiap world.\n4. Tekan Mulai. Tekan Stop atau F8 untuk berhenti dan Mulai untuk melanjutkan."] = "1. Open Farm settings. Select a block or seed from your backpack, a harvest mode and a PnB mode.\n2. Add up to 10 farm worlds and set the number of active worlds.\n3. Set seed and block storage tiles and the PnB position in each world.\n4. Press Start. Press Stop or F8 to pause and Start to resume.",
             ["1. Pilih desain farm, mulai dari bawah/atas, dan block bangunan (desain Dirt + platform: pilih juga Jenis platform).\n2. (Opsional) atur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\n3. (Opsional) tekan Lihat rute Dirt Farm.\n4. Nyalakan Build Dirt Farm.\n\nProgres tersimpan otomatis dan bisa dilanjutkan setelah relog."] = "1. Select a farm design, starting direction and building block (for Dirt + platform, also select a platform type).\n2. Optionally configure Seed/Block Storage: click Select tiles, then tap world tiles.\n3. Optionally click View Dirt Farm route.\n4. Enable Build Dirt Farm.\n\nProgress is saved automatically and can resume after rejoining.",
             ["1. Masuk world yang bisa diedit.\n2. Bawa Dirt untuk pijakan sementara.\n3. Atur Penyimpanan: tekan Pilih petak, lalu ketuk petak di world.\n4. Tekan Cek world, lalu nyalakan Clear World.\n\nNyalakan lagi setelah berhenti untuk lanjut. Aktifkan Next World untuk meneruskan putaran; penyimpanan disiapkan dekat pintu tiap world."] = "1. Enter a world you can edit.\n2. Carry Dirt for temporary footholds.\n3. Configure Storage: click Select tiles, then tap world tiles.\n4. Click Check world, then enable Clear World.\n\nRestart after stopping to resume. Enable Next World to continue the round; storage is prepared near each world entrance.",
             ["1. Masuk world kerja dan berdiri di jalur antar kotak.\n2. Di HL pengecualian tekan Pilih HL, ketuk HL/SL akses masuk yang harus dilewati, lalu Selesai. Pilihan tersimpan per world.\n3. Pilih Mode kerja: Teratur menyapu per baris; Acak maju sedikit melewati kolom block lalu mundur sambil break, diselingi gerak biasa. Dua tile atas-bawah memakai pola gerak yang sama selama lantainya aman. Keduanya menyelesaikan baris saat ini sebelum pindah.\n4. Pastikan area kerja mengizinkan akunmu untuk break, lalu nyalakan Auto Kerja.\n\nTanpa pengecualian, semua area HL/SL berizin dikerjakan. Setelah selesai, Auto Kerja menunggu block baru."] = "1. Enter the work world and stand in a path between boxes.\n2. Under Excluded HL, click Select HL, tap the HL/SL areas to skip, then Done. Selections are saved per world.\n3. Choose Ordered for row sweeps, or Random to step past block columns then break while backing up. Upper/lower tiles share movement while the floor is safe. Both modes finish the current row before moving on.\n4. Check native break permissions, then enable Auto Work.\n\nWithout exclusions, all permitted HL/SL areas are processed. Once finished, Auto Work waits for new blocks.",
@@ -1182,7 +1185,6 @@ local farmConfig = ...
                 controls = {},
                 fields = {},
                 extra = {},
-                pins = {},
                 advanced = true,
                 activityControls = {},
             },
@@ -1758,7 +1760,7 @@ local farmConfig = ...
                 locked = uiOptions.rotationLocked,
                 off = "OFF. Isi daftar world, pilih Seed dan jumlah world.",
                 about = "Panen seluruh farm, kumpulkan hasil, PnB sampai Block habis, tanam kembali, lalu lanjut ke world berikutnya. Setelah world terakhir, ulang dari world pertama.",
-                howto = "1. Tambahkan nama world (maksimal 10), lihat daftar lewat Lihat list, lalu pilih jumlah world aktif.\n2. Pilih Seed untuk seluruh farm.\n3. Siapkan petak Seed/Block pada tab Auto Rotasi di setiap world. Atur posisi dan mode PnB pada kartu Pengaturan PnB di tab ini.\n4. Nyalakan Auto Rotasi. STOP/F8 menghentikan seluruh rotasi; nyalakan lagi untuk lanjut.",
+                howto = "1. Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode panen, dan mode PnB.\n2. Tambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\n3. Atur petak penyimpanan seed dan block serta posisi PnB di setiap world.\n4. Tekan Mulai. Tekan Stop atau F8 untuk berhenti dan Mulai untuk melanjutkan.",
             },
             {
                 tab = "Build Dirt Farm",
@@ -2011,6 +2013,7 @@ local farmConfig = ...
             ["Block yang dipecah"] = uiResources.icons.dashed,
             ["Block yang dipasang"] = uiResources.icons.box,
             ["Desain farm"] = uiResources.icons.grid,
+            ["Mode galian"] = uiResources.icons.dashed,
             ["Peran akun"] = uiResources.icons.users,
             ["Tujuan checkpoint"] = uiResources.icons.flag,
             ["Jenis platform"] = uiResources.icons.platform,
@@ -2030,7 +2033,7 @@ local farmConfig = ...
             if y and y.sprite ~= nil then
                 return y.sprite or nil
             end
-            return L.itemSprites and I or nil
+            return L.itemSprites and y and I or nil
         end
         uiResources.dropNames = {
             ["Pilih Block / Seed"] = "Block / Seed",
@@ -2114,11 +2117,10 @@ local farmConfig = ...
         end
         -- Navigation glyphs are rebound when the shared icon atlas loads.
         -- Separate layers keep this refresh from replacing an item's image.
-        local function itemLayer(parent, name, inset)
+        local function itemLayer(parent, name)
             return R("ImageLabel", parent, {
                 Name = name, BackgroundTransparency = 1, BorderSizePixel = 0,
-                Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1,-2*inset,1,-2*inset),
-                ResampleMode = Enum.ResamplerMode.Pixelated, Image = "",
+                Size = UDim2.fromScale(1,1), ResampleMode = Enum.ResamplerMode.Pixelated, Image = "",
             })
         end
         local function paintItem(layer, sprite)
@@ -2138,24 +2140,50 @@ local farmConfig = ...
                 slot.glyph.Visible = true
                 return false
             end
+            -- A partly transparent tile must never have a generic glyph behind it.
+            -- IsLoaded can be false while the atlas is already being rendered.
+            slot.glyph.Visible = false
             if not slot.art then
-                local art = itemLayer(slot.slot, "ItemImage", 1)
-                slot.art = art
-                slot.badge.ZIndex = 2
-                -- The signal belongs to the temporary image and dies with it.
+                local art = itemLayer(slot.slot, "ItemImage")
+                slot.art, slot.badge.ZIndex = art, 2
                 art:GetPropertyChangedSignal("IsLoaded"):Connect(function()
-                    if slot.art == art and art.Parent then slot.glyph.Visible = not art.IsLoaded end
+                    if slot.art == art and art.Parent and art.IsLoaded then
+                        slot.glyph.Visible, art.Visible = false, true
+                    end
                 end)
             end
-            paintItem(slot.art, sprite)
+            local art = slot.art
+            local changed = art.Image ~= sprite.image
+            paintItem(art, sprite)
+            art.Visible = changed or art.IsLoaded or art.Visible
+            slot.glyph.Visible = not art.Visible
+            if sprite.platform then
+                -- The platform occupies the top strip of a 32px tile. Centre
+                -- that strip without scaling it into a solid square.
+                art.ImageRectSize = Vector2.new(32,16)
+                art.Position, art.Size = UDim2.new(0,2,.375,0), UDim2.new(1,-4,.5,-2)
+            else
+                art.Position, art.Size = UDim2.fromOffset(2,2), UDim2.new(1,-4,1,-4)
+            end
             if sprite.over then
-                slot.overlay = slot.overlay or itemLayer(slot.art, "SeedOverlay", 0)
+                slot.overlay = slot.overlay or itemLayer(art, "SeedOverlay")
                 paintItem(slot.overlay, sprite.over)
             elseif slot.overlay then
                 slot.overlay:Destroy()
                 slot.overlay = nil
             end
-            slot.glyph.Visible = not slot.art.IsLoaded
+            if changed and not art.IsLoaded then
+                task.delay(4, function()
+                    if not window.alive or slot.art ~= art or not art.Parent
+                        or art.Image ~= sprite.image or art.IsLoaded then return end
+                    local ok, status = pcall(function()
+                        return game:GetService("ContentProvider"):GetAssetFetchStatus(sprite.image)
+                    end)
+                    if ok and (status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut) then
+                        art.Visible, slot.glyph.Visible = false, true
+                    end
+                end)
+            end
             return true
         end
         function uiResources.button(L, y, I, E)
@@ -2296,11 +2324,9 @@ local farmConfig = ...
                 BackgroundTransparency = 1,
                 Visible = false,
             })
-            local k = y.tab == "Misc" or y.tab == "Growscan" or y.tab == "Auto Spam"
-            local z = scrollPane(12, c, (not k) and K-24 or (K-36)/2)
-            local a = (not k) and z or scrollPane(K/2+6, c, (K-36)/2)
+            -- One scroll position per tab, independent of screen orientation.
+            local z = scrollPane(12, c, K-24)
             z.Name = "FeatureContent"
-            if k then a.Name = y.tab == "Misc" and "ConfigDetails" or "FeatureDetails" end
             local n = uiResources.tabGroups[y.tab]
             local e = YE(z, n and n[1] or nil, 20, n and n[2])
             if y.plain then e.Visible = false end
@@ -2374,8 +2400,8 @@ local farmConfig = ...
             m.Visible = not y.plain
             mE[y.owner] = o
             local N = not y.plain
-            local t = N and e or YE(a, y.settings, 30)
-            local x = N and e or YE(a, y.tools, 50)
+            local t = N and e or YE(z, y.settings, 30)
+            local x = N and e or YE(z, y.tools, 50)
             if not N then
                 t.Visible, x.Visible = false, false
             end
@@ -2386,8 +2412,7 @@ local farmConfig = ...
                 feature = e,
                 settings = t,
                 tools = x,
-                left = z,
-                right = a,
+                content = z,
                 box = o,
                 locked = y.locked,
             }
@@ -2630,8 +2655,8 @@ local farmConfig = ...
         end
         local TE, rE, sE, iE
         do
-            uiResources.buildBar = uiResources.progress(YE(eE["Build Dirt Farm"].left, "Progres farm", 35))
-            uiResources.clearBar = uiResources.progress(YE(eE["Clear World"].left, "Progres", 15))
+            uiResources.buildBar = uiResources.progress(YE(eE["Build Dirt Farm"].content, "Progres farm", 35))
+            uiResources.clearBar = uiResources.progress(YE(eE["Clear World"].content, "Progres", 15))
             uiResources.buildBar.left.Text, uiResources.clearBar.left.Text =
                 "Memeriksa progres farm...", "Progres belum dihitung"
             uiResources.clearBar.note.Text = "Tekan Cek world atau nyalakan Clear World."
@@ -2684,7 +2709,7 @@ local farmConfig = ...
         local vE = {}
         local function ZE(L)
             local y, I, E, p = QE(L)
-            vE[p] = vE[p] or YE(p.right, "Penyimpanan", 40, nil, "khusus tab ini")
+            vE[p] = vE[p] or YE(p.content, "Penyimpanan", 40, nil, "khusus tab ini")
             return vE[p]
         end
         function window.SetVisible(L, y)
@@ -2737,6 +2762,14 @@ local farmConfig = ...
             end
             uiResources.layout.closeOverflow()
             uiResources.layout.placeTabs()
+            if uiResources.layout.mounted then
+                for _, field in ipairs(uiResources.layout.fields) do
+                    local control = field.control
+                    if control.itemSprites and control.OnOpen and field.row:IsDescendantOf(eE[y].page) then
+                        control.refreshStock()
+                    end
+                end
+            end
             if y == "Auto PnB" and (uiResources.layout.mounted and L.refreshSpot) then
                 L.refreshSpot()
             end
@@ -2898,19 +2931,14 @@ local farmConfig = ...
                     local searchable = type(I.search) == "string" and I.search or ""
                     if a then searchable ..= " " .. tostring(a) end
                     local e = string.lower(searchable .. " " .. E .. " " .. translate(E))
-                    -- Keep both names searchable even when the two previews
-                    -- already identify the block and its matching seed.
-                    if I.blockName and E == I.blockName .. " / " .. I.blockName .. " Seed" then
-                        E = I.blockName
-                    end
                     local menuIcon = k == "menu" and I.icon
-                    local inset = menuIcon and 46 or I.seedSprite and 96 or a and 58 or 14
+                    local inset = menuIcon and 46 or (a and c.pairItems) and 96 or a and 58 or 14
                     local bounds = Vector2.new(t - 26 - inset - 42, 120)
                     local titleHeight = math.clamp(math.ceil(textService:GetTextSize(translate(E),16,i.bold,bounds).Y)+2, 21, 42)
                     local subHeight = z and math.clamp(math.ceil(textService:GetTextSize(translate(z),14,i.body,bounds).Y)+2, 19, 54) or 0
                     local n = math.max(z and 56 or 46, titleHeight+subHeight+16)
                     table.insert(o, {
-                        value = I.value, name = E, sub = z, sprite = a, seed = I.seedSprite,
+                        value = I.value, name = E, sub = z, sprite = a, seed = I.seedSprite, seedOnly = I.seedOnly,
                         height = n, hay = e, menuIcon = menuIcon, inset = inset,
                         titleHeight = titleHeight, subHeight = subHeight,
                     })
@@ -2934,6 +2962,14 @@ local farmConfig = ...
                         return
                     end
                     w()
+                    if c.itemSprites and c.OnOpen then
+                        if not c.refreshStock() then return end
+                        if not c.available(N) then
+                            window:Notify("Stok berubah. Pilih lagi.")
+                            c.Open()
+                            return
+                        end
+                    end
                     if N ~= nil and N ~= c.Value then
                         c:Set(N)
                     end
@@ -2978,7 +3014,8 @@ local farmConfig = ...
                             slot.slot.Size = UDim2.fromOffset(34, 34)
                             uiResources.sprite(slot, id)
                         end
-                        preview(I.sprite, n or uiResources.icons.box, 10)
+                        local first = I.seedOnly and uiResources.icons.sprout or n or uiResources.icons.box
+                        preview(I.sprite, first, I.inset == 96 and not I.seed and 30 or 10)
                         if I.seed then preview(I.seed, uiResources.icons.sprout, 50) end
                     else
                         local L = h(p, UDim2.fromOffset(14, 14), UDim2.new(1, -30, 0.5, -7))
@@ -3742,7 +3779,7 @@ local farmConfig = ...
         end
         function window.Card(L, y, I, E)
             local p, c, k, z = QE(I)
-            local a = E == "left" and z.left or z.right
+            local a = z.content
             local n = not uiResources.headless[y] and y or nil
             if y == "Daftar world farm" then
                 uiResources.layout.worldList = YE(a, n, 60 + #a:GetChildren())
@@ -4669,7 +4706,7 @@ local farmConfig = ...
             elseif k then
                 a = k
             end
-            local n = { Value = E, itemSprites = uiResources.itemDrops[y] == true }
+            local n = { Value = E, itemSprites = uiResources.itemDrops[y] == true, pairItems = y == "Pilih Block / Seed" }
             local e, m, o = {}, {}, {}
             do
                 a.Visible = true
@@ -4685,8 +4722,26 @@ local farmConfig = ...
                 end
                 local g = not k and uiResources.tap(o) or nil
                 local N = L and uiResources.slot(o, { icon = L }) or nil
+                if n.pairItems then
+                    N.seed = uiResources.slot(o, { icon = uiResources.icons.sprout })
+                    N.seed.slot.Visible = false
+                end
+                function n.available(id)
+                    for _, option in ipairs(m) do
+                        if option.value == id then return true end
+                    end
+                    return false
+                end
+                function n.refreshStock()
+                    if not n.OnOpen or pcall(n.OnOpen) then return true end
+                    n:Refresh({}, nil)
+                    window:Notify("Gagal membaca isi tas.")
+                    return false
+                end
                 local function t()
-                    if n.OnOpen then
+                    if n.itemSprites then
+                        if not n.refreshStock() then return end
+                    elseif n.OnOpen then
                         pcall(n.OnOpen)
                     end
                     Y(n, z, m, L)
@@ -4738,55 +4793,35 @@ local farmConfig = ...
                 table.insert(uiResources.layout.fields, K)
                 function n.Set(L, I, E)
                     L.Value = I
-                    s.Text, s.TextColor3 = #m == 0 and "Belum ada pilihan" or "Pilih...", theme.muted
+                    local empty = L.itemSprites and "Tidak ada di tas" or "Belum ada pilihan"
+                    s.Text, s.TextColor3 = #m == 0 and empty or "Pilih...", theme.muted
                     if N then
                         N.badge.Visible = false
                     end
                     local c
-                    for L, E in ipairs(m) do
+                    for _, E in ipairs(m) do
                         if E.value == I then
                             c = E
-                            local L, p = string.match(E.label, "^(.-) · (%d+)$")
-                            s.Text, s.TextColor3 = (N and (E.name or L)) or E.label, theme.text
+                            local label, p = string.match(E.label, "^(.-) · (%d+)$")
+                            s.Text, s.TextColor3 = (N and (E.name or label)) or E.label, theme.text
                             if uiResources.layout.mounted and y == "Mulai dari" then
                                 s.Text = ({ bottom = "Bawah", top = "Atas" })[I] or s.Text
                             end
+                            if n.pairItems then p = E.sub end
                             if N and p then
                                 N.badge.Text, N.badge.Visible = p, true
                             end
-                        end
-                    end
-                    if L.compact then
-                        local E = c and (c.blockName or c.name or c.label) or "Pilih..."
-                        if y == "Mode PnB" then
-                            E = ({
-                                left2 = "2 di kiri",
-                                right2 = "2 di kanan",
-                                up2 = "2 di atas",
-                                overhead = "4 di atas",
-                                world = "Seluruh world",
-                            })[I] or E
-                        end
-                        if L.preview and #E > 22 then
-                            local L, y = E:match("^(.-) / (.+)$")
-                            if L and y == L .. " Seed" then
-                                E = L .. " / Seed"
-                            end
-                        end
-                        L.compact.Text = E
-                    end
-                    if L.preview then
-                        uiResources.sprite(L.preview, uiResources.optionSprite(L, c, I))
-                        if L.seedPreview then
-                            local seed = c and c.seedSprite
-                            L.seedPreview.slot.Visible = seed ~= nil
-                            uiResources.sprite(L.seedPreview, seed)
-                            local left = seed and 60 or 36
-                            L.compact.Position = UDim2.fromOffset(left,0)
-                            L.compact.Size = UDim2.new(1,-left-30,1,0)
+                            break
                         end
                     end
                     if N then
+                        if N.seed then
+                            local seed = c and c.seedSprite
+                            N.seed.slot.Visible = seed ~= nil
+                            uiResources.setIcon(N.glyph, c and c.seedOnly and uiResources.icons.sprout or N.icon)
+                            uiResources.sprite(N.seed, seed)
+                            if K.reserveCount then K.reserveCount() end
+                        end
                         uiResources.sprite(N, uiResources.optionSprite(L, c, I))
                     end
                     if k then
@@ -4796,6 +4831,7 @@ local farmConfig = ...
                                 E and theme.selected or theme.track, E and theme.accent or theme.border
                         end
                     end
+                    if L.onSelection then L.onSelection(I) end
                     if E ~= false then
                         p(I)
                     end
@@ -4803,6 +4839,7 @@ local farmConfig = ...
                 function n.Refresh(L, y, I)
                     m = y
                     L.optionCount = #m
+                    if L.itemSprites and not L.available(I) then I = nil end
                     L:Set(I, false)
                     if L.onRefresh then
                         L.onRefresh()
@@ -4913,7 +4950,7 @@ local farmConfig = ...
                 end
             end
             local function B(L, y)
-                return L.frame.Parent == y.left or L.frame.Parent == y.right or (y.statusPane and L.frame.Parent == y.statusPane)
+                return L.frame.Parent == y.content
             end
             local function v(L, y)
                 L.folded = y
@@ -5598,7 +5635,7 @@ local farmConfig = ...
                     return
                 end
                 if not y.home then
-                    local k = N(h(eE.Dashboard.left, UDim2.new(1, 0, 0, 465)))
+                    local k = N(h(eE.Dashboard.content, UDim2.new(1, 0, 0, 465)))
                     k.Name, k.LayoutOrder, y.home = "NexoraProfile", 4, k
                     y.farm = h(k, UDim2.new(1, 0, 0, 260))
                     dashboardBanner(y.farm)
@@ -5750,52 +5787,6 @@ local farmConfig = ...
                     b()
                 end
                 rE(p)
-            end
-            local function iE()
-                local L = y.controls["Auto Rotasi"]
-                if not L or not L["Pilih Block / Seed"] or not L["Mode panen"] or not L["Mode PnB"] then
-                    return
-                end
-                if not y.crops then
-                    local I = N(h(eE["Auto Rotasi"].left, UDim2.new(1, 0, 0, 72), nil, E))
-                    y.crops, I.LayoutOrder = I, 11
-                    y.cropCells = {}
-                    I.Name = "RotationFields"
-                    Z(I, 12)
-                    F(I)
-                    for E, p in ipairs({ "Pilih Block / Seed", "Mode panen", "Mode PnB" }) do
-                        local c = L[p]
-                        local k = P(I, "")
-                        k.Name = "PickerField"
-                        k.BackgroundColor3, k.AutoButtonColor = uiResources.raised, false
-                        F(k, uiResources.lip)
-                        local z = M(I, ({ "Block dan seed", "Panen", "PnB" })[E], 15)
-                        z.Font, z.TextTruncate = i.bold, Enum.TextTruncate.AtEnd
-                        local a = M(k, "", 14)
-                        a.Font, a.TextWrapped = i.bold, true
-                        a.Position, a.Size, a.TextTruncate =
-                            UDim2.fromOffset(12, 0), UDim2.new(1,-42,1,0), Enum.TextTruncate.AtEnd
-                        A(k, -9)
-                        c.compact = a
-                        y.cropCells[E] = { field = k, caption = z }
-                        if E == 1 then
-                            c.preview = uiResources.slot(k, { icon = uiResources.icons.box })
-                            c.preview.slot.Position = UDim2.new(0, 8, .5, 0)
-                            c.seedPreview = uiResources.slot(k, { icon = uiResources.icons.sprout })
-                            c.seedPreview.slot.Position = UDim2.new(0, 32, .5, 0)
-                            for _, preview in ipairs({ c.preview, c.seedPreview }) do
-                                preview.slot.Size = UDim2.fromOffset(22,22)
-                                preview.slot.BackgroundTransparency = 1
-                                preview.edge.Enabled = false
-                            end
-                        end
-                        c:Set(c.Value, false)
-                        Q(k.Activated, c.Open)
-                    end
-                end
-                for y, I in ipairs({ "Pilih Block / Seed", "Mode panen", "Mode PnB" }) do
-                    o(L[I].row, { Visible = false })
-                end
             end
             local function QE(L, y)
                 local I = N(h(L, UDim2.fromOffset(38, 38), UDim2.new(0, 0, 0.5, -19), theme.selected))
@@ -6217,7 +6208,7 @@ local farmConfig = ...
                         e = true
                     end
                     o()
-                    local pane = eE["Auto Rotasi"].left
+                    local pane = eE["Auto Rotasi"].content
                     local target = y.missing and a[y.missing.index].row or V
                     task.defer(function()
                         if not window.alive or window.activeTab ~= "Auto Rotasi" or not target.Parent then return end
@@ -6319,20 +6310,57 @@ local farmConfig = ...
                 end
                 return window:Translate(z), window:Translate(a)
             end
-            -- Put live feedback near the session switch. In portrait the very
-            -- same cards return to their original order in the single list.
-            local sideCards = {
-                ["Auto Rotasi"] = "Auto Recycle / Trash",
-                ["Auto PnB"] = "Auto Recycle / Trash",
-                ["Build Dirt Farm"] = "Progres farm",
-                ["Clear World"] = "Progres",
-                ["Auto Plant/Harvest"] = "Panen",
-                ["Auto Kerja"] = "Auto Put Block",
-                ["Auto Buy Pack"] = "Biaya pembelian",
-                ["Auto Move"] = "Batas loop",
-                ["Auto Fishing"] = "Sesi",
-                ["Auto Surg"] = "Petak & stok",
-            }
+            -- Session controls belong to the first card in the same list as
+            -- the settings. On phones the description moves below the button.
+            local function layoutSession(box)
+                local row, card = box.stateRow, box.statusCard
+                if not box.stateTag then
+                    card.Name = "Session"
+                    local pad = card:FindFirstChildOfClass("UIPadding")
+                    o(pad, { PaddingTop=UDim.new(0,12), PaddingBottom=UDim.new(0,12),
+                        PaddingLeft=UDim.new(0,14), PaddingRight=UDim.new(0,14) })
+                    card:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,10)
+                    local tag = M(row,"OFF",12)
+                    box.stateTag = tag
+                    tag.Name, tag.Size, tag.Font = "SessionState", UDim2.fromOffset(104,28), i.bold
+                    tag.TextXAlignment = Enum.TextXAlignment.Center
+                    tag.BackgroundTransparency, tag.BackgroundColor3 = 0, theme.track
+                    Z(tag,14)
+                    F(tag,theme.border)
+                    R("UIPadding",tag,{PaddingLeft=UDim.new(0,12)})
+                    box.lamp.Parent, box.lamp.Size = tag, UDim2.fromOffset(6,6)
+                    box.lamp.AnchorPoint = Vector2.new(.5,.5)
+                    local function centerLamp()
+                        box.lamp.Position = UDim2.new(.5,-math.floor(uiResources.measure(tag).X/2)-9,.5,0)
+                    end
+                    Q(tag:GetPropertyChangedSignal("Text"),centerLamp)
+                    centerLamp()
+                    local text = box.message.Parent
+                    text:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,3)
+                    o(box.message,{TextWrapped=true,TextTruncate=Enum.TextTruncate.None,
+                        AutomaticSize=Enum.AutomaticSize.Y,TextSize=16,Size=UDim2.new(1,0,0,20)})
+                    if box.action then
+                        box.action.AnchorPoint = Vector2.new(1,0)
+                        box.action.Position = UDim2.new(1,0,0,0)
+                        box.action.Size = UDim2.fromOffset(128,40)
+                    end
+                    box.meter = h(card,UDim2.new(1,0,0,20))
+                    box.meter.LayoutOrder, box.meter.Visible = 8, false
+                    local track = h(box.meter,UDim2.new(1,-70,0,6),UDim2.fromOffset(0,7),theme.track)
+                    Z(track,3)
+                    box.meterFill = h(track,UDim2.fromScale(0,1),nil,theme.run)
+                    Z(box.meterFill,3)
+                    box.meterLabel = M(box.meter,"",14)
+                    box.meterLabel.Position, box.meterLabel.Size = UDim2.new(1,-68,0,0), UDim2.fromOffset(68,20)
+                    box.meterLabel.TextXAlignment = Enum.TextXAlignment.Right
+                end
+                local narrow = y.width < 680
+                row.Size = UDim2.new(1,0,0,40)
+                box.stateTag.Position = UDim2.fromOffset(0,6)
+                local text = box.message.Parent
+                text.Position = narrow and UDim2.fromOffset(0,50) or UDim2.fromOffset(120,0)
+                text.Size = UDim2.new(1,narrow and 0 or (box.action and -264 or -120),0,0)
+            end
             local function placePane(pane, left, width, top)
                 pane.Position = UDim2.fromOffset(left - 1, top - 1)
                 pane.Size = UDim2.new(0, width + 7, 1, -top - 11)
@@ -6345,8 +6373,7 @@ local farmConfig = ...
                 local I = L == eE.Dashboard
                 local E = y.mobile and 12 or 16
                 local width = (y.width or K) - 2*E
-                local gutter = 16
-                local c = L.left
+                local c = L.content
                 local k = y.mobile and 100 or 108
                 local z = I and (k + 10) or k + 62
                 local a = L.box
@@ -6370,80 +6397,8 @@ local farmConfig = ...
                     L.caption.Size, L.hint.Size =
                         UDim2.new(1, (-I - c) - 8, 0, 20), UDim2.new(1, (-I - c) - 8, 0, 19)
                 elseif a.stateRow then
-                    local I = a.statusCard
-                    local compact = y.mobile
-                    if not L.statusPane then
-                        local pane = scrollPane(0, L.page, 320)
-                        pane.Name = "FeatureStatus"
-                        L.statusPane=N(pane)
-                        local headingBar=h(I,UDim2.new(1,0,0,35))
-                        headingBar.LayoutOrder=-1
-                        L.statusHeading=N(headingBar)
-                        h(headingBar, UDim2.new(1,28,0,1), UDim2.fromOffset(-14,34), theme.border)
-                        H(headingBar, "signal", 18, 0, 3, theme.text)
-                        local caption=M(headingBar,"Status sesi",16)
-                        caption.Position = UDim2.fromOffset(28,0)
-                        caption.Font,caption.Size=i.bold,UDim2.new(1,-137,0,24)
-                        a.stateTag=M(headingBar,"Siap",12)
-                        a.stateTag.Position,a.stateTag.Size=UDim2.new(1,-100,0,0),UDim2.fromOffset(100,24)
-                        a.lamp.Parent = a.stateTag
-                        R("UIPadding", a.stateTag, { PaddingLeft=UDim.new(0,12) })
-                        a.lamp.AnchorPoint = Vector2.new(.5,.5)
-                        local function centerLamp()
-                            local textWidth = uiResources.measure(a.stateTag).X
-                            a.lamp.Position = UDim2.new(.5,-math.floor(textWidth/2)-9,.5,0)
-                        end
-                        Q(a.stateTag:GetPropertyChangedSignal("Text"),centerLamp)
-                        centerLamp()
-                        a.lamp.Size = UDim2.fromOffset(6,6)
-                        a.stateTag.TextXAlignment=Enum.TextXAlignment.Center
-                        a.stateTag.BackgroundTransparency=0
-                        a.stateTag.BackgroundColor3=theme.track
-                        Z(a.stateTag,13)
-                        a.meter=N(h(I,UDim2.new(1,0,0,26)))
-                        a.meter.LayoutOrder,a.meter.Visible=8,false
-                        local track=h(a.meter,UDim2.new(1,-70,0,6),UDim2.fromOffset(0,10),theme.track)
-                        Z(track,3)
-                        a.meterFill=h(track,UDim2.fromScale(0,1),nil,theme.run)
-                        Z(a.meterFill,3)
-                        a.meterLabel=M(a.meter,"",14)
-                        a.meterLabel.Position,a.meterLabel.Size=UDim2.new(1,-68,0,0),UDim2.fromOffset(68,26)
-                        a.meterLabel.TextXAlignment=Enum.TextXAlignment.Right
-                    end
                     z = k + 10
-                    L.statusPane.Visible = not compact
-                    if not compact then
-                        width -= 312 + gutter
-                        placePane(L.statusPane, E + width + gutter, 312, z)
-                    end
-                    local target = compact and c or L.statusPane
-                    if I.Parent ~= target then I.Parent = target end
-                    local group = sideCards[a.tab] and y.byTab[a.tab][sideCards[a.tab]]
-                    if group and group.frame.Parent ~= target then group.frame.Parent = target end
-                    o(I,{Size=UDim2.new(1,0,0,0),BackgroundTransparency=0})
-                    o(a.statusStroke,{Enabled=true})
-                    local pad=I:FindFirstChildOfClass("UIPadding")
-                    o(pad,{PaddingTop=UDim.new(0,9),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)})
-                    I:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,11)
-                    a.stateRow.Size = UDim2.new(1,0,0,20)
-                    a.message.Parent:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,4)
-                    o(a.message,{TextWrapped=true,TextTruncate=Enum.TextTruncate.None,AutomaticSize=Enum.AutomaticSize.Y,TextSize=16,Size=UDim2.new(1,0,0,20)})
-                    o(a.message.Parent, {Position=UDim2.new(),Size=UDim2.new(1,0,0,0)})
-                    if a.action then
-                        o(a.action,{Parent=I,LayoutOrder=12,AnchorPoint=Vector2.new(),Position=UDim2.new(),
-                            Size=UDim2.new(1,0,0,40),TextSize=15})
-                    end
-                end
-                if L.details then
-                    L.right.Visible = not y.mobile
-                    if not y.mobile then
-                        width = (width-gutter)/2
-                        placePane(L.right, E + width + gutter, width, z)
-                    end
-                    local target = y.mobile and c or L.right
-                    for _, card in ipairs(L.details) do
-                        if card.Parent ~= target then card.Parent = target end
-                    end
+                    layoutSession(a)
                 end
                 placePane(c, E, width, z)
             end
@@ -6548,37 +6503,6 @@ local farmConfig = ...
                     UE(f)
                 end
                 y.sizeFields()
-                if y.crops then
-                    -- 14 px outer margins, 12 px gaps. In portrait give both
-                    -- previews a full row and place the two modes underneath.
-                    local narrow = I and k < 630
-                    y.crops.Size = UDim2.new(1,0,0,narrow and 164 or 88)
-                    local fractions = narrow and { 1, .54, .46 } or { .43, .31, .26 }
-                    local start = 0
-                    for index, cell in ipairs(y.cropCells) do
-                        local share = fractions[index]
-                        local top = narrow and index>1 and 86 or 10
-                        local gap = narrow and (index==1 and 28 or 40) or 52
-                        local column = narrow and math.max(0,index-2) or index-1
-                        if narrow and index==2 then start = 0 end
-                        local x = 14+column*12-start*gap
-                        cell.caption.TextSize = I and 14 or 15
-                        cell.caption.Position = UDim2.new(start,x,0,top)
-                        cell.caption.Size = UDim2.new(share,-share*gap,0,20)
-                        cell.field.Position = UDim2.new(start,x,0,top+24)
-                        cell.field.Size = UDim2.new(share,-share*gap,0,40)
-                        start += share
-                    end
-                end
-                if y.pair then
-                    local stack = I and y.width < 540
-                    y.pair.Size = UDim2.new(1,0,0,stack and 160 or 80)
-                    y.pairRule.Visible = not stack
-                    for index, field in ipairs(y.pairFields) do
-                        field.row.Position = stack and UDim2.fromOffset(0,(index-1)*80) or UDim2.fromScale((index-1)*.5,0)
-                        field.row.Size = UDim2.new(stack and 1 or .5,0,0,80)
-                    end
-                end
                 dE(I)
                 if ME.multi then
                     ME.multi.arrange()
@@ -6588,13 +6512,14 @@ local farmConfig = ...
                 y.updateHeader()
                 y.fitDialogs()
             end
-            local function VE(L, y)
+            local function VE(L)
                 local I = L.row
                 local E = 50
-                local p = y and .64 or .48
+                local p = .48
                 L.fieldWidth = p
                 local c = L.title
                 if c == "Desain farm" then c = "Pola farm" end
+                if c == "Pilih Block / Seed" then c = "Block dan seed" end
                 if c == "Pilih Seed (tanam & panen)" then
                     c = "Pilih seed"
                 end
@@ -6637,13 +6562,19 @@ local farmConfig = ...
                     o(slot.slot, {Parent=L.box, BackgroundTransparency=1,
                         Position=UDim2.new(0,8,.5,0), Size=UDim2.fromOffset(22,22)})
                     slot.edge.Enabled = false
+                    if slot.seed then
+                        o(slot.seed.slot, {Parent=L.box, BackgroundTransparency=1,
+                            Position=UDim2.new(0,34,.5,0), Size=UDim2.fromOffset(22,22)})
+                        slot.seed.edge.Enabled = false
+                    end
                     o(count, {Name="StockCount", Parent=L.box, AnchorPoint=Vector2.new(1,.5),
                         Position=UDim2.new(1,-30,.5,0), Size=UDim2.fromOffset(0,19), TextSize=12})
                     local function reserveCount()
                         L.stockWidth = count.Visible and math.max(30, math.ceil(uiResources.measure(count).X)+18) or 0
-                        L.value.Size = UDim2.new(1,-inset-29-L.stockWidth,1,0)
+                        L.valueInset = slot.seed and slot.seed.slot.Visible and 64 or inset
                         if L.arrange then L.arrange() end
                     end
+                    L.reserveCount = reserveCount
                     Q(count:GetPropertyChangedSignal("Visible"), reserveCount)
                     Q(count:GetPropertyChangedSignal("Text"), reserveCount)
                     reserveCount()
@@ -6741,9 +6672,7 @@ local farmConfig = ...
                     local scale = math.max(O.Scale,.1)
                     local width = row.AbsoluteSize.X / scale
                     if width < 1 then
-                        local pane = row.Parent.Parent
-                        width = y.mobile and y.width-24 or pane and pane.Name == "FeatureStatus" and 312
-                            or pane and pane.Name == "ConfigDetails" and 476 or 640
+                        width = (y.width or K) - (y.mobile and 24 or 32)
                     end
                     local small = width < 460
                     local inner = math.max(80, width - 28)
@@ -6762,17 +6691,28 @@ local farmConfig = ...
                         local fraction = small and .60 or field.fieldWidth
                         local value = field.value
                         value.TextSize = small and 14 or 15
-                        local inset = (field.slot and 38 or 12) + 29 + (field.stockWidth or 0)
-                        local stacked = field.paired or uiResources.measure(title).X > inner*(1-fraction)-12
+                        local left, stock = field.valueInset or 12, field.stockWidth or 0
+                        -- On narrow screens give the item name and the two counts their own lines.
+                        local below = field.control.pairItems and stock > 0 and inner < 460
+                        local inset = left + 29 + (below and 0 or stock)
+                        local stacked = below or (field.control.pairItems and inner*fraction-inset < 108)
+                            or uiResources.measure(title).X > inner*(1-fraction)-12
                             or uiResources.measure(value).X > inner*fraction-inset
                         local start = stacked and 0 or 1-fraction
                         local top = stacked and 24 or 0
                         title.Size = stacked and UDim2.new(1,0,0,20) or UDim2.new(start,-12,1,0)
                         local height = math.max(36,lines(value,inner*(1-start)-inset,18)+8)
-                        if field.paired then height = 40 end
+                        value.Position = UDim2.fromOffset(left,0)
+                        value.Size = UDim2.new(1,-inset,1,below and -22 or 0)
+                        if field.control.pairItems then
+                            local badge = field.slot.badge
+                            badge.AnchorPoint = below and Vector2.new(0,1) or Vector2.new(1,.5)
+                            badge.Position = below and UDim2.new(0,left,1,-6) or UDim2.new(1,-30,.5,0)
+                            if below then height += 22 end
+                        end
                         field.box.Position = UDim2.new(start,0,0,top)
                         field.box.Size = UDim2.new(1-start,0,0,height)
-                        if not field.paired then row.Size = UDim2.new(1,0,0,top+height+14) end
+                        row.Size = UDim2.new(1,0,0,top+height+14)
                     elseif kind == "slider" then
                         local stacked = width < 540 or uiResources.measure(title).X > inner*.52-104
                         local height = stacked and lines(title,inner-100,20) or 36
@@ -6853,7 +6793,7 @@ local farmConfig = ...
                 for card, fields in pairs(y.rows) do
                     if card:IsDescendantOf(eE.Dashboard.page) then continue end
                     for _, field in pairs(fields) do
-                        if field.row.Parent and field.row.Parent ~= y.worldList then
+                        if field.row.Parent and card ~= y.worldList and field.row ~= y.worldCount then
                             if field.arrange then field.arrange() else fitRow(field) end
                         end
                     end
@@ -6924,7 +6864,7 @@ local farmConfig = ...
             function y.mountGroups()
                 y.byTab, y.byFrame = {}, {}
                 local function L(L, I, E, p)
-                    local c = YE(eE[L].left, I, p, uiResources.icons[E])
+                    local c = YE(eE[L].content, I, p, uiResources.icons[E])
                     return c
                 end
                 L("Build Dirt Farm", "Bahan", "box", 24)
@@ -6943,27 +6883,6 @@ local farmConfig = ...
                             E[p.text], y.byFrame[p.frame] = p, p
                         end
                     end
-                end
-            end
-            local function qE(L, I, E)
-                if not I or not E then
-                    return
-                end
-                if not y.pair then
-                    y.pair = N(h(L, UDim2.new(1, 0, 0, 48)))
-                    y.pair.LayoutOrder = 14
-                    h(y.pair, UDim2.new(1, 0, 0, 1), nil, theme.border)
-                    y.pairRule = h(y.pair, UDim2.new(0, 1, 1, 0), UDim2.fromScale(0.5, 0), theme.border)
-                end
-                y.pairFields = { I, E }
-                for L, I in ipairs(y.pairFields) do
-                    VE(I, true)
-                    I.paired = true
-                    o(I.row, {
-                        Parent = y.pair,
-                        Position = UDim2.fromScale((L - 1) * 0.5, 0),
-                        Size = UDim2.new(0.5, 0, 1, 0),
-                    })
                 end
             end
             local function OE(L, y)
@@ -7092,6 +7011,13 @@ local farmConfig = ...
             end
             function y.compose()
                 for L, I in pairs(y.rows) do
+                    local harvest, fuel = I["Mode panen"], I["Jika Fuel Pack habis"]
+                    if harvest and fuel then
+                        harvest.control.onSelection = function(value)
+                            fuel.row.Visible = value == "tractor"
+                        end
+                        harvest.control.onSelection(harvest.control.Value)
+                    end
                     if L.Parent and L ~= y.worldList and not L:IsDescendantOf(eE.Dashboard.page) then
                         for L, y in pairs(I) do
                             if y.row.Parent then
@@ -7115,7 +7041,14 @@ local farmConfig = ...
                     local p = lE(I, "Bahan", nil, 25)
                     y.stockNote = JE(p, "")
                     DE(E, "Block bangunan", p, 10)
-                    DE(E, "Jenis platform", p, 11)
+                    local platform = DE(E, "Jenis platform", p, 11)
+                    local design = AE(E, "Desain farm")
+                    if platform and design then
+                        design.control.onSelection = function(value)
+                            platform.row.Visible = value == 4
+                        end
+                        design.control.onSelection(design.control.Value)
+                    end
                     DE(E, "Seed per tanam", p, 12)
                     L(I, true)
                     local c = lE(I, "Progres farm", "Rute dan progres", 50)
@@ -7140,9 +7073,8 @@ local farmConfig = ...
                                 end)
                             end
                         end
-                        local I = DE(E, "Mode PnB", E, 14)
-                        local p = DE(E, "Peran akun", E, 15)
-                        qE(E, I, p)
+                        DE(E, "Mode PnB", E, 14)
+                        DE(E, "Peran akun", E, 15)
                         local c = DE(E, "Simpan tempat ini", E, 17)
                         DE(E, "Tutup Steam Door BFG", E, 18)
                         if c and (c.note and c.caption) then
@@ -7152,7 +7084,7 @@ local farmConfig = ...
                             o(c.button, { Text = "Simpan di sini" })
                         end
                     end
-                    lE(I, "Auto Recycle / Trash", nil, 25, true)
+                    lE(I, "Auto Recycle / Trash", nil, 50, true)
                     L(I, false)
                 end
                 do
@@ -7451,7 +7383,7 @@ local farmConfig = ...
                             end
                         end
                     end
-                    lE(L, "Auto Recycle / Trash", nil, 20, true)
+                    lE(L, "Auto Recycle / Trash", nil, 60, true)
                     local E = lE(L, "Penyimpanan", nil, 30, true)
                     if E then
                         DE(eE[L].feature, "Gerakan penyimpanan", E, 30)
@@ -7463,11 +7395,13 @@ local farmConfig = ...
                     if c then
                         o(c.caption, { Text = "World save" })
                     end
-                    local k = lE(L, "Rotasi farm", "Pengaturan farm", 50, true)
-                    local z = lE(L, "Pengaturan PnB")
-                    if k and z then
-                        jE(z, k, 30)
-                    end
+                    local farm = lE(L, "Rotasi farm", "Pengaturan farm", 11)
+                    local pnb = lE(L, "Pengaturan PnB", nil, 24, true)
+                    DE(farm, "Pilih Block / Seed", farm, 2)
+                    DE(farm, "Mode panen", farm, 3)
+                    DE(farm, "Jika Fuel Pack habis", farm, 4)
+                    DE(pnb, "Mode PnB", farm, 5)
+                    DE(farm, "Progres rotasi", I, 36)
                     y.saveNote = JE(p, "")
                 end
             end
@@ -7478,13 +7412,6 @@ local farmConfig = ...
                 y.mountGroups()
                 gE()
                 ZE()
-                for _, name in ipairs({ "Misc", "Growscan", "Auto Spam" }) do
-                    local page = eE[name]
-                    page.details = {}
-                    for _, card in ipairs(page.right:GetChildren()) do
-                        if card:IsA("Frame") then table.insert(page.details, card) end
-                    end
-                end
                 for L, y in ipairs(y.groups) do
                     d(y)
                     if y.text == "Save seed terpisah" then
@@ -7496,17 +7423,7 @@ local farmConfig = ...
                     if y.text == "Daftar pesan" then
                         o(y.frame, { LayoutOrder = 14 })
                     end
-                    if y.text == "Rotasi farm" then
-                        o(y.frame, { LayoutOrder = 60 })
-                    end
-                    if y.text == "Daftar world farm" then
-                        o(y.frame, { LayoutOrder = 13 })
-                    end
-                    if y.text == "Auto Recycle / Trash" then
-                        o(y.frame, { LayoutOrder = 25 })
-                    end
                 end
-                iE()
                 y.compose()
                 for _, group in ipairs(y.groups) do
                     if not B(group,eE.Dashboard) then fitHeading(group) end
@@ -7514,19 +7431,6 @@ local farmConfig = ...
                 U()
                 xE()
                 sE()
-                for L, I in pairs(eE) do
-                    local E = I.box
-                    if E.stateRow and not y.pins[E] then
-                        y.pins[E] = true
-                        local function L()
-                            if y.mounted and y.height then
-                                UE(I)
-                            end
-                        end
-                        Q(E.problem:GetPropertyChangedSignal("Visible"), L)
-                        Q(E.info:GetPropertyChangedSignal("Visible"), L)
-                    end
-                end
             end
             function y.mount(L)
                 if y.mounted then
