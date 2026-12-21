@@ -1217,7 +1217,7 @@ local farmConfig = ...
             mono = Enum.Font.RobotoMono,
         }
         local b = uiInputService.KeyboardEnabled ~= false
-        local K, w = 1000, 660
+        local K, w = 852, 600
         local B
         window.OnLanguageChanged = function()
             if uiResources.layout.mounted then
@@ -2765,12 +2765,7 @@ local farmConfig = ...
                     or (uiResources.layout.mounted and Enum.Font.BuilderSansMedium or i.body)
             end
             uiResources.layout.closeOverflow()
-            -- Feature tabs share one footprint. Only switching to/from Profile changes it.
-            if uiResources.layout.mounted and (I == "Dashboard") ~= (y == "Dashboard") then
-                LE()
-            else
-                uiResources.layout.placeTabs()
-            end
+            uiResources.layout.placeTabs()
             if uiResources.layout.mounted then
                 for _, field in ipairs(uiResources.layout.fields) do
                     local control = field.control
@@ -6417,9 +6412,11 @@ local farmConfig = ...
                 end
                 local mobile = L
                 local narrow = mobile and y.width < 650
-                local banner = mobile and 186 or math.clamp(y.height - 351, 145, 298)
                 local stats = narrow and 126 or 76
                 local activity = mobile and 180 or 106
+                -- Reserve space for both cards, their gaps and the pane padding on short phones.
+                local available = y.height + eE.Dashboard.content.Size.Y.Offset - stats - activity - 30
+                local banner = mobile and math.min(186, available) or math.clamp(y.height - 351, 145, 298)
                 local top = banner + stats + 24
                 y.home.Size = UDim2.new(1, 0, 0, top + activity + 3)
                 y.farm.Size = UDim2.new(1, 0, 0, banner)
@@ -6472,25 +6469,14 @@ local farmConfig = ...
 
             local function windowSize(viewport)
                 local portrait = viewport.X < 760 and viewport.X <= viewport.Y
-                local zoom = y.maxZoom(viewport)
-                local availableX, availableY, width, minHeight, maxHeight
-                if window.activeTab == "Dashboard" then
-                    local margin = portrait and 18 or 24
-                    availableX, availableY = viewport.X - margin, viewport.Y - margin
-                    width = portrait and math.clamp(availableX, 372, 730) or K
-                    minHeight, maxHeight = portrait and w or 492, portrait and 1100 or w
-                else
-                    -- Narrow the canvas first so labels keep their normal font size.
-                    -- 852 units fit five navigation pills and both menu buttons.
-                    availableX = viewport.X - math.clamp(viewport.X * (portrait and .08 or .14), 24, 144)
-                    availableY = viewport.Y - math.clamp(viewport.Y * .10, 28, 84)
-                    zoom = math.min(zoom, portrait and 1 or .92)
-                    width = portrait and math.clamp(math.floor(availableX), 372, 640)
-                        or math.clamp(math.floor(availableX / zoom), 720, 852)
-                    minHeight = portrait and 620 or 492
-                    -- Keep the same proportions on tablets with less horizontal space.
-                    maxHeight = portrait and 724 or math.round(width * 600 / 852)
-                end
+                -- All tabs share the same viewport-based size, including Profile.
+                local zoom = math.min(y.maxZoom(viewport), portrait and 1 or .92)
+                local availableX = viewport.X - math.clamp(viewport.X * (portrait and .08 or .14), 24, 144)
+                local availableY = viewport.Y - math.clamp(viewport.Y * .10, 28, 84)
+                local width = portrait and math.clamp(math.floor(availableX), 372, 640)
+                    or math.clamp(math.floor(availableX / zoom), 720, K)
+                local minHeight = portrait and 620 or 492
+                local maxHeight = portrait and 724 or math.round(width * w / K)
                 local scale = math.clamp(math.min(availableX / width, availableY / minHeight), .1, zoom)
                 local height = math.clamp(math.floor(availableY / scale + (portrait and .5 or 0)), minHeight, maxHeight)
                 return portrait, width, height, scale
