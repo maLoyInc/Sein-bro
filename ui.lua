@@ -1458,7 +1458,7 @@ local function createInterface(uiOptions)
         end
         if type(requestFunction) == "function" then
             local requestOk, response = pcall(requestFunction, {
-                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=topnav2-15dbdc72c6",
+                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=guard-badge-afd9c4ee4f",
                 Method = "GET",
             })
             if requestOk and type(response) == "table"
@@ -1468,7 +1468,7 @@ local function createInterface(uiOptions)
         end
         if not bytes and type(game.HttpGet) == "function" then
             local fetchOk, response = pcall(function()
-                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=topnav2-15dbdc72c6")
+                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=guard-badge-afd9c4ee4f")
             end)
             if fetchOk then
                 bytes = response
@@ -6939,7 +6939,9 @@ local function createInterface(uiOptions)
                 local n = not a.problem.Visible and not a.info.Visible
                 local e = math.ceil(I.AbsoluteSize.Y / math.max(O.Scale, 0.1))
                 local m = y.mobile and 11 or 62
-                a.badge.Visible = not y.mobile
+                if a.badge then
+                    a.badge.Visible = not y.mobile
+                end
                 o(a.message.Parent, {
                     Position = UDim2.fromOffset(m, 0),
                     Size = UDim2.new(1, -m - (y.mobile and 88 or 121), 0, 0),
