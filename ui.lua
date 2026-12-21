@@ -3632,12 +3632,27 @@ local farmConfig = ...
             uiResources.layout.privacyPaint = function()
                 c(k.Value)
             end
-            uiResources.layout.privacyButton = p
+            local layout = uiResources.layout
+            layout.privacyButton, layout.privacyControl = p, k
+            -- The first non-silent Set comes from the launcher's session default.
+            -- Restore the per-account choice here, before applying the existing callback.
+            local restoring = true
             function k.Set(L, y, E)
+                local prefs = layout.hudState
+                if restoring and E ~= false then
+                    restoring = false
+                    if type(prefs.censorNames) == "boolean" then
+                        y = prefs.censorNames
+                    end
+                end
                 L.Value = y == true
                 c(L.Value)
                 if E ~= false then
                     I(L.Value)
+                    if prefs.censorNames ~= L.Value then
+                        prefs.censorNames = L.Value
+                        layout.saveHud()
+                    end
                 end
             end
             k:Set(false, false)
@@ -5091,6 +5106,9 @@ local farmConfig = ...
                     folded = I.folded == true,
                     lastActivity = type(I.lastActivity) == "string" and I.lastActivity or nil,
                 }
+                if type(I.censorNames) == "boolean" then
+                    y.hudState.censorNames = I.censorNames
+                end
                 function y.saveHud()
                     if not y.mounted or not y.hud then
                         return
@@ -5456,6 +5474,42 @@ local farmConfig = ...
                     if ok and type(uri) == "string" and image.Parent then image.Image = uri end
                 end)
             end
+            local function privatePortrait(parent)
+                local circle = h(parent, UDim2.fromOffset(132, 132), nil, rgb(12, 12, 14))
+                circle.Name, circle.AnchorPoint = "NexoraPrivatePortrait", Vector2.new(0, 0.5)
+                Z(circle, 100)
+                F(circle, theme.text).Thickness = 2
+                -- Keep a local monogram visible until the supplied artwork has loaded.
+                local mark = V(circle, 100, 0, 0)
+                mark.Size, mark.BackgroundTransparency = UDim2.fromScale(1, 1), 1
+                local image = R("ImageLabel", circle, {
+                    Name = "NexoraLogo", BackgroundTransparency = 1, BorderSizePixel = 0,
+                    Size = UDim2.fromScale(1, 1), Image = "", Visible = false,
+                })
+                Z(image, 100)
+                task.spawn(function()
+                    local ok, uri = pcall(function()
+                        local asset = getcustomasset or getsynasset
+                        if not asset or not writefile then return end
+                        local file = "Nexora-profile-f4395df3.png"
+                        if not (isfile and isfile(file)) then
+                            local bytes = game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-profile-f4395df3.png")
+                            if #bytes ~= 168706 or bytes:sub(1,8) ~= string.char(137,80,78,71,13,10,26,10) then return end
+                            writefile(file, bytes)
+                        end
+                        return asset(file)
+                    end)
+                    if not (ok and type(uri) == "string" and uri ~= "" and window.alive and image.Parent) then return end
+                    local function showLogo()
+                        local ready = image.Image ~= "" and image.IsLoaded
+                        image.Visible, mark.Visible = ready, not ready
+                    end
+                    Q(image:GetPropertyChangedSignal("IsLoaded"), showLogo)
+                    image.Image = uri
+                    showLogo()
+                end)
+                return circle
+            end
             local function sE()
                 local I, p = y.profile, y.dashboard
                 if not I or not p then
@@ -5468,7 +5522,8 @@ local farmConfig = ...
                     dashboardBanner(y.farm)
                     -- Reuse the local player's headshot, including existing privacy controls.
                     local portrait = I.avatar
-                    portrait.Parent, portrait.Visible = y.farm, portrait.Image ~= ""
+                    portrait.Parent, portrait.Visible = y.farm, false
+                    y.privatePortrait = privatePortrait(y.farm)
                     Q(portrait:GetPropertyChangedSignal("Image"), function()
                         window:UpdateHome()
                     end)
@@ -5578,8 +5633,8 @@ local farmConfig = ...
                 end
                 local p, z = y.dashboard, y.profile
                 p.sample()
-                local hidden = z.avatar.Image == ""
-                z.avatar.Visible = not hidden
+                local hidden = z.avatar.Image == "" or (y.privacyControl and y.privacyControl.Value == true) or false
+                z.avatar.Visible, y.privatePortrait.Visible = not hidden, hidden
                 y.handle.Text = hidden and "@******" or "@" .. (p.username or "—")
                 y.greeting.Text = hidden and "******" or (p.gameName or "—")
                 local live = y.kind == "run" or y.kind == "wait"
@@ -6336,6 +6391,7 @@ local farmConfig = ...
                 local size = mobile and 70 or math.min(132, banner - 32)
                 local avatar = y.profile.avatar
                 avatar.Position, avatar.Size = UDim2.new(0, mobile and 12 or 24, 0.5, 0), UDim2.fromOffset(size, size)
+                y.privatePortrait.Position, y.privatePortrait.Size = avatar.Position, avatar.Size
                 local left = size + (mobile and 25 or 45)
                 local width = mobile and y.width - left - 37 or 305
                 y.dashboardInfo.Position = UDim2.new(1, mobile and -48 or -52, 0, mobile and 8 or 12)
