@@ -16,7 +16,15 @@ local farmConfig = ...
             version = uiOptions.version,
         }
         local language = uiOptions.language == "en" and "en" or "id"
+        -- The launcher routes by the original keys, including saved activities.
+        local displayNames = { Dashboard = "Profile", ["Auto Move"] = "Auto Drop", Misc = "Config" }
+        local tabKeys = {}
+        for key, name in pairs(displayNames) do tabKeys[name] = key end
         local translations = {
+            ["Estimasi drop"] = "Drop estimate",
+            ["Pola farm"] = "Farm layout",
+            ["Buang item otomatis"] = "Auto disposal",
+            ["Batas jumlah"] = "Item threshold",
             ["Put & Break (tanpa collect)"] = "Put & Break (no collection)",
             ["Auto PnB · ruang atas siap, lanjut memasang"] = "Auto PnB · overhead space ready, resuming placement",
             ["Peran: Put & Break · %s\nMode: %s\nBlock: %s · %s\nSiklus selesai: %d"] = "Role: Put & Break · %s\nMode: %s\nBlock: %s · %s\nCompleted cycles: %d",
@@ -59,7 +67,7 @@ local farmConfig = ...
             Lemparan = "Casts",
             ["Pakai pancing dan pilih bait di tas."] = "Equip a rod and choose bait from your backpack.",
             ["Kembali ke daratan pilihan dan memancing di air sekitar."] = "Return to the selected spot on land and fish in nearby water.",
-            ["1. Pakai Fishing Rod.\n2. Pilih bait dan ketuk pijakan di darat dekat air.\n3. Tekan Mulai. Aktifkan Auto rejoin di Misc untuk kembali setelah relog."] = "1. Equip a Fishing Rod.\n2. Select bait and tap a spot on land next to water.\n3. Press Start. Enable Auto rejoin in Misc to return after reconnecting.",
+            ["1. Pakai Fishing Rod.\n2. Pilih bait dan ketuk pijakan di darat dekat air.\n3. Tekan Mulai. Aktifkan Auto rejoin di Config untuk kembali setelah relog."] = "1. Equip a Fishing Rod.\n2. Select bait and tap a spot on land next to water.\n3. Press Start. Enable Auto rejoin in Config to return after reconnecting.",
             ["2 di kiri"] = "2 left",
             ["2 di kanan"] = "2 right",
             ["2 di atas"] = "2 above",
@@ -231,7 +239,7 @@ local farmConfig = ...
             ["Tekan Scan di kartu Scan world"] = "Press Scan in the Scan world card",
             ["Isi semua petak kosong di kotak HL berizin dengan block pilihan."] = "Fills every empty tile in the allowed HL boxes with the chosen block.",
             ["1. Masuk world.\n2. Pilih Mode scan (Semua, Seed ditanam, Terpasang FG/BG, Melayang, atau Display Box).\n3. Tekan Scan untuk menghitung seluruh pohon/seed tertanam (termasuk jumlah matang & tumbuh), block/background terpasang, item melayang (Gems), dan isi Display Box.\n4. Pakai Filter item untuk mencari nama/ID tertentu, atau tekan Lihat list untuk tabel lengkap per kategori."] = "1. Enter a world.\n2. Choose a Scan mode (All, Planted seeds, Placed FG/BG, Floating, or Display Box).\n3. Press Scan to count planted seeds/trees (with ripe & growing counts), placed blocks/backgrounds, floating items (Gems), and Display Box contents.\n4. Use Filter item to search by name/ID, or press View list for the full grouped table.",
-            ["1. Isi satu pesan per baris. Pesan dikirim berurutan.\n2. Simpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\n3. Pilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle atau F8.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Misc untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain."] = "1. Enter one message per line. Messages are sent in order.\n2. Save a copy to create a template. Changes are saved to the active template.\n3. Choose a position and interval. Auto Colour cycles through colour codes. Stop with the switch or F8.\n\nSave here locks your position in this world. Enable Auto rejoin in Misc to return after rejoining. Clear the position to run alongside other features.",
+            ["1. Isi satu pesan per baris. Pesan dikirim berurutan.\n2. Simpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\n3. Pilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle atau F8.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain."] = "1. Enter one message per line. Messages are sent in order.\n2. Save a copy to create a template. Changes are saved to the active template.\n3. Choose a position and interval. Auto Colour cycles through colour codes. Stop with the switch or F8.\n\nSave here locks your position in this world. Enable Auto rejoin in Config to return after rejoining. Clear the position to run alongside other features.",
             ["Rotasi farm"] = "Farm rotation",
             Rotasi = "Rotation",
             Profil = "Profile",
@@ -1007,9 +1015,9 @@ local farmConfig = ...
             ["File akun dipulihkan dari cadangan"] = "Account file restored from backup",
             ["File akun rusak direset (arsip disimpan ke .corrupt.json)"] = "Corrupt account file reset (archived to .corrupt.json)",
             ["File akun rusak dipulihkan otomatis dari cadangan"] = "Corrupt account file auto-recovered from backup",
-            ["File akun rusak · buka Misc > Penyimpanan akun untuk reset aman"] = "Corrupt account file · open Misc > Account storage for safe reset",
+            ["File akun rusak · buka Config > Penyimpanan akun untuk reset aman"] = "Corrupt account file · open Config > Account storage for safe reset",
             ["File penyimpanan akun terpotong atau rusak (biasanya karena Roblox crash saat menyimpan)."] = "The account storage file was truncated or corrupted (usually after a Roblox crash while saving).",
-            ["Buka tab Misc lalu tekan Reset file rusak pada kartu Penyimpanan akun (file lama tetap diarsipkan ke .corrupt.json), atau hapus file tersebut lalu muat ulang skrip."] = "Open the Misc tab and click Reset corrupt file in the Account storage card (the damaged file is archived to .corrupt.json), or delete that file and reload the script.",
+            ["Buka tab Config lalu tekan Reset file rusak pada kartu Penyimpanan akun (file lama tetap diarsipkan ke .corrupt.json), atau hapus file tersebut lalu muat ulang skrip."] = "Open the Config tab and click Reset corrupt file in the Account storage card (the damaged file is archived to .corrupt.json), or delete that file and reload the script.",
         }
         local a, n, e, m = {}, {}, {}, setmetatable({}, { __mode = "k" })
         for L, y in pairs(translations) do
@@ -1048,6 +1056,8 @@ local farmConfig = ...
         end)
         local o = 0
         local function translate(L)
+            if displayNames[L] then return displayNames[L] end
+            if tabKeys[L] then return L end
             if language ~= "en" or L == "" then
                 return L
             end
@@ -1187,42 +1197,7 @@ local farmConfig = ...
             heads = {},
             edges = setmetatable({}, { __mode = "k" }),
             pads = setmetatable({}, { __mode = "k" }),
-            icons = {
-                sprout = "100091687832508",
-                box = "101768155599700",
-                archive = "122180020814574",
-                pin = "84279202219901",
-                grid = "81344910161871",
-                search = "121018724060431",
-                x = "110786993356448",
-                replace = "128404082279430",
-                square = "86304921356806",
-                locate = "84467676590391",
-                check = "85262178816537",
-                clock = "121808839832144",
-                users = "115398113982385",
-                hammer = "83545120140895",
-                bars = "105389816384108",
-                toggle = "90411952142550",
-                sliders = "85538382643347",
-                shield = "110987169760162",
-                gauge = "110273524101447",
-                dashed = "136905537847606",
-                pickaxe = "105888023317688",
-                pie = "113412261630136",
-                wall = "112878522258821",
-                flag = "78183383236196",
-                eye = "100033680381365",
-                refresh = "138133190015277",
-                footprints = "139192589041315",
-                packageSearch = "95465120894145",
-                megaphone = "118759541854879",
-                send = "127751956873796",
-                recycle = "140417023381961",
-                trash = "109843431391323",
-                shop = "71885477293226",
-                gem = "112904952151156",
-            },
+            icons = {},
         }
         window.icons = uiResources.icons
         uiResources.layout.rows = {}
@@ -1411,12 +1386,185 @@ local farmConfig = ...
             Z(I, 4)
             return I
         end
+        -- Each entry describes a 24-unit path and one 72 px tile in the same order.
+        -- The atlas is the normal rendering path. Without custom textures, use
+        -- the same outline data, including on buttons whose icon changes live.
+        do
+            local paths = {
+                { "profile", "M16.25 7.5Q16.3 9.3 15 10.5Q13.8 11.8 12 11.8Q10.2 11.8 9 10.5Q7.8 9.3 7.8 7.5Q7.8 5.7 9 4.5Q10.2 3.3 12 3.3Q13.8 3.3 15 4.5Q16.3 5.7 16.3 7.5M4 21V19Q4 14.8 12 14.8Q20 14.8 20 19V21H4" },
+                { "refresh", "M3 10Q4 3.5 12 3.5Q18 3.5 21 9M21 4V9H16M21 14Q20 20.5 12 20.5Q6 20.5 3 15M3 20V15H8" },
+                { "farm", "M12 13V10Q4 10 4 3Q12 3 12 10Q12 3 20 3Q20 10 12 10M4 13H20Q21.5 13 21.5 14.5V19.5Q21.5 21 20 21H4Q2.5 21 2.5 19.5V14.5Q2.5 13 4 13M8.5 13V21M15.5 13V21" },
+                { "pickaxe", "M3 21L15.5 8.5M6 4Q18 4 20 18L6 4M14 6L17 3L21 7L18 10" },
+                { "sprout", "M12 21V15Q12 6 22 4Q22 14 12 15Q12 8 2 8Q3 16 12 16M6 21H18" },
+                { "clear", "M20 2L12 10M14 8L17 11Q16 17 11 21H3Q7 17 7 12L11 6L14 8M7 12L14 17M10 17L7 21M17 21H21" },
+                { "helmet", "M4 15V13Q4 7 9 6M15 6Q20 7 20 13V15M9 12V5Q9 3 11 3H13Q15 3 15 5V12M4 15H20Q22 15 22 17V18Q22 20 20 20H4Q2 20 2 18V17Q2 15 4 15" },
+                { "shop", "M5 7H19L21 20Q21 21 20 21H4Q3 21 3 20L5 7M8.5 10V6Q8.5 2 12 2Q15.5 2 15.5 6V10" },
+                { "drop", "M12 2V14M7 9L12 14L17 9M3 13V19Q3 21 5 21H19Q21 21 21 19V13" },
+                { "fish", "M7 6Q17 6 22 12Q17 18 7 18L2 6Q12 12 2 18L7 6M15 8Q12 12 15 16M18 12H18.1" },
+                { "surg", "M8 7V5Q8 3 10 3H14Q16 3 16 5V7M5 7H19Q22 7 22 10V18Q22 21 19 21H5Q2 21 2 18V10Q2 7 5 7M12 11V17M9 14H15" },
+                { "scan", "M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M8 9L12 7L16 9V15L12 17L8 15V9M8 9L12 11L16 9M12 11V17" },
+                { "megaphone", "M3 10L17 4V18L3 14V10M6 15L8 21H11L10 16M21 9V13" },
+                { "config", "M9 5L10 2H14L15 5L18 5L21 9L19 12L21 15L18 19L15 19L14 22H10L9 19L6 19L3 15L5 12L3 9L6 5L9 5M15.1 12Q15.1 13.3 14.2 14.2Q13.3 15.1 12 15.1Q10.7 15.1 9.8 14.2Q8.9 13.3 8.9 12Q8.9 10.7 9.8 9.8Q10.7 8.9 12 8.9Q13.3 8.9 14.2 9.8Q15.1 10.7 15.1 12" },
+                { "search", "M17.8 10.5Q17.8 13.5 15.7 15.7Q13.5 17.8 10.5 17.8Q7.5 17.8 5.3 15.7Q3.2 13.5 3.2 10.5Q3.2 7.5 5.3 5.3Q7.5 3.2 10.5 3.2Q13.5 3.2 15.7 5.3Q17.8 7.5 17.8 10.5M16 16L21 21" },
+                { "chevron", "M5 9L12 16L19 9" },
+                { "box", "M3 7L12 2L21 7V17L12 22L3 17V7L12 12L21 7M12 12V22" },
+                { "archive", "M3.5 4H20.5Q22 4 22 5.5V7.5Q22 9 20.5 9H3.5Q2 9 2 7.5V5.5Q2 4 3.5 4M4 9V19Q4 21 6 21H18Q20 21 20 19V9M10 13H14" },
+                { "pin", "M12 22Q4 14 4 10Q4 2 12 2Q20 2 20 10Q20 14 12 22M14.8 10Q14.8 11.2 14 12Q13.2 12.8 12 12.8Q10.8 12.8 10 12Q9.2 11.2 9.2 10Q9.2 8.8 10 8Q10.8 7.2 12 7.2Q13.2 7.2 14 8Q14.8 8.8 14.8 10" },
+                { "grid", "M4.5 3H8.5Q10 3 10 4.5V8.5Q10 10 8.5 10H4.5Q3 10 3 8.5V4.5Q3 3 4.5 3M4.5 14H8.5Q10 14 10 15.5V19.5Q10 21 8.5 21H4.5Q3 21 3 19.5V15.5Q3 14 4.5 14M15.5 3H19.5Q21 3 21 4.5V8.5Q21 10 19.5 10H15.5Q14 10 14 8.5V4.5Q14 3 15.5 3M15.5 14H19.5Q21 14 21 15.5V19.5Q21 21 19.5 21H15.5Q14 21 14 19.5V15.5Q14 14 15.5 14" },
+                { "x", "M5 5L19 19M19 5L5 19" },
+                { "replace", "M3 7H20L16 3M21 17H4L8 21" },
+                { "stop", "M7 6H17Q18 6 18 7V17Q18 18 17 18H7Q6 18 6 17V7Q6 6 7 6" },
+                { "locate", "M19.5 12Q19.5 15.1 17.3 17.3Q15.1 19.5 12 19.5Q8.9 19.5 6.7 17.3Q4.5 15.1 4.5 12Q4.5 8.9 6.7 6.7Q8.9 4.5 12 4.5Q15.1 4.5 17.3 6.7Q19.5 8.9 19.5 12M12 2V6M12 18V22M2 12H6M18 12H22M12 12H12.1" },
+                { "check", "M21.5 12Q21.5 15.9 18.7 18.7Q15.9 21.5 12 21.5Q8.1 21.5 5.3 18.7Q2.5 15.9 2.5 12Q2.5 8.1 5.3 5.3Q8.1 2.5 12 2.5Q15.9 2.5 18.7 5.3Q21.5 8.1 21.5 12M8 12L11 15L16.5 9.5" },
+                { "clock", "M21.3 12Q21.3 15.9 18.6 18.6Q15.9 21.3 12 21.3Q8.1 21.3 5.4 18.6Q2.7 15.9 2.7 12Q2.7 8.1 5.4 5.4Q8.1 2.7 12 2.7Q15.9 2.7 18.6 5.4Q21.3 8.1 21.3 12M12 6V12L16 14" },
+                { "users", "M13 8Q13 9.7 11.8 10.8Q10.7 12 9 12Q7.3 12 6.2 10.8Q5 9.7 5 8Q5 6.3 6.2 5.2Q7.3 4 9 4Q10.7 4 11.8 5.2Q13 6.3 13 8M2 20Q2 15 9 15Q16 15 16 20M16 4Q22 8 16 12M19 15Q22 16 22 20" },
+                { "hammer", "M3 18L13 8M6 21L16 11M3 18L6 21M7 4Q13 1 17 5L22 10L18 14L7 4" },
+                { "bars", "M4 20V13M12 20V4M20 20V9M2 20H22" },
+                { "sliders", "M3 7H6M12 7H21M3 17H12M18 17H21M12 7Q12 8.2 11.1 9.1Q10.2 10 9 10Q7.8 10 6.9 9.1Q6 8.2 6 7Q6 5.8 6.9 4.9Q7.8 4 9 4Q10.2 4 11.1 4.9Q12 5.8 12 7M18 17Q18 18.2 17.1 19.1Q16.2 20 15 20Q13.8 20 12.9 19.1Q12 18.2 12 17Q12 15.8 12.9 14.9Q13.8 14 15 14Q16.2 14 17.1 14.9Q18 15.8 18 17" },
+                { "shield", "M12 2L20 5V11Q20 18 12 22Q4 18 4 11V5L12 2M8.5 11.5L11 14L16 9" },
+                { "gauge", "M4 19Q2 17 2 13Q2 4 12 4Q22 4 22 13Q22 17 20 19H4M12 15L17 10M6 12H6.2M12 8V8.2" },
+                { "dashed", "M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M3 12H21" },
+                { "pie", "M10 3Q2 5 3 14Q4 21 12 21Q19 21 21 14H10V3M14 3Q20 4 21 10H14V3" },
+                { "wall", "M3.5 3H20.5Q22 3 22 4.5V19.5Q22 21 20.5 21H3.5Q2 21 2 19.5V4.5Q2 3 3.5 3M2 9H22M2 15H22M12 3V9M7 9V15M17 9V15M12 15V21" },
+                { "flag", "M5 22V4Q8 1 13 4Q17 6 20 3V14Q17 16 13 14Q8 11 5 14" },
+                { "eye", "M2 12Q12 -3 22 12Q12 27 2 12M15.25 12Q15.3 13.3 14.3 14.3Q13.3 15.3 12 15.3Q10.7 15.3 9.7 14.3Q8.8 13.3 8.8 12Q8.8 10.7 9.7 9.7Q10.7 8.8 12 8.8Q13.3 8.8 14.3 9.7Q15.3 10.7 15.3 12" },
+                { "packageSearch", "M10 20L3 16V7L12 2L21 7V10M3 7L12 12L21 7M12 12V14M20 16Q20 17.7 18.8 18.8Q17.7 20 16 20Q14.3 20 13.2 18.8Q12 17.7 12 16Q12 14.3 13.2 13.2Q14.3 12 16 12Q17.7 12 18.8 13.2Q20 14.3 20 16M19 19L22 22" },
+                { "send", "M2 10L22 2L15 22L11 14L2 10M11 14L22 2" },
+                { "recycle", "M8 7L11 2H13L17 9M12 8L17 9L18 4M19 13L22 18L21 20H13M16 16L12 20L16 23M8 20H3L2 18L6 11M8 16L6 11L1 13" },
+                { "trash", "M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17" },
+                { "gem", "M2 9L6 4H18L22 9L12 21L2 9H22M12 4L8 9L12 21L16 9L12 4" },
+                { "globe", "M21.5 12Q21.5 15.9 18.7 18.7Q15.9 21.5 12 21.5Q8.1 21.5 5.3 18.7Q2.5 15.9 2.5 12Q2.5 8.1 5.3 5.3Q8.1 2.5 12 2.5Q15.9 2.5 18.7 5.3Q21.5 8.1 21.5 12M2.5 12H21.5M12 2.5Q3 12 12 21.5Q21 12 12 2.5" },
+                { "play", "M6 4L20 12L6 20V4" },
+                { "lock", "M7 10H17Q19 10 19 12V19Q19 21 17 21H7Q5 21 5 19V12Q5 10 7 10M8 10V6Q8 2 12 2Q16 2 16 6V10M12 14V17" },
+                { "help", "M21.5 12Q21.5 15.9 18.7 18.7Q15.9 21.5 12 21.5Q8.1 21.5 5.3 18.7Q2.5 15.9 2.5 12Q2.5 8.1 5.3 5.3Q8.1 2.5 12 2.5Q15.9 2.5 18.7 5.3Q21.5 8.1 21.5 12M9 9Q9 6 12 6Q15 6 15 9Q15 11 12 12V13M12 17V17.2" },
+                { "minus", "M4 12H20" },
+                { "plus", "M4 12H20M12 4V20" },
+                { "expand", "M13 4H20V11M20 4L13 11M4 13V20H11M4 20L11 13" },
+                { "unfold", "M6 8L12 2L18 8M6 16L12 22L18 16" },
+                { "signal", "M3 20V17M9 20V13M15 20V9M21 20V4" },
+                { "platform", "M2 10L6 6H22L18 10H2V17H18L22 13V6M18 10V17" },
+                { "info", "M21.5 12Q21.5 15.9 18.7 18.7Q15.9 21.5 12 21.5Q8.1 21.5 5.3 18.7Q2.5 15.9 2.5 12Q2.5 8.1 5.3 5.3Q8.1 2.5 12 2.5Q15.9 2.5 18.7 5.3Q21.5 8.1 21.5 12M12 11V17M12 7V7.2" },
+            }
+            local icons = uiResources.icons
+            for index, entry in ipairs(paths) do icons[entry[1]] = index end
+            local atlas, ready
+            local bindings = setmetatable({}, { __mode = "k" })
+            local function drawOutline(icon, index)
+                local holder = h(icon, UDim2.fromScale(1, 1))
+                holder.Name = "Outline"
+                local x, y = 0, 0
+                local function line(u, v)
+                    local dx, dy = u-x, v-y
+                    local length = math.sqrt(dx*dx + dy*dy)
+                    local stroke = h(holder, UDim2.fromScale((length+1.6)/24, 2/24),
+                        UDim2.fromScale((x+u)/48, (y+v)/48), icon.ImageColor3)
+                    stroke.AnchorPoint = Vector2.new(.5, .5)
+                    stroke.Rotation = math.deg(math.atan2(dy, dx))
+                    Z(stroke, 2)
+                    x, y = u, v
+                end
+                for command, args in paths[index][2]:gmatch("([MLHVQ])([^MLHVQ]+)") do
+                    local a, b, c, d = args:match("([%d.-]+) *([%d.-]*) *([%d.-]*) *([%d.-]*)")
+                    a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+                    if command == "M" then x, y = a, b
+                    elseif command == "L" then line(a, b)
+                    elseif command == "H" then line(a, y)
+                    elseif command == "V" then line(x, a)
+                    else
+                        local sx, sy = x, y
+                        local steps = math.clamp(math.ceil((math.abs(sx-2*a+c)+math.abs(sy-2*b+d))/4), 1, 6)
+                        for step = 1, steps do
+                            local t = step / steps
+                            local s = 1-t
+                            line(s*s*sx + 2*s*t*a + t*t*c, s*s*sy + 2*s*t*b + t*t*d)
+                        end
+                    end
+                end
+            end
+            local function refresh(icon)
+                local index = bindings[icon]
+                if not index or not icon.Parent then return end
+                local previous = icon:FindFirstChild("Outline")
+                if previous then previous:Destroy() end
+                if atlas and icon.Image ~= atlas then icon.Image = atlas end
+                if ready and (not atlas or not icon.IsLoaded) then drawOutline(icon, index) end
+            end
+            function uiResources.setIcon(icon, index)
+                if not paths[index] then index = icons.box end
+                if bindings[icon] == index then return end
+                bindings[icon] = index
+                icon.ImageRectOffset = Vector2.new((index-1)%8*72, math.floor((index-1)/8)*72)
+                refresh(icon)
+            end
+            function uiResources.icon(parent, index, size, color)
+                local icon = R("ImageLabel", parent, {
+                    Name = "Icon", BackgroundTransparency = 1, BorderSizePixel = 0,
+                    Size = UDim2.fromOffset(size, size), ImageRectSize = Vector2.new(72, 72),
+                    Image = "", ImageColor3 = color or theme.text,
+                })
+                icon:GetPropertyChangedSignal("ImageColor3"):Connect(function()
+                    local holder = icon:FindFirstChild("Outline")
+                    if holder then
+                        for _, stroke in ipairs(holder:GetChildren()) do stroke.BackgroundColor3 = icon.ImageColor3 end
+                    end
+                end)
+                icon:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+                    if icon.IsLoaded then
+                        local outline = icon:FindFirstChild("Outline")
+                        if outline then outline:Destroy() end
+                    end
+                end)
+                uiResources.setIcon(icon, index)
+                return icon
+            end
+            local function fallback()
+                if ready or not window.alive then return end
+                ready = true
+                for icon in pairs(bindings) do refresh(icon) end
+            end
+            task.delay(2, fallback)
+            task.spawn(function()
+                local ok, uri = pcall(function()
+                    local asset = getcustomasset or getsynasset
+                    if not asset or not writefile then return end
+                    local file = "Nexora-icons-8b09740c.png"
+                    if not (isfile and isfile(file)) then
+                        local bytes = game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-icons-8b09740c.png")
+                        if #bytes ~= 52580 or bytes:sub(1,8) ~= string.char(137,80,78,71,13,10,26,10) then return end
+                        writefile(file, bytes)
+                    end
+                    return asset(file)
+                end)
+                if not window.alive then return end
+                if ok and type(uri) == "string" and uri ~= "" then
+                    atlas = uri
+                    for icon in pairs(bindings) do refresh(icon) end
+                else
+                    fallback()
+                end
+            end)
+        end
+        function uiResources.centerIcon(parent, index, size, color)
+            local icon = uiResources.icon(parent, index, size, color)
+            icon.AnchorPoint, icon.Position = Vector2.new(.5,.5), UDim2.fromScale(.5,.5)
+            return icon
+        end
+        -- Compensate for the button's text padding and re-centre after translation.
+        function uiResources.actionGlyph(button, icon, pad)
+            pad = pad or R("UIPadding", button)
+            pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 22), UDim.new(0, 0)
+            icon.Size, icon.AnchorPoint = UDim2.fromOffset(16,16), Vector2.new(0,.5)
+            local function place()
+                icon.Position = UDim2.new(.5, -22 - math.floor(button.TextBounds.X/2), .5, 0)
+            end
+            button:GetPropertyChangedSignal("TextBounds"):Connect(place)
+            place()
+            return icon
+        end
         local function A(L, y, I)
-            local E = h(L, UDim2.fromOffset(11, 11), UDim2.new(1, y, 0.5, 0))
-            E.AnchorPoint = Vector2.new(1, 0.5);
-            (h(E, UDim2.fromOffset(6, 1), UDim2.fromOffset(1, 5), I or theme.muted)).Rotation = 45
-            (h(E, UDim2.fromOffset(6, 1), UDim2.fromOffset(5, 5), I or theme.muted)).Rotation = -45
-            return E
+            local glyph = uiResources.icon(L, uiResources.icons.chevron, 14, I or theme.muted)
+            glyph.Position, glyph.AnchorPoint = UDim2.new(1, y, .5, 0), Vector2.new(1, .5)
+            return glyph
         end
         local function D(L, y, I)
             local E = I < 20
@@ -1477,6 +1625,7 @@ local farmConfig = ...
         end
         local l = R("ScreenGui", (game:GetService("Players")).LocalPlayer:WaitForChild("PlayerGui"), {
             Name = "SeinUI",
+            AutoLocalize = false,
             ResetOnSpawn = false,
             DisplayOrder = 1000,
             ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -1563,35 +1712,36 @@ local farmConfig = ...
         XE.Font, XE.TextSize = i.body, 16
         local IE = P(fE, "")
         IE.Position, IE.Size = UDim2.new(1, -42, 0, 11), UDim2.fromOffset(30, 30)
-        local EE = P(fE, "?") or nil
+        local EE = P(fE, "")
         if EE then
             EE.Name, EE.Position, EE.Size = "Help", UDim2.new(1, -78, 0, 11), UDim2.fromOffset(30, 30)
             EE.TextColor3, EE.TextSize, EE.Visible = theme.text, 16, false
         end
-        h(IE, UDim2.fromOffset(12, 2), UDim2.fromOffset(9, 14), theme.text)
+        uiResources.centerIcon(IE, uiResources.icons.minus, 18)
+        uiResources.centerIcon(EE, uiResources.icons.help, 18)
         uiResources.layout.rule = h(J, UDim2.new(1, 0, 0, 1), UDim2.fromOffset(0, 52), theme.border)
         uiResources.layout.bottom = h(J, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -36), theme.border)
-        local kE = {
-            Dashboard = "rbxassetid://139929981863901",
-            ["Build Dirt Farm"] = "rbxassetid://112878522258821",
-            ["Auto PnB"] = "rbxassetid://105888023317688",
-            ["Auto Buy Pack"] = "rbxassetid://71885477293226",
-            ["Auto Rotasi"] = "rbxassetid://138133190015277",
-            ["Auto Plant/Harvest"] = "rbxassetid://100091687832508",
-            ["Clear World"] = "rbxassetid://133957773112410",
-            ["Auto Kerja"] = "rbxassetid://97261141732706",
-            ["Auto Move"] = "rbxassetid://121886242955173",
-            ["Auto Fishing"] = "rbxassetid://84467676590391",
-            ["Auto Surg"] = "rbxassetid://122331031702148",
-            Growscan = "rbxassetid://95465120894145",
-            ["Auto Spam"] = "rbxassetid://118759541854879",
-            Misc = "rbxassetid://80758916183665",
+        local featureIcons = {
+            ["Dashboard"] = uiResources.icons.profile,
+            ["Auto Rotasi"] = uiResources.icons.refresh,
+            ["Build Dirt Farm"] = uiResources.icons.farm,
+            ["Auto PnB"] = uiResources.icons.pickaxe,
+            ["Auto Plant/Harvest"] = uiResources.icons.sprout,
+            ["Clear World"] = uiResources.icons.clear,
+            ["Auto Kerja"] = uiResources.icons.helmet,
+            ["Auto Buy Pack"] = uiResources.icons.shop,
+            ["Auto Move"] = uiResources.icons.drop,
+            ["Auto Fishing"] = uiResources.icons.fish,
+            ["Auto Surg"] = uiResources.icons.surg,
+            ["Growscan"] = uiResources.icons.scan,
+            ["Auto Spam"] = uiResources.icons.megaphone,
+            ["Misc"] = uiResources.icons.config,
         }
         local zE = {}
         local aE = {
             {
                 tab = "Dashboard",
-                page = "DashboardPage",
+                page = "ProfilePage",
                 owner = "dashboard",
                 settings = "Pengaturan",
                 tools = "Alat",
@@ -1674,13 +1824,13 @@ local farmConfig = ...
             },
             {
                 tab = "Auto Move",
-                page = "AutoMovePage",
+                page = "AutoDropPage",
                 owner = "move",
                 settings = "Pengaturan",
                 tools = "Alat",
-                off = "OFF. Isi world asal/tujuan, pilih petaknya, lalu nyalakan Auto Move.",
+                off = "OFF. Isi world asal/tujuan, pilih petaknya, lalu nyalakan Auto Drop.",
                 about = "Memindahkan item dari petak asal di world asal ke petak tujuan di world tujuan lewat /warp atau door, bolak-balik sesuai batas loop (0 = sampai petak asal kosong).",
-                howto = "1. Isi nama world Asal dan Tujuan.\n2. Masuk world asal, tekan Pilih petak pada baris Asal, ketuk petak berisi item (atau Display Box), Selesai.\n3. Masuk world tujuan, tekan Pilih petak pada baris Tujuan, ketuk petak tempat drop, Selesai.\n4. (Opsional) Door to door: nyalakan, lalu di tiap world tekan Pilih door dan ketuk door yang destination-nya ke world lainnya.\n5. (Opsional) Batas loop: isi jumlah kali antar (0/kosong = tanpa batas) untuk mengatur & memperkirakan total block/seed yang dipindah (200/stack per jenis).\n6. Nyalakan Auto Move. Item sejenis yang sudah ada di tas ikut dipindah.\n\nPindah server ditangani Auto rejoin (Misc). Berhenti di world tujuan saat target loop tercapai, petak asal kosong, atau petak tujuan penuh.",
+                howto = "1. Isi nama world Asal dan Tujuan.\n2. Masuk world asal, tekan Pilih petak pada baris Asal, ketuk petak berisi item (atau Display Box), Selesai.\n3. Masuk world tujuan, tekan Pilih petak pada baris Tujuan, ketuk petak tempat drop, Selesai.\n4. (Opsional) Door to door: nyalakan, lalu di tiap world tekan Pilih door dan ketuk door yang destination-nya ke world lainnya.\n5. (Opsional) Batas loop: isi jumlah kali antar (0/kosong = tanpa batas) untuk mengatur & memperkirakan total block/seed yang dipindah (200/stack per jenis).\n6. Nyalakan Auto Drop. Item sejenis yang sudah ada di tas ikut dipindah.\n\nPindah server ditangani Auto rejoin (Config). Berhenti di world tujuan saat target loop tercapai, petak asal kosong, atau petak tujuan penuh.",
             },
             {
                 tab = "Auto Fishing",
@@ -1690,7 +1840,7 @@ local farmConfig = ...
                 tools = "Alat",
                 off = "Pakai pancing dan pilih bait di tas.",
                 about = "Kembali ke daratan pilihan dan memancing di air sekitar.",
-                howto = "1. Pakai Fishing Rod.\n2. Pilih bait dan ketuk pijakan di darat dekat air.\n3. Tekan Mulai. Aktifkan Auto rejoin di Misc untuk kembali setelah relog.",
+                howto = "1. Pakai Fishing Rod.\n2. Pilih bait dan ketuk pijakan di darat dekat air.\n3. Tekan Mulai. Aktifkan Auto rejoin di Config untuk kembali setelah relog.",
             },
             {
                 tab = "Auto Surg",
@@ -1720,11 +1870,11 @@ local farmConfig = ...
                 tools = "Alat",
                 plain = true,
                 off = "",
-                howto = "1. Isi satu pesan per baris. Pesan dikirim berurutan.\n2. Simpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\n3. Pilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle atau F8.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Misc untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain.",
+                howto = "1. Isi satu pesan per baris. Pesan dikirim berurutan.\n2. Simpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\n3. Pilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle atau F8.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain.",
             },
             {
                 tab = "Misc",
-                page = "MiscPage",
+                page = "ConfigPage",
                 owner = "misc",
                 settings = "Pengaturan",
                 tools = "Alat",
@@ -1734,7 +1884,7 @@ local farmConfig = ...
             },
         }
         local nE, eE, mE, oE, gE, NE = {}, {}, {}, {}, {}, {}
-        local function tE(L, y, I)
+        local function scrollPane(L, y, I)
             local E = R("ScrollingFrame", y, {
                 Position = UDim2.fromOffset(L, 116),
                 Size = UDim2.new(0, I or 318, 1, -162),
@@ -1745,7 +1895,7 @@ local farmConfig = ...
                 CanvasSize = UDim2.new(),
                 AutomaticCanvasSize = Enum.AutomaticSize.Y,
             })
-            R("UIListLayout", E, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+            R("UIListLayout", E, { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
             R("UIPadding", E, {
                 PaddingTop = UDim.new(0, 1),
                 PaddingBottom = UDim.new(0, 2),
@@ -1765,7 +1915,7 @@ local farmConfig = ...
             })
             xE[k] = F(k)
             do
-                Z(k, c and 16 or 12)
+                Z(k, 12)
                 if c then
                     R("UIPadding", k, {
                         PaddingTop = UDim.new(0, 8),
@@ -1785,13 +1935,13 @@ local farmConfig = ...
                 L.Name, L.LayoutOrder = "Heading", 0
                 Z(L, 12)
                 h(L, UDim2.new(1, 0, 0, 12), UDim2.new(0, 0, 1, -12), uiResources.head)
-                E = E or uiResources.cardIcons[y]
+                E = E or uiResources.cardIcons[y] or uiResources.icons.sliders
                 if E then
-                    local y = uiResources.icon(L, E, 14, theme.muted)
+                    local y = uiResources.icon(L, E, 17, theme.text)
                     y.AnchorPoint, y.Position = Vector2.new(0, 0.5), UDim2.new(0, 14, 0.5, 0)
                 end
                 local I = M(L, y, 12, true)
-                I.Position, I.Size = UDim2.fromOffset(E and 36 or 14, 0), UDim2.new(1, -150, 1, 0)
+                I.Position, I.Size = UDim2.fromOffset(E and 39 or 14, 0), UDim2.new(1, -150, 1, 0)
                 if p then
                     local y = M(L, p, 12)
                     y.AnchorPoint, y.Position, y.Size =
@@ -1806,6 +1956,10 @@ local farmConfig = ...
         end
         uiResources.cardIcons = {
             Tampilan = uiResources.icons.sliders,
+            ["Tempat memancing"] = uiResources.icons.fish,
+            ["Siklus PnB World"] = uiResources.icons.refresh,
+            ["Next World"] = uiResources.icons.globe,
+            ["Biaya pembelian"] = uiResources.icons.gem,
             ["Auto Buy Pack"] = uiResources.icons.shop,
             ["Webhook Discord"] = uiResources.icons.send,
             ["Posisi menetap"] = uiResources.icons.pin,
@@ -1826,7 +1980,7 @@ local farmConfig = ...
             ["Auto Recycle / Trash"] = uiResources.icons.recycle,
             ["Save seed terpisah"] = uiResources.icons.archive,
             ["Pengaturan PnB"] = uiResources.icons.pickaxe,
-            ["Daftar world farm"] = uiResources.icons.grid,
+            ["Daftar world farm"] = uiResources.icons.globe,
             ["Multi world"] = uiResources.icons.grid,
             ["Auto Put Block"] = uiResources.icons.box,
             ["Batas loop"] = uiResources.icons.refresh,
@@ -1839,17 +1993,17 @@ local farmConfig = ...
             ["Penyimpanan akun"] = uiResources.icons.archive,
         }
         uiResources.tabGroups = {
-            ["Build Dirt Farm"] = { "Farm", uiResources.icons.hammer },
+            ["Build Dirt Farm"] = { "Farm", uiResources.icons.farm },
             ["Auto PnB"] = { "Pasang & pecah", uiResources.icons.pickaxe },
             ["Auto Buy Pack"] = { "Auto Buy Pack", uiResources.icons.shop },
             ["Auto Rotasi"] = { "Rotasi farm", uiResources.icons.refresh },
-            ["Auto Plant/Harvest"] = { "Tanam & panen", uiResources.icons.toggle },
+            ["Auto Plant/Harvest"] = { "Tanam & panen", uiResources.icons.sprout },
             ["Clear World"] = { "Pengaturan", uiResources.icons.sliders },
-            ["Auto Kerja"] = { "Kotak kerja", uiResources.icons.box },
+            ["Auto Kerja"] = { "Kotak kerja", uiResources.icons.helmet },
         }
         uiResources.headless = { Profil = true, ["Pengguna Nexora"] = true }
         uiResources.dropIcons = {
-            ["Pilih bait"] = uiResources.icons.box,
+            ["Pilih bait"] = uiResources.icons.fish,
             ["Pilih Block / Seed"] = uiResources.icons.box,
             ["Pilih block"] = uiResources.icons.box,
             ["Block bangunan"] = uiResources.icons.wall,
@@ -1858,7 +2012,7 @@ local farmConfig = ...
             ["Desain farm"] = uiResources.icons.grid,
             ["Peran akun"] = uiResources.icons.users,
             ["Tujuan checkpoint"] = uiResources.icons.flag,
-            ["Jenis platform"] = uiResources.icons.square,
+            ["Jenis platform"] = uiResources.icons.platform,
             ["Pilih pack"] = uiResources.icons.shop,
         }
         uiResources.itemDrops = {
@@ -1906,15 +2060,6 @@ local farmConfig = ...
             },
         }
         uiResources.short = { ["Simpan tempat ini"] = "Atur di sini", ["Hapus tempat"] = "Hapus" }
-        function uiResources.icon(L, y, I, E)
-            return R("ImageLabel", L, {
-                BackgroundTransparency = 1,
-                BorderSizePixel = 0,
-                Size = UDim2.fromOffset(I, I),
-                Image = y and ("rbxassetid://" .. y) or "",
-                ImageColor3 = (E and E ~= theme.muted and E ~= theme.idle) and E or theme.text,
-            })
-        end
         function uiResources.row(L, y)
             local I = h(L, UDim2.new(1, 0, 0, y + 14))
             I.LayoutOrder = #L:GetChildren() + 1
@@ -1964,8 +2109,7 @@ local farmConfig = ...
         -- Show the slot's outline icon. Item names, counts and selection remain on the row.
         function uiResources.sprite(slot, item)
             local glyph = slot.glyph
-            local id = slot.icon or uiResources.icons.box
-            glyph.Image = "rbxassetid://" .. id
+            uiResources.setIcon(glyph, slot.icon or uiResources.icons.box)
             glyph.ImageColor3 = theme.text
             glyph.Size = UDim2.fromOffset(16, 16)
             return false
@@ -2001,6 +2145,7 @@ local farmConfig = ...
         end
         function uiResources.actions(L, y)
             local I = h(L, UDim2.fromOffset(0, 26), UDim2.new(1, 0, 0.5, 0))
+            I.Name = "RowActions"
             I.AnchorPoint, I.AutomaticSize = Vector2.new(1, 0.5), Enum.AutomaticSize.X
             R("UIListLayout", I, {
                 FillDirection = Enum.FillDirection.Horizontal,
@@ -2013,6 +2158,7 @@ local farmConfig = ...
             for L, y in ipairs(y) do
                 local c = uiResources.button(I, y[1], y[3])
                 c.Name = "RowAction"
+                c.Size = UDim2.fromOffset(0, 28)
                 c.TextSize, c.Font = 14, i.bold
                 c.LayoutOrder = L
                 if y[2] then
@@ -2083,27 +2229,14 @@ local farmConfig = ...
         end
         for L, y in ipairs(aE) do
             farmConfig.breathe()
-            local E = P(J, y.tab)
-            E.Position, E.Size = UDim2.fromOffset(10, 10 + (L - 1) * 42), UDim2.fromOffset(168, 38)
+            local E = P(J, displayNames[y.tab] or y.tab)
             E.TextXAlignment, E.BackgroundColor3, E.TextSize = Enum.TextXAlignment.Left, theme.base, 15
             E.BackgroundTransparency, E.AutoButtonColor = 1, false
-            R("UIPadding", E, { PaddingLeft = UDim.new(0, 36) })
-            zE[y.tab] = R("ImageLabel", E, {
-                BackgroundTransparency = 1,
-                Size = UDim2.fromOffset(18, 18),
-                AnchorPoint = Vector2.new(0, 0.5),
-                Position = UDim2.new(0, -28, 0.5, 0),
-                Image = "",
-                ImageColor3 = theme.text,
-            })
+            zE[y.tab] = uiResources.icon(E, featureIcons[y.tab], 19, theme.text)
+            zE[y.tab].Name = "FeatureIcon"
+            zE[y.tab].AnchorPoint = Vector2.new(0, .5)
             local p = S(E, -15)
             p.Size, p.Position, p.Visible = UDim2.fromOffset(7, 7), UDim2.new(0, -15, 0.5, 5), false
-            do
-                E.Position, E.Size, E.TextSize =
-                    UDim2.fromOffset(10, 10 + (L - 1) * 26), UDim2.fromOffset(168, 25), 13
-                zE[y.tab].Size, zE[y.tab].Position = UDim2.fromOffset(16, 16), UDim2.new(0, -26, 0.5, 0)
-                p.Position = UDim2.new(1, -16, 0.5, 0)
-            end
             nE[y.tab], oE[y.owner], gE[y.tab], NE[y.owner] = E, p, y.owner, y.tab
             if y.badge then
                 local L = M(E, y.badge, 10)
@@ -2120,37 +2253,25 @@ local farmConfig = ...
                 Visible = false,
             })
             local k = y.tab == "Misc"
-            local z = tE(12, c, (not k) and K-24 or (K-36)/2)
-            local a = (not k) and z or tE(K/2+6, c, (K-36)/2)
+            local z = scrollPane(12, c, (not k) and K-24 or (K-36)/2)
+            local a = (not k) and z or scrollPane(K/2+6, c, (K-36)/2)
+            z.Name = "FeatureContent"
+            if k then a.Name = "ConfigDetails" end
             local n = uiResources.tabGroups[y.tab]
             local e = YE(z, n and n[1] or nil, 20, n and n[2])
-            if y.plain then
-                e.Visible = false
-            else
-            end
+            if y.plain then e.Visible = false end
             local m = YE(z, nil, 10, nil, nil, true)
             local o = { tab = y.tab, off = y.off, stops = {}, starts = {} }
             local g = h(m, UDim2.new(1, 0, 0, 34))
             g.LayoutOrder = 1
-            o.pill = M(g, s.off, 11, true)
-            o.pill.Size, o.pill.Font = UDim2.fromOffset(108, 24), i.bold
-            o.pill.BackgroundTransparency, o.pill.BackgroundColor3 = 0, theme.track
-            Z(o.pill, 12)
-            R("UIPadding", o.pill, { PaddingLeft = UDim.new(0, 26) })
-            o.lamp = S(o.pill, -15)
-            o.timer = M(g, "", 12, true)
-            o.timer.Position, o.timer.Size, o.timer.TextXAlignment =
-                UDim2.new(0, 116, 0, 0), UDim2.new(1, -222, 1, 0), Enum.TextXAlignment.Right
             if not y.plain then
                 o.stateRow = g
             end
-            o.timer.Font = i.mono
             o.message = U(m, y.off, 2, false)
             o.message.TextSize, o.message.Font = 16, i.bold
             o.detail = U(m, "", 3)
             o.detail.Visible = false
             do
-                o.pill.Visible, o.timer.Visible = false, false
                 g.AutomaticSize = Enum.AutomaticSize.Y
                 o.lamp = S(g, 0)
                 o.lamp.AnchorPoint, o.lamp.Position = Vector2.new(0, 0.5), UDim2.fromOffset(0, 17)
@@ -2162,7 +2283,6 @@ local farmConfig = ...
                     AutomaticSize = Enum.AutomaticSize.Y,
                 })
                 R("UIListLayout", L, { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder })
-                o.linePad = R("UIPadding", L, { PaddingTop = UDim.new(0, 8) })
                 o.message.Parent, o.message.AutomaticSize, o.message.TextWrapped =
                     L, Enum.AutomaticSize.None, false
                 o.message.Size, o.message.TextSize, o.message.Font, o.message.LayoutOrder =
@@ -2232,17 +2352,17 @@ local farmConfig = ...
         do
             local layout = uiResources.layout
             local rail = R("Frame",J,{
-                Name="NexoraNavigation", BackgroundColor3=theme.base, BorderSizePixel=0, ZIndex=7,
+                Name="TopFeatureNavigation", BackgroundColor3=theme.base, BorderSizePixel=0, ZIndex=7,
             })
             local strip = R("Frame",rail,{
                 Name="Tabs", BackgroundTransparency=1, BorderSizePixel=0, ClipsDescendants=true,
             })
-            local outlines, captions, strokes, lockBadges, locks = {}, {}, {}, {}, {}
+            local outlines, captions, lockBadges, locks = {}, {}, {}, {}
             local overflowCount = 0
             local tabSize, gap = 14, 8
             -- Keep identifiers and search results intact. Only the top row uses short labels.
             local titles = {
-                Dashboard = {"Dashboard", "Dashboard"},
+                Dashboard = {"Profile", "Profile"},
                 ["Auto Rotasi"] = {"Rotasi", "Rotation"},
                 ["Build Dirt Farm"] = {"Bangun Farm", "Build Farm", "Farm", "Farm"},
                 ["Auto PnB"] = {"PnB", "PnB"},
@@ -2250,12 +2370,12 @@ local farmConfig = ...
                 ["Clear World"] = {"Hapus Dunia", "Clear World", "Hapus", "Clear"},
                 ["Auto Kerja"] = {"Kerja", "Work"},
                 ["Auto Buy Pack"] = {"Beli Pack", "Buy Pack", "Pack", "Pack"},
-                ["Auto Move"] = {"Pindah", "Move"},
+                ["Auto Move"] = {"Auto Drop", "Auto Drop"},
                 ["Auto Fishing"] = {"Pancing", "Fishing"},
                 ["Auto Surg"] = {"Operasi", "Surgery"},
                 Growscan = {"Growscan", "Growscan"},
                 ["Auto Spam"] = {"Spam", "Spam"},
-                Misc = {"Lainnya", "Misc"},
+                Misc = {"Config", "Config"},
             }
             local search = P(rail,"")
             search.Name = "SearchTabs"
@@ -2269,13 +2389,8 @@ local farmConfig = ...
             more.Position,more.Size=UDim2.new(1,-48,0,6),UDim2.fromOffset(40,40)
             more.BackgroundColor3=theme.base
             local moreEdge=F(more)
-            local chevron=h(more,UDim2.fromOffset(18,18),UDim2.fromOffset(11,11))
+            local chevron=uiResources.centerIcon(more,uiResources.icons.chevron,19)
             chevron.Name="Chevron"
-            local left=h(chevron,UDim2.fromOffset(10,2),UDim2.fromOffset(1,9),theme.text)
-            local right=h(chevron,UDim2.fromOffset(10,2),UDim2.fromOffset(7,9),theme.text)
-            left.Rotation,right.Rotation=45,-45
-            Z(left,1)
-            Z(right,1)
             local cover=R("TextButton",J,{
                 Name="DismissMoreTabs", Text="", BorderSizePixel=0, BackgroundColor3=theme.base,
                 BackgroundTransparency=.65, AutoButtonColor=false, ZIndex=8, Visible=false,
@@ -2320,14 +2435,14 @@ local farmConfig = ...
             preferences.Name="OpenSettings"
             preferences.BackgroundTransparency=1
             preferences.Size=UDim2.fromOffset(38,38)
-            local sliders=uiResources.icon(preferences,uiResources.icons.sliders,18,theme.text)
+            local sliders=uiResources.icon(preferences,uiResources.icons.config,19,theme.text)
             sliders.AnchorPoint,sliders.Position=Vector2.new(.5,.5),UDim2.fromScale(.5,.5)
             Q(preferences.Activated,function() window:SelectTab("Misc") end)
             Q(search.Activated,function()
                 layout.closeOverflow()
                 local options={}
                 for _,spec in ipairs(aE) do
-                    table.insert(options,{label=spec.tab,value=spec.tab})
+                    table.insert(options,{label=displayNames[spec.tab] or spec.tab, value=spec.tab, icon=featureIcons[spec.tab]})
                 end
                 local selection={Value=window.activeTab}
                 function selection:Set(name)
@@ -2335,121 +2450,27 @@ local farmConfig = ...
                 end
                 Y(selection,"menu",options,uiResources.icons.search)
             end)
-            -- Each path uses a 16-unit grid. Separate strokes avoid font/asset dependencies.
-            local shapes={
-                Dashboard={{1,2,15,2,15,12,1,12,1,2},{8,12,8,14},{5,14,11,14},{4,9,4,7},{7,9,7,5},{10,9,10,6},{13,9,13,4}},
-                ["Auto Rotasi"]={{2,7,2,5,5,2,11,2,14,5},{14,1,14,5,10,5},{14,9,14,11,11,14,5,14,2,11},{2,15,2,11,6,11}},
-                ["Build Dirt Farm"]={{1,4,15,4,15,14,1,14,1,4},{1,8,15,8},{5,8,5,14},{11,8,11,14},{8,4,8,8},{3,4,2,2},{12,4,13,2}},
-                ["Auto PnB"]={{2,14,11,5},{6,2,10,3,13,6,14,10},{10,4,12,2},{2,5,2,8},{.5,6.5,3.5,6.5},{9,12,9,15,14,15,14,12}},
-                ["Auto Plant/Harvest"]={{8,14,8,8,10,4,15,3,14,7,11,9,8,9},{8,11,4,10,2,8,1,5,5,6,8,9},{4,14,12,14}},
-                ["Clear World"]={{10,7,15,2},{1,11,6,6,11,11,8,14,4,14,1,11},{4,13,6,11},{12,14,15,14},{2,3,5,3},{3.5,1.5,3.5,4.5}},
-                ["Auto Kerja"]={{1,11,2,7,5,4,11,4,14,7,15,11,1,11},{6,7,6,2,10,2,10,7},{2,14,14,14}},
-                ["Auto Buy Pack"]={{2,5,14,5,15,14,1,14,2,5},{5,7,5,4,7,2,9,2,11,4,11,7}},
-                ["Auto Move"]={{1,4,14,4},{11,1,14,4,11,7},{15,12,2,12},{5,9,2,12,5,15}},
-                ["Auto Fishing"]={{2,4,6,7,9,4,12,4,15,8,12,12,9,12,6,9,2,12,2,4},{11,7,11.5,7}},
-                ["Auto Surg"]={{6,1,10,1,10,6,15,6,15,10,10,10,10,15,6,15,6,10,1,10,1,6,6,6,6,1}},
-                Growscan={{1,6,1,2,5,2},{11,2,15,2,15,6},{1,10,1,14,5,14},{11,14,15,14,15,10},{3,8,13,8}},
-                ["Auto Spam"]={{2,2,14,2,14,11,8,11,4,14,4,11,2,11,2,2},{5,6,11,6},{5,8.5,9,8.5}},
-                Misc={{1,4,15,4},{5,2,5,6},{1,9,15,9},{11,7,11,11},{1,14,15,14},{6,12,6,15}},
-            }
-            -- The same 16-unit paths provide an offline icon when textures are unavailable.
-            local function drawPaths(icon,name,size)
-                local lines={}
-                local scale=size/16
-                for _,path in ipairs(shapes[name]) do
-                    for j=1,#path-2,2 do
-                        local x,y=path[j],path[j+1]
-                        local dx,dy=path[j+2]-x,path[j+3]-y
-                        local line=h(icon,UDim2.fromOffset((math.sqrt(dx*dx+dy*dy)+1)*scale,1.4*scale),
-                            UDim2.fromOffset((x+dx/2)*scale,(y+dy/2)*scale),theme.text)
-                        line.AnchorPoint=Vector2.new(.5,.5)
-                        line.Rotation=math.deg(math.atan2(dy,dx))
-                        Z(line,1)
-                        table.insert(lines,line)
-                    end
-                end
-                return lines
-            end
-            -- assets/dashboard-nav.svg and assets/auto-kerja.svg share one 2x128 PNG.
-            local atlas, pending = nil, {}
-            local function bindIcon(icon,index,lines)
-                icon.ImageRectSize=Vector2.new(128,128)
-                icon.ImageRectOffset=Vector2.new(index*128,0)
-                local function load()
-                    if not window.alive or not icon.Parent then return end
-                    local function update()
-                        local loaded=icon.Image~="" and icon.IsLoaded
-                        for _,line in ipairs(lines) do line.Visible=not loaded end
-                    end
-                    Q(icon:GetPropertyChangedSignal("IsLoaded"),update)
-                    icon.Image=atlas
-                    update()
-                end
-                if atlas then load() else table.insert(pending,load) end
-            end
-            function layout.workIcon(parent)
-                local icon=R("ImageLabel",parent,{
-                    Name="WorkHelmet",BackgroundTransparency=1,Image="",ImageColor3=theme.text,
-                    Size=UDim2.fromOffset(26,26),Position=UDim2.fromOffset(8,8),
-                })
-                bindIcon(icon,1,drawPaths(icon,"Auto Kerja",26))
-                return icon
-            end
-            task.spawn(function()
-                local ok,uri=pcall(function()
-                    local asset=getcustomasset or getsynasset
-                    if not asset or not writefile then return end
-                    local file="Nexora-dashboard-icons-a7de838f.png"
-                    if not (isfile and isfile(file)) then
-                        local bytes=game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-icons-a7de838f.png")
-                        if #bytes~=3417 or bytes:sub(1,8)~=string.char(137,80,78,71,13,10,26,10) then return end
-                        writefile(file,bytes)
-                    end
-                    return asset(file)
-                end)
-                if ok and type(uri)=="string" and uri~="" and window.alive then
-                    atlas=uri
-                    for _,load in ipairs(pending) do load() end
-                    pending={}
-                end
-            end)
             for _,tab in ipairs(aE) do
                 local name=tab.tab
                 local button=nE[name]
                 button.Parent=strip
-                local finish=button:FindFirstChildOfClass("UIGradient")
-                if finish then finish:Destroy() end
-                local padding=button:FindFirstChildOfClass("UIPadding")
-                if padding then padding:Destroy() end
                 lockBadges[name]=button:FindFirstChildOfClass("TextLabel")
                 if lockBadges[name] then
                     local badge=lockBadges[name]
                     badge.Position,badge.Size=UDim2.new(1,-20,.5,0),UDim2.fromOffset(43,18)
-                    local lock=h(button,UDim2.fromOffset(12,14),UDim2.new(1,-22,.5,-7))
+                    local lock=uiResources.icon(button,uiResources.icons.lock,14,theme.muted)
+                    lock.Position=UDim2.new(1,-22,.5,-7)
                     locks[name]=lock
-                    local shackle=h(lock,UDim2.fromOffset(6,8),UDim2.fromOffset(3,1))
-                    Z(shackle,3)
-                    F(shackle,theme.text).Thickness=1.5
-                    Z(h(lock,UDim2.fromOffset(11,8),UDim2.fromOffset(1,6),theme.text),2)
                 end
-                button.Name=name
+                button.Name=displayNames[name] or name
                 button.AutoLocalize=false
                 button.BackgroundTransparency,button.TextTransparency=0,1
                 button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
                 outlines[name]=R("UIStroke",button,{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1})
                 local caption=window:Literal(M(button,"",tabSize))
                 captions[name]=caption
-                caption.Name,caption.AutoLocalize="Caption",false
+                caption.Name,caption.AutoLocalize="FeatureTitle",false
                 caption.TextXAlignment,caption.TextTruncate=Enum.TextXAlignment.Left,Enum.TextTruncate.AtEnd
-                local icon=zE[name]
-                local size=name=="Dashboard" and 22 or 18
-                icon.Size=UDim2.fromOffset(size,size)
-                strokes[name]=drawPaths(icon,name,size)
-                if name=="Dashboard" then
-                    bindIcon(icon,0,strokes[name])
-                elseif name=="Auto Kerja" then
-                    bindIcon(icon,1,strokes[name])
-                end
                 oE[tab.owner].AnchorPoint=Vector2.new(.5,.5)
                 oE[tab.owner].Position=UDim2.new(1,-10,.5,0)
                 Q(button.MouseEnter,function()
@@ -2468,7 +2489,6 @@ local farmConfig = ...
                     captions[name].Font,captions[name].TextSize=i.body,tabSize
                     captions[name].TextColor3=eE[name].locked and theme.muted or ink
                     zE[name].ImageColor3=ink
-                    for _,line in ipairs(strokes[name]) do line.BackgroundColor3=ink end
                     button.AutoButtonColor=false
                 end
             end
@@ -2478,8 +2498,8 @@ local farmConfig = ...
                 local size=icon.Size.X.Offset
                 local lang=language=="en" and 2 or 1
                 local labels=titles[name]
-                local label=onBar and labels[lang] or nE[name].Text
-                local right=tab.badge and (onBar and 28 or 70) or 14
+                local label=onBar and labels[lang] or displayNames[name] or nE[name].Text
+                local right=tab.badge and (onBar and 28 or 70) or 10
                 local space=width-right-size-8-9
                 local function measure(value)
                     local ok,bounds=pcall(function()
@@ -2514,11 +2534,14 @@ local farmConfig = ...
                 local top=narrow and 48 or 56
                 layout.placePreferences()
                 rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.new(1,0,0,52)
-                local viewport=width-116
-                strip.Position,strip.Size=UDim2.fromOffset(12,0),UDim2.new(1,-112,1,0)
+                local margin=narrow and 12 or 16
+                local viewport=width-2*margin-2*(40+gap)
+                strip.Position,strip.Size=UDim2.fromOffset(margin-2,0),UDim2.fromOffset(viewport+4,52)
+                more.Position=UDim2.new(1,-margin-40,0,6)
                 -- Use equal slots. Keep Dashboard first and promote overflow selections into the last slot.
-                local slots=math.min(#aE,math.max(2,math.floor((viewport+gap)/148)))
-                local pillWidth=math.floor((viewport-(slots-1)*gap)/slots)
+                local slots=math.min(#aE,math.max(2,math.floor((viewport+gap)/146)))
+                local available=viewport-(slots-1)*gap
+                local pillWidth=math.floor(available/slots)
                 local active=1
                 for index,tab in ipairs(aE) do
                     if tab.tab==window.activeTab then active=index break end
@@ -2530,11 +2553,12 @@ local farmConfig = ...
                 for index,tab in ipairs(aE) do
                     local button=nE[tab.tab]
                     local onBar=index<slots or index==(active>slots and active or slots)
+                    local widthOnBar=pillWidth + (index<=available%slots and 1 or 0)
                     if onBar then
                         button.Parent=strip
-                        button.Size,button.Position=UDim2.fromOffset(pillWidth,40),UDim2.fromOffset(x,6)
+                        button.Size,button.Position=UDim2.fromOffset(widthOnBar,40),UDim2.fromOffset(x,6)
                         button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
-                        x=x+pillWidth+gap
+                        x=x+widthOnBar+gap
                     else
                         button.Parent=list
                         button.Size=UDim2.fromOffset(cellWidth,40)
@@ -2542,11 +2566,11 @@ local farmConfig = ...
                         button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,8)
                         hidden=hidden+1
                     end
-                    fitCaption(tab,onBar,onBar and pillWidth or cellWidth)
+                    fitCaption(tab,onBar,onBar and widthOnBar or cellWidth)
                 end
                 overflowCount=hidden
                 more.Visible=hidden>0
-                search.Position=UDim2.new(1,hidden>0 and -94 or -48,0,6)
+                search.Position=UDim2.new(1,-margin-(hidden>0 and 88 or 40),0,6)
                 local contentHeight=math.max(0,math.ceil(hidden/columns)*46)
                 local panelHeight=math.min(contentHeight+54,math.max(100,(layout.height or w)-top-52-12))
                 cover.Position,cover.Size=UDim2.fromOffset(0,top+52),UDim2.new(1,0,1,-top-52)
@@ -2641,6 +2665,7 @@ local farmConfig = ...
             end
         end)
         function window.SelectTab(L, y)
+            y = tabKeys[y] or y
             if y == "Auto Plant" then
                 y = "Auto Plant/Harvest"
             end
@@ -2648,8 +2673,10 @@ local farmConfig = ...
                 L:Notify(y .. " terkunci. Gunakan mode key untuk membukanya.")
                 return
             end
+            if not eE[y] then return end
             local I = L.activeTab
             L.activeTab = y
+            L.selectedTab = displayNames[y] or y
             for L, E in pairs(eE) do
                 local p = L == y
                 local c = p and theme.base
@@ -2832,7 +2859,7 @@ local farmConfig = ...
                     if m and (N == m .. " Seed" and (t < 440 or #E > 42)) then
                         E = m .. " / Seed"
                     end
-                    table.insert(o, { value = I.value, name = E, sub = z, sprite = a, height = n, hay = e })
+                    table.insert(o, { value = I.value, name = E, sub = z, sprite = a, height = n, hay = e, menuIcon = k == "menu" and I.icon })
                     W += n
                 end
                 local s = 0
@@ -2887,7 +2914,11 @@ local farmConfig = ...
                     I.button = p
                     Z(p, 9)
                     local c = I.sprite and 56 or 14
-                    if I.sprite then
+                    if I.menuIcon then
+                        local glyph = uiResources.icon(p, I.menuIcon, 20, theme.text)
+                        glyph.Position = UDim2.new(0, 14, .5, -10)
+                        c = 46
+                    elseif I.sprite then
                         local L = uiResources.slot(p, { icon = n or uiResources.icons.box })
                         L.slot.Position, L.slot.Size = UDim2.new(0, 10, 0.5, 0), UDim2.fromOffset(34, 34)
                         uiResources.sprite(L, I.sprite)
@@ -3283,7 +3314,7 @@ local farmConfig = ...
             if t then
                 t(false)
             end
-            return uiResources.showReport("Cara pakai · " .. window.activeTab, L, { help = true })
+            return uiResources.showReport("Cara pakai · " .. window.selectedTab, L, { help = true })
         end
         if EE then
             Q(EE.Activated, uiResources.showHelp)
@@ -3355,25 +3386,15 @@ local farmConfig = ...
             y.BackgroundColor3 = L.live and theme.stop or uiResources.leaf
             y.TextColor3 = L.live and theme.text or uiResources.ink
             L.actionEdge.Color = L.live and uiResources.stopEdge or uiResources.leafEdge
-            L.actionIcon.Visible = L.live == true
-            if L.play then
-                L.play.Visible = not L.live and not L.guide
-            end
+            local glyph = L.live and uiResources.icons.stop or uiResources.icons.play
             if L.guide and not L.live then
-                y.Text = L.tab == "Clear World"
-                        and ((uiResources.layout.mobile or language == "en") and "Cek" or "Cek world")
-                    or "Atur"
-                L.actionIcon.Visible = true
-                L.actionIcon.Image = "rbxassetid://"
-                    .. (L.tab == "Clear World" and uiResources.icons.dashed or uiResources.icons.pin)
-                L.actionIcon.ImageColor3 = uiResources.ink
+                local scan = L.tab == "Clear World"
+                y.Text = scan and ((uiResources.layout.mobile or language == "en") and "Cek" or "Cek world") or "Atur"
+                glyph = scan and uiResources.icons.dashed or uiResources.icons.pin
                 y.BackgroundColor3, L.actionEdge.Color = theme.accent, theme.accent
-            else
-                L.actionIcon.Image, L.actionIcon.ImageColor3 =
-                    "rbxassetid://" .. uiResources.icons.square, theme.text
             end
-            L.actionPad.PaddingLeft =
-                UDim.new(0, uiResources.layout.mobile and 24 or 29)
+            uiResources.setIcon(L.actionIcon, glyph)
+            L.actionIcon.ImageColor3 = y.TextColor3
         end
         local CE = 0
         function window.SetStatus(L, y, I, E, p, c)
@@ -3416,16 +3437,9 @@ local farmConfig = ...
                         z.detail.Text = y
                     end
                     z.detail.Visible = y ~= ""
-                    z.linePad.PaddingTop = UDim.new(0, y ~= "" and 0 or 8)
-                    z.lamp.Position = UDim2.fromOffset(
-                        0,
-                        y ~= "" and 9 or 17
-                    )
                 end
                 z.message.TextColor3 = (a and E == "error") and theme.error or theme.text
                 local o = a and E or "off"
-                z.pill.Text, z.pill.TextColor3 = s[o], o == "off" and theme.muted or theme[o]
-                z.lamp.BackgroundColor3 = theme[o]
                 if z.stateTag then
                     z.stateTag.Text=s[o]
                     z.stateTag.BackgroundColor3=(o=="run" or o=="error") and theme[o] or theme.track
@@ -3444,7 +3458,7 @@ local farmConfig = ...
                         z.message.TextColor3 = theme.warning
                     end
                 end
-                z.timer.Text = (a and c) or ""
+                if z.stateTag and (o=="run" or o=="error") then z.lamp.BackgroundColor3=theme.base end
                 z.live = p == L and k
                 x(z)
                 local g = p == L and k
@@ -3463,7 +3477,7 @@ local farmConfig = ...
                     or (uiResources.layout.mounted and (uiResources.layout.dashboard and uiResources.layout.dashboard.uptime.Text))
                     or ""
             uiResources.layout.owner, uiResources.layout.status, uiResources.layout.kind = p, y, E
-            BE.Text = NE[p] or "Nexora"
+            BE.Text = displayNames[NE[p]] or NE[p] or "Nexora"
             if k and p and uiResources.layout.mounted then
                 uiResources.layout.rememberActivity(p)
             end
@@ -3565,9 +3579,9 @@ local farmConfig = ...
                 if n.action then
                     return
                 end
-                local L, y, E, p = uiResources.button(n.stateRow, "Mulai", uiResources.icons.square, true)
+                local L, y, E, p = uiResources.button(n.stateRow, "Mulai", uiResources.icons.play, true)
                 L.AnchorPoint, L.Position = Vector2.new(1, 0.5), UDim2.new(1, 0, 0.5, 0)
-                n.action, n.actionEdge, n.actionIcon, n.actionPad = L, y, E, p
+                n.action, n.actionEdge, n.actionIcon = L, y, uiResources.actionGlyph(L, E, p)
                 x(n)
                 Q(L.Activated, function()
                     if n.live then
@@ -3880,7 +3894,7 @@ local farmConfig = ...
                     y,
                     I[1][1],
                     p,
-                    { kind = "buttons", button = k[1], caption = n, note = a, used = z }
+                    { kind = "buttons", button = k[1], caption = n, note = a, used = z, hasIcon = L.icon ~= nil }
                 )
                 return k
             end
@@ -3924,8 +3938,8 @@ local farmConfig = ...
                     end
                     L.Text = z.Value and "Stop" or "Mulai"
                     if uiResources.layout.spamPlay then
-                        uiResources.layout.spamPlay.Visible = not z.Value;
-                        (L:FindFirstChildOfClass("UIPadding")).PaddingLeft = UDim.new(0, z.Value and 0 or 16)
+                        uiResources.setIcon(uiResources.layout.spamPlay, z.Value and uiResources.icons.stop or uiResources.icons.play)
+                        uiResources.layout.spamPlay.ImageColor3 = z.Value and theme.text or uiResources.ink
                     end
                     L.BackgroundColor3, L.TextColor3 =
                         z.Value and theme.stop or uiResources.leaf, z.Value and theme.text or uiResources.ink
@@ -4057,7 +4071,8 @@ local farmConfig = ...
             if e then
                 N = e
             end
-            local t = uiResources.row(N, 40) or h(N, UDim2.new(1, 0, 0, 50))
+            local t = uiResources.row(N, 40)
+            t.Name = "SliderRow"
             if I == "Jumlah world aktif" then
                 uiResources.layout.worldCount = t
             end
@@ -4562,7 +4577,7 @@ local farmConfig = ...
             end
             I.filter = y.defaultFilter or "all"
             I.title.Text = y.title or "Pilih item recycle"
-            I.icon.Image = "rbxassetid://" .. (y.icon or uiResources.icons.recycle)
+            uiResources.setIcon(I.icon, y.icon or uiResources.icons.recycle)
             I.search.PlaceholderText = y.placeholder or "Cari nama atau ID item..."
             I.search.Text = ""
             if y.copyLabel and type(y.onCopy) == "function" then
@@ -4776,10 +4791,14 @@ local farmConfig = ...
                 return c
             end
             -- Existing entry points still pass a saved style. Nexora has one layout.
-            function window.IsR3()
+            -- Compatibility entry point for older callers. Only one layout is shipped.
+            function window.SetLayout(L, I)
+                if y.mounted then LE() end
+            end
+            function window.IsR3(L)
                 return true
             end
-            function window.Appearance(I)
+            function window.Appearance(I, E)
                 y.appearance = I:Card("Tampilan", "Misc", "left")
                 y.appearance.LayoutOrder = 12
             end
@@ -4819,7 +4838,7 @@ local farmConfig = ...
                 end
             end
             local function B(L, y)
-                return L.frame.Parent == y.left or L.frame.Parent == y.right
+                return L.frame.Parent == y.left or L.frame.Parent == y.right or (y.statusPane and L.frame.Parent == y.statusPane)
             end
             local function v(L, y)
                 L.folded = y
@@ -4886,38 +4905,19 @@ local farmConfig = ...
                 end
             end
             local function d(L)
-                L.height = B(L, eE["Auto Rotasi"]) and 37 or 39
+                L.height = 40
                 o(L.head, { Size = UDim2.new(1, 0, 0, L.height), BackgroundColor3 = rgb(8, 8, 8) })
                 o(L.heading, {
                     TextColor3 = p.text,
                     TextSize = 16,
                     Font = i.bold,
-                    Size = UDim2.new(1, -231, 1, 0),
+                    Size = UDim2.new(1, -78, 1, 0),
                     TextTruncate = Enum.TextTruncate.AtEnd,
                 })
                 for y, I in ipairs(L.head:GetChildren()) do
                     if I:IsA("ImageLabel") then
                         o(I, { ImageColor3 = p.accent })
-                        if L.text == "Farm" or L.text == "Scan world" then
-                            o(I, {
-                                Image = "rbxassetid://"
-                                    .. (L.text == "Farm" and uiResources.icons.grid or uiResources.icons.dashed),
-                            })
-                        end
-                        if L.text == "Daftar world farm" then
-                            o(I, { Visible = false })
-                            if not L.globe then
-                                local y = N(h(L.head, UDim2.fromOffset(13, 13), UDim2.new(0, 15, 0.5, -6)))
-                                Z(y, 7)
-                                F(y, p.accent)
-                                local I = h(y, UDim2.fromOffset(5, 13), UDim2.fromOffset(4, 0))
-                                Z(I, 3)
-                                F(I, p.accent)
-                                h(y, UDim2.fromOffset(13, 1), UDim2.fromOffset(0, 6), p.accent)
-                                L.globe = y
-                            end
-                        end
-                    elseif I:IsA("Frame") and I ~= L.globe then
+                    elseif I:IsA("Frame") then
                         L.sill = I
                         o(I, { BackgroundColor3 = rgb(8, 8, 8) })
                     elseif I:IsA("TextLabel") and (I ~= L.heading and I ~= L.arrow) then
@@ -4931,12 +4931,57 @@ local farmConfig = ...
                 if not L.arrow then
                     local I = N(P(L.head, ""))
                     I.Name, I.BackgroundTransparency, I.Size, I.ZIndex = "Fold", 1, UDim2.fromScale(1, 1), 2
-                    L.arrow = A(I, -15)
+                    L.arrow = A(I, -14)
                     Q(I.Activated, function()
                         v(L, not L.folded)
                         y.updateHeader()
                     end)
                 end
+            end
+            local function fitHeading(group)
+                local head, title = group.head, group.heading
+                local note = head:FindFirstChild("NexoraNote") or head:FindFirstChild("HeaderNote")
+                if not note then
+                    for _, child in ipairs(head:GetChildren()) do
+                        if child:IsA("TextLabel") and child ~= title and child.Visible then note = child break end
+                    end
+                end
+                local function arrange()
+                    local width = head.AbsoluteSize.X / math.max(O.Scale, .1)
+                    if width <= 0 then width = y.mobile and 344 or 630 end
+                    local small = width < 440
+                    title.TextSize, title.Font = small and 15 or 17, Enum.Font.BuilderSansExtraBold
+                    local split, reserve = false, 0
+                    if note then
+                        note.TextSize, note.TextTruncate = small and 13 or 14, Enum.TextTruncate.AtEnd
+                        if note.Visible and note.Text ~= "" then
+                            local textService = game:GetService("TextService")
+                            local function measure(label)
+                                return math.ceil(textService:GetTextSize(label.Text, label.TextSize, label.Font, Vector2.new(1500,40)).X)
+                            end
+                            reserve = math.min(measure(note)+14, math.floor(width*.52))
+                            split = measure(title)+reserve+78 > width
+                        end
+                        note.AnchorPoint = Vector2.new(1, 0)
+                        note.Position = split and UDim2.new(1, -38, 0, 28) or UDim2.new(1, -39, 0, 0)
+                        note.Size = split and UDim2.new(1,-77,0,19) or UDim2.new(0,math.max(0,reserve-10),1,0)
+                        note.TextXAlignment = split and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
+                    end
+                    group.height = split and 54 or 40
+                    head.Size = UDim2.new(1,0,0,group.height)
+                    title.Position = UDim2.fromOffset(39, split and 6 or 0)
+                    title.Size = split and UDim2.new(1,-78,0,22) or UDim2.new(1,-78-reserve,1,0)
+                    local icon = head:FindFirstChild("Icon")
+                    if icon then icon.Position = UDim2.fromOffset(14, split and 17 or 20) end
+                    if group.folded then group.frame.Size = head.Size end
+                end
+                Q(head:GetPropertyChangedSignal("AbsoluteSize"), arrange)
+                Q(title:GetPropertyChangedSignal("Text"), arrange)
+                if note then
+                    Q(note:GetPropertyChangedSignal("Text"), arrange)
+                    Q(note:GetPropertyChangedSignal("Visible"), arrange)
+                end
+                arrange()
             end
             local function S()
                 for L, y in ipairs(y.groups) do
@@ -4994,12 +5039,12 @@ local farmConfig = ...
                 return L
             end
             local function oE()
-                y.close = t(fE, "×", -47, 34, function()
+                y.close = t(fE, "", -47, 34, function()
                     if y.unload then
                         y.unload()
                     end
                 end)
-                y.close.TextSize = 21
+                uiResources.centerIcon(y.close, uiResources.icons.x, 18)
                 y.language = t(fE, "", -194, 42, function()
                     local L = language == "en" and "id" or "en"
                     if y.dashboard then
@@ -5018,24 +5063,13 @@ local farmConfig = ...
                     end
                     y.updateHeader()
                 end)
-                local p = A(y.expand, -5)
-                p.Rotation = 180
-                local z = A(y.expand, -5)
-                R("UIPadding", y.expand, { PaddingLeft = UDim.new(0, 12) })
-                p.Position, z.Position = UDim2.fromOffset(7, 11), UDim2.fromOffset(7, 20)
+                y.expandIcon = uiResources.centerIcon(y.expand, uiResources.icons.unfold, 16)
+                y.expandPad = R("UIPadding", y.expand, {})
                 y.language.Size = UDim2.fromOffset(49, 36)
                 y.langRule = N(h(fE, UDim2.fromOffset(1, 19), UDim2.new(1, -144, 0, 18), theme.border))
                 R("UIPadding", y.language, { PaddingLeft = UDim.new(0, 16) })
-                local a = h(y.language, UDim2.fromOffset(14, 14), UDim2.fromOffset(-14, 11))
-                Z(a, 7)
-                F(a, theme.text)
-                local n = h(a, UDim2.fromOffset(6, 14), UDim2.fromOffset(4, 0))
-                Z(n, 4)
-                F(n, theme.text)
-                h(a, UDim2.fromOffset(14, 1), UDim2.fromOffset(0, 7), theme.text)
-                y.helpRing = N(h(EE, UDim2.fromOffset(14, 14), UDim2.fromOffset(8, 8)))
-                Z(y.helpRing, 7)
-                F(y.helpRing, theme.text)
+                local globe = uiResources.icon(y.language, uiResources.icons.globe, 16)
+                globe.Position = UDim2.fromOffset(-16, 10)
             end
             function y.toast(L)
                 y.toastId = (y.toastId or 0) + 1
@@ -5076,22 +5110,12 @@ local farmConfig = ...
                     Size = UDim2.new(1, -32, 0, 34),
                     TextXAlignment = Enum.TextXAlignment.Center,
                 })
-                o(EE, { TextSize = 12 })
-                for L, y in pairs(eE) do
-                    local I = y.left:FindFirstChildOfClass("UIListLayout")
-                    if I then
-                        o(I, { Padding = UDim.new(0, 8) })
-                    end
-                    local E = y.left:FindFirstChildOfClass("UIPadding")
-                    if E then
-                        o(E, { PaddingRight = UDim.new(0, 4), PaddingBottom = UDim.new(0, 10) })
-                    end
-                end
                 if y.exit then
                     o(y.exit, { Visible = false })
                 end
-                if y.privacy and y.appearance then
-                    o(y.privacy, { Parent = y.appearance, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 50 })
+                if y.appearance and y.dashboard and y.dashboard.language then
+                    local row = y.dashboard.language.row
+                    o(row, { Parent = y.appearance, LayoutOrder = 1, Visible = true })
                 end
             end
             do
@@ -5234,13 +5258,7 @@ local farmConfig = ...
                     end)
                     I.Name = "HudExpand"
                     I.Position, I.Size = UDim2.fromOffset(262, 14), UDim2.fromOffset(32, 32)
-                    for L, y in ipairs({ 0, 180 }) do
-                        local E = h(I, UDim2.fromOffset(16, 16), UDim2.fromOffset(8, 8))
-                        E.Rotation = y
-                        h(E, UDim2.fromOffset(6, 2), UDim2.fromOffset(9, 1), theme.muted)
-                        h(E, UDim2.fromOffset(2, 6), UDim2.fromOffset(13, 1), theme.muted);
-                        (h(E, UDim2.fromOffset(8, 2), UDim2.fromOffset(8, 4), theme.muted)).Rotation = -45
-                    end
+                    uiResources.centerIcon(I, uiResources.icons.expand, 17, theme.muted)
                     H(y.hud, "pin", 16, 14, 3)
                     y.location = window:Literal(D(y.hud, "", 39, 0, 164, 23, 13, theme.muted))
                     y.running = D(y.hud, "", 232, 0, 62, 23, 13, theme.accent, i.bold)
@@ -5277,7 +5295,7 @@ local farmConfig = ...
                         (y:FindFirstChildOfClass("UICorner")).CornerRadius = UDim.new(0, 8)
                         F(y, L == 1 and rgb(72, 72, 72) or rgb(72, 72, 72))
                     end
-                    H(z, "square", 16, 9, 9, rgb(255, 255, 255))
+                    H(z, "stop", 16, 9, 9, rgb(255, 255, 255))
                     R("UIPadding", z, { PaddingLeft = UDim.new(0, 20) })
                 end
                 y.hud.Visible = not y.hudState.folded
@@ -5322,16 +5340,7 @@ local farmConfig = ...
                     local cell = h(row, UDim2.fromScale(0.2, 1))
                     local divider = h(cell, UDim2.new(0, 1, 1, 0), nil, theme.border)
                     divider.Name = "Divider"
-                    if icons[index] == "signal" then
-                        local signal = h(cell, UDim2.fromOffset(14, 14), UDim2.fromOffset(12, 2))
-                        signal.Name = "Signal"
-                        for bar = 0, 3 do
-                            local height = 3 + bar * 3
-                            Z(h(signal, UDim2.fromOffset(2, height), UDim2.fromOffset(bar * 4, 13 - height), theme.text), 1)
-                        end
-                    else
-                        H(cell, icons[index], 14, 12, 2, theme.text)
-                    end
+                    H(cell, icons[index], 15, 12, 2, theme.text)
                     local caption = D(cell, label, 31, 0, -33, 18, 12, theme.muted)
                     caption.TextScaled = true
                     R("UITextSizeConstraint", caption, { MinTextSize = 10, MaxTextSize = 14 })
@@ -5517,7 +5526,7 @@ local farmConfig = ...
                 end
                 if not y.home then
                     local k = N(h(eE.Dashboard.left, UDim2.new(1, 0, 0, 465)))
-                    k.Name, k.LayoutOrder, y.home = "NexoraDashboard", 4, k
+                    k.Name, k.LayoutOrder, y.home = "NexoraProfile", 4, k
                     y.farm = h(k, UDim2.new(1, 0, 0, 260))
                     dashboardBanner(y.farm)
                     -- Reuse the local player's headshot, including existing privacy controls.
@@ -5565,12 +5574,7 @@ local farmConfig = ...
                     g:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
                     local edge = F(g, rgb(192, 224, 255))
                     edge.Transparency = 0.58
-                    -- Draw the glyph locally so it stays sharp without a custom icon asset.
-                    local ring = h(g, UDim2.fromOffset(20, 20), UDim2.fromOffset(10, 10))
-                    Z(ring, 10)
-                    F(ring, theme.text).Thickness = 2
-                    Z(h(g, UDim2.fromOffset(3, 3), UDim2.fromOffset(18.5, 13.5), theme.text), 2)
-                    Z(h(g, UDim2.fromOffset(3, 8), UDim2.fromOffset(18.5, 18.5), theme.text), 2)
+                    uiResources.centerIcon(g, uiResources.icons.info, 23)
                     Q(g.MouseEnter, function()
                         g.BackgroundColor3, edge.Transparency = rgb(18, 65, 119), 0.1
                     end)
@@ -5589,7 +5593,6 @@ local farmConfig = ...
                     y.badge = h(x, UDim2.fromOffset(42, 42), UDim2.fromOffset(17, 16), theme.selected)
                     Z(y.badge, 10)
                     y.featureIcon = H(y.badge, "refresh", 22, 10, 10, theme.accent)
-                    y.workHelmet = y.workIcon(y.badge)
                     y.activity = D(x, "", 71, 14, -222, 23, 18, theme.text, Enum.Font.BuilderSansExtraBold)
                     y.tag = D(x, "", 176, 15, 71, 23, 11, theme.accent, i.bold)
                     y.tag.BackgroundTransparency, y.tag.TextXAlignment = 0, Enum.TextXAlignment.Center
@@ -5604,11 +5607,7 @@ local farmConfig = ...
                     Y.BackgroundTransparency, Y.BackgroundColor3, Y.TextColor3 =
                         0, uiResources.leaf, uiResources.ink
                     Y.Position, Y.Size = UDim2.new(1, -133, 0, 19), UDim2.fromOffset(116, 35)
-                    R("UIPadding", Y, { PaddingLeft = UDim.new(0, 18) })
-                    local s = h(Y, UDim2.fromOffset(10, 12), UDim2.new(0, -3, 0.5, -6))
-                    for L = 0, 4, 1 do
-                        h(s, UDim2.fromOffset(2, 12 - L * 2), UDim2.fromOffset(L * 2, L), uiResources.ink)
-                    end
+                    uiResources.actionGlyph(Y, uiResources.icon(Y, uiResources.icons.play, 16, uiResources.ink))
                     F(Y, uiResources.leafEdge)
                     y.progressHint = D(x, "", 17, 69, -106, 20, 12)
                     y.percent = mE(D(x, "", 0, 0, 76, 20, 12, theme.text, i.bold), 17, 69)
@@ -5640,11 +5639,9 @@ local farmConfig = ...
                 local live = y.kind == "run" or y.kind == "wait"
                 local key, owner, control = y.lastActivity()
                 y.current = (live and NE[y.owner]) or NE[owner] or (uiOptions.rotationLocked and "Auto PnB" or "Auto Rotasi")
-                local work = y.current == "Auto Kerja"
-                y.workHelmet.Visible, y.featureIcon.Visible = work, not work
-                if not work then y.featureIcon.Image = kE[y.current] or kE.Dashboard end
+                uiResources.setIcon(y.featureIcon, featureIcons[y.current])
                 local labels = { plant = "Auto Plant", harvest = "Auto Harvest", put = "Auto Put Block" }
-                y.activity.Text = (y.current == NE[owner] and labels[key]) or y.current
+                y.activity.Text = (y.current == NE[owner] and labels[key]) or displayNames[y.current] or y.current
                 local a = y.kind or "off"
                 y.tag.Text = ((language == "en" and {
                     off = "Idle",
@@ -5690,8 +5687,8 @@ local farmConfig = ...
                     local I = N(h(eE["Auto Rotasi"].left, UDim2.new(1, 0, 0, 72), nil, E))
                     y.crops, I.LayoutOrder = I, 11
                     y.cropCells = {}
-                    y.cropTitle = D(I, "Pengaturan farm", 36, 4, -48, 32, 14, theme.text, i.bold)
-                    y.cropIcon = H(I, "sprout", 16, 12, 12, theme.accent)
+                    y.cropTitle = D(I, "Pengaturan farm", 39, 4, -53, 32, 14, theme.text, i.bold)
+                    y.cropIcon = H(I, "sprout", 17, 14, 12, theme.accent)
                     y.cropRule = h(I, UDim2.new(1, 0, 0, 1), UDim2.fromOffset(0, 39), theme.border)
                     Z(I, 10)
                     F(I)
@@ -5706,16 +5703,18 @@ local farmConfig = ...
                         z.Position, z.Size, z.Font = UDim2.fromOffset(0, -25), UDim2.new(1, 0, 0, 24), i.bold
                         local a = M(k, "", 15)
                         a.Font = i.bold
-                        local n = E == 1 and 39 or 9
+                        local n = E == 1 and 34 or 11
                         a.Position, a.Size, a.TextTruncate =
                             UDim2.fromOffset(n, 0), UDim2.new(1, -n - 22, 1, 0), Enum.TextTruncate.AtEnd
-                        local e = A(k, -9)
-                        e.Rotation = E == 1 and -90 or 0
+                        A(k, -9)
                         c.compact = a
                         y.cropCells[E] = { field = k, caption = z }
                         if E == 1 then
                             c.preview = uiResources.slot(k, { icon = uiResources.icons.box })
-                            c.preview.slot.Position = UDim2.new(0, 1, 0.5, 0)
+                            c.preview.slot.Position = UDim2.new(0, 8, .5, 0)
+                            c.preview.slot.Size = UDim2.fromOffset(18,18)
+                            c.preview.slot.BackgroundTransparency = 1
+                            c.preview.edge.Enabled = false
                         end
                         c:Set(c.Value, false)
                         Q(k.Activated, c.Open)
@@ -5728,14 +5727,7 @@ local farmConfig = ...
             local function QE(L, y)
                 local I = N(h(L, UDim2.fromOffset(38, 38), UDim2.new(0, 0, 0.5, -19), theme.selected))
                 Z(I, 10)
-                local E = uiResources.icon(I, nil, 21, theme.accent)
-                E.Image, E.Position, E.AnchorPoint = kE[y], UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5)
-                if y == "Growscan" then
-                    E.Image = "rbxassetid://" .. uiResources.icons.dashed
-                elseif y == "Misc" then
-                    E.Image = "rbxassetid://" .. uiResources.icons.sliders
-                end
-
+                uiResources.centerIcon(I, featureIcons[y], 22, theme.accent)
                 return I
             end
             local function ZE()
@@ -5788,26 +5780,7 @@ local farmConfig = ...
                                 end
                             end
                         end
-                        if not E.badgeReady then
-                            E.badge = QE(E.stateRow, L)
-                            E.badgeReady = true
-                        end
-                        o(
-                            E.message.Parent,
-                            { Position = UDim2.fromOffset(64, 0), Size = UDim2.new(1, -176, 0, 0) }
-                        )
-                        o(E.statusCard, { BackgroundTransparency = 1 })
-                        o(E.statusStroke, { Enabled = false })
-                        local p = E.statusCard:FindFirstChildOfClass("UIPadding")
-                        o(p, {
-                            PaddingLeft = UDim.new(0, 0),
-                            PaddingRight = UDim.new(0, 0),
-                            PaddingTop = UDim.new(0, 7),
-                            PaddingBottom = UDim.new(0, 7),
-                        })
-                        o(E.message, { TextSize = 18, Font = i.bold })
-                        o(E.detail, { TextSize = 14 })
-                        o(E.lamp, { AnchorPoint = Vector2.new(0, 0.5) })
+                        E.message.Font, E.detail.TextSize = i.bold, 14
                         if E.action then
                             o(E.action, {
                                 AutomaticSize = Enum.AutomaticSize.None,
@@ -5815,17 +5788,6 @@ local farmConfig = ...
                                 Font = Enum.Font.BuilderSansExtraBold,
                                 TextSize = 15,
                             })
-                            if not E.play then
-                                E.play = h(E.action, UDim2.fromOffset(10, 12), UDim2.new(0, -5, 0.5, -6))
-                                for L = 0, 4, 1 do
-                                    h(
-                                        E.play,
-                                        UDim2.fromOffset(2, 12 - 2 * L),
-                                        UDim2.fromOffset(L * 2, L),
-                                        uiResources.ink
-                                    )
-                                end
-                            end
                         end
                         if L == "Auto Rotasi" and (y.worldCount and y.worldList) then
                             o(y.worldCount, { Parent = y.worldList, LayoutOrder = 90 })
@@ -5876,23 +5838,12 @@ local farmConfig = ...
                             c.Text = "Tampilan dan preferensi akun"
                         elseif L == "Growscan" then
                             k.Text, k.Visible = "Scan", y.scan ~= nil
-                            local L = uiResources.icon(k, uiResources.icons.dashed, 16, uiResources.ink)
-                            R("UIPadding", k, { PaddingLeft = UDim.new(0, 18) })
-                            L.Position = UDim2.new(0, 0, 0.5, -8)
+                            uiResources.actionGlyph(k, uiResources.icon(k, uiResources.icons.scan, 16, uiResources.ink))
                             c.Text = "Cari item lewat kategori, nama, atau ID."
                         else
                             p.Text = "Pratinjau chat"
                             y.spamAction, k.Visible = k, y.spam ~= nil
-                            R("UIPadding", k, { PaddingLeft = UDim.new(0, 16) })
-                            y.spamPlay = h(k, UDim2.fromOffset(10, 12), UDim2.new(0, -3, 0.5, -6))
-                            for L = 0, 4, 1 do
-                                h(
-                                    y.spamPlay,
-                                    UDim2.fromOffset(2, 12 - 2 * L),
-                                    UDim2.fromOffset(L * 2, L),
-                                    uiResources.ink
-                                )
-                            end
+                            y.spamPlay = uiResources.actionGlyph(k, uiResources.icon(k, uiResources.icons.play, 16, uiResources.ink))
                             c.Text = "Satu pesan per baris"
                         end
                         if L == "Misc" then
@@ -5921,6 +5872,7 @@ local farmConfig = ...
                     local k = P(L, y)
                     k.TextSize, k.Font, k.Size, k.AutoButtonColor = 14, i.bold, UDim2.fromOffset(I, 28), false
                     k.AnchorPoint = Vector2.new(0, 0.5)
+                    k.TextTruncate = Enum.TextTruncate.AtEnd
                     if c then
                         k.BackgroundTransparency, k.TextColor3 = 1, p.muted
                     else
@@ -5930,10 +5882,10 @@ local farmConfig = ...
                     Q(k.Activated, E)
                     return k
                 end
-                local t = g(2, 24, "WorldLegend")
-                D(t, "World", 13, 1, 145, 23, 12, p.muted)
-                local x = D(t, "Petak seed / block", 0, 1, 190, 23, 12, p.muted)
-                local T = D(t, "Posisi PnB", 0, 1, 115, 23, 12, p.muted)
+                local t = g(2, 29, "WorldLegend")
+                D(t, "World", 14, 3, 145, 23, 12, p.muted)
+                local x = D(t, "Petak seed / block", 0, 3, 190, 23, 12, p.muted)
+                local T = D(t, "Posisi PnB", 0, 3, 106, 23, 12, p.muted)
                 x.TextXAlignment, T.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
                 local s = g(30, 44, "EditFarm")
                 local b = D(s, "", 14, 1, -213, 42, 12, p.muted)
@@ -5961,9 +5913,9 @@ local farmConfig = ...
                 end
                 for L = 1, 10, 1 do
                     local y = g(2 + L * 2, 38, "FarmRow" .. L)
-                    local I = H(y, "check", 13, 12, 12, p.accent)
+                    local I = H(y, "check", 15, 14, 15, p.accent)
                     local E =
-                        window:Literal(D(y, "", 35, 0, 100, 38, 14, p.text, Enum.Font.BuilderSansExtraBold))
+                        window:Literal(D(y, "", 38, 0, 100, 46, 14, p.text, Enum.Font.BuilderSansExtraBold))
                     local k = N(y, "", 163, function()
                         w(L, "storage")
                     end)
@@ -5995,7 +5947,7 @@ local farmConfig = ...
                         o()
                     end, true)
                     T.BackgroundColor3, T.TextTransparency = rgb(0, 0, 0), 1
-                    H(T, "x", 16, 6, 6, rgb(255, 255, 255))
+                    uiResources.centerIcon(T, uiResources.icons.x, 16)
                     a[L] = {
                         row = y,
                         mark = I,
@@ -6009,22 +5961,21 @@ local farmConfig = ...
                         pin = t,
                     }
                 end
-                local B = g(32, 38, "ManageWorlds")
+                local B = g(32, 46, "ManageWorlds")
                 local C = N(B, "Tambah world", 116, function()
                     e = not e
                     o()
                 end, true)
-                C.TextColor3, C.Position = p.accent, UDim2.new(0, 12, 0.5, 0)
+                C.TextColor3, C.Position = p.accent, UDim2.new(0, 14, 0.5, 0)
                 R("UIPadding", C, { PaddingLeft = UDim.new(0, 14) })
-                h(C, UDim2.fromOffset(10, 2), UDim2.new(0, -12, 0.5, -1), p.accent)
-                h(C, UDim2.fromOffset(2, 10), UDim2.new(0, -8, 0.5, -5), p.accent)
+                H(C, "plus", 15, -13, 7, p.accent).Position = UDim2.new(0, -13, .5, -7)
                 local M = N(B, "Lihat list", 78, function()
                     if z.all then
                         z.all()
                     end
                 end, true)
                 M.Position = UDim2.new(0, 136, 0.5, 0)
-                local U = mE(D(B, "World aktif", 0, 0, 99, 38, 12, p.muted), 101, 0)
+                local U = mE(D(B, "World aktif", 0, 0, 99, 46, 12, p.muted), 101, 0)
                 U.TextXAlignment = Enum.TextXAlignment.Right
                 local d = N(B, "", 80, function()
                     if m == 0 then
@@ -6044,7 +5995,7 @@ local farmConfig = ...
                         end,
                     }, "World aktif", L, uiResources.icons.grid)
                 end)
-                d.Position = UDim2.new(1, -92, 0.5, 0)
+                d.Position = UDim2.new(1, -94, 0.5, 0)
                 R("UIPadding", d, { PaddingRight = UDim.new(0, 13) })
                 A(d, -3, p.muted)
                 local V = g(34, 46, "AddFarm")
@@ -6114,8 +6065,7 @@ local farmConfig = ...
                             end
                             Y = m == "Auto"
                             k.mark.ImageColor3 = theme.text
-                            k.mark.Image = "rbxassetid://"
-                                .. (L and uiResources.icons.check or uiResources.icons.pin)
+                            uiResources.setIcon(k.mark, L and uiResources.icons.check or uiResources.icons.pin)
                             k.title.Text, k.title.TextColor3 = a, N and p.text or p.muted
                             k.store.Text = (n == "—" and e == "—") and "Simpan · Atur" or n .. (" / " .. e)
                             k.spot.Text = m == "—" and "PnB · Atur" or "(" .. (m .. ")")
@@ -6125,23 +6075,25 @@ local farmConfig = ...
                             k.pin.ImageColor3 = theme.text
                             k.spot.Visible = not Y
                             k.up.Visible = y > 1
-                            k.row.Size = UDim2.new(1, 0, 0, I and 80 or 38)
-                            k.title.Size = UDim2.new(1, I and -165 or (Y and -363 or -438), 0, 38)
-                            local t = 19
+                            k.row.Size = UDim2.new(1, 0, 0, I and 86 or 46)
+                            k.title.Size = UDim2.new(1, I and -171 or (Y and -372 or -466), 0, 46)
+                            local t = 23
                             k.warp.Position = UDim2.new(1, -121, 0, t)
+                            k.warp.Size = UDim2.fromOffset(52, 30)
                             k.up.Position = UDim2.new(1, -65, 0, t)
                             k.remove.Position = UDim2.new(1, -36, 0, t)
-                            k.store.Position = I and UDim2.fromOffset(11, 56)
-                                or UDim2.new(1, Y and -322 or -400, 0, 19)
-                            k.store.Size = I and UDim2.new(Y and 1 or 0.55, Y and -22 or -14, 0, 32)
-                                or UDim2.fromOffset(Y and 190 or 157, 28)
-                            k.spot.Position = I and UDim2.new(0.55, 4, 0, 56) or UDim2.new(1, -235, 0, 19)
-                            k.spot.Size = I and UDim2.new(0.45, -15, 0, 32) or UDim2.fromOffset(106, 28)
+                            k.store.Position = I and UDim2.fromOffset(14, 62)
+                                or UDim2.new(1, Y and -322 or -418, 0, 23)
+                            k.store.Size = I and UDim2.new(Y and 1 or 0.55, Y and -28 or -18, 0, 32)
+                                or UDim2.fromOffset(Y and 190 or 175, 30)
+                            k.spot.Position = I and UDim2.new(0.55, 4, 0, 62) or UDim2.new(1, -235, 0, 23)
+                            k.spot.Size = I and UDim2.new(0.45, -18, 0, 32) or UDim2.fromOffset(106, 30)
                         end
                     end
                     m, y.ready, y.missing, y.filled = c, o, g, c
                     t.Visible, B.Visible, V.Visible = L and (not I and c > 0), L, L and (e or c == 0)
-                    x.Position, T.Position = UDim2.new(1, Y and -322 or -416, 0, 1), UDim2.new(1, -239, 0, 1)
+                    x.Size = UDim2.fromOffset(Y and 190 or 175,23)
+                    x.Position, T.Position = UDim2.new(1, Y and -322 or -418, 0, 3), UDim2.new(1, -235, 0, 3)
                     T.Visible = not Y
                     C.Visible, M.Visible = c < 10, c > 0
                     M.Position = UDim2.new(0, I and (c == 10 and 8) or 136, 0.5, 0)
@@ -6190,7 +6142,7 @@ local farmConfig = ...
                         e = true
                     end
                     o()
-                    local I = y.missing and (y.missing.index - 1) * (y.mobile and 80 or 38) or m * 38
+                    local I = y.missing and (y.missing.index - 1) * (y.mobile and 86 or 46) or m * 46
                     eE["Auto Rotasi"].left.CanvasPosition = Vector2.new(0, I)
                 end
                 y.drawTable = o
@@ -6284,20 +6236,34 @@ local farmConfig = ...
                 end
                 return window:Translate(z), window:Translate(a)
             end
+            -- Put live feedback near the session switch. In portrait the very
+            -- same cards return to their original order in the single list.
+            local sideCards = {
+                ["Auto Rotasi"] = "Auto Recycle / Trash",
+                ["Auto PnB"] = "Auto Recycle / Trash",
+                ["Build Dirt Farm"] = "Progres farm",
+                ["Clear World"] = "Progres",
+            }
+            local function placePane(pane, left, width, top)
+                pane.Position = UDim2.fromOffset(left - 1, top - 1)
+                pane.Size = UDim2.new(0, width + 7, 1, -top - 11)
+                pane.ScrollBarThickness = 2
+            end
             local function UE(L)
                 if not y.mounted then
                     return
                 end
                 local I = L == eE.Dashboard
-                local E = y.mobile and (I and 12 or 9) or (I and 20 or 16)
-                local p = E
+                local E = y.mobile and 12 or 16
+                local width = (y.width or K) - 2*E
+                local gutter = 16
                 local c = L.left
                 local k = y.mobile and 100 or 108
-                local z = I and (k + 14) or k + 62
+                local z = I and (k + 10) or k + 62
                 local a = L.box
                 if L.bar then
                     L.bar.Position, L.bar.Size =
-                        UDim2.fromOffset(E + 1, k + 9), UDim2.new(1, (-E - p) - 2, 0, 44)
+                        UDim2.fromOffset(E, k + 9), UDim2.new(1, -2*E, 0, 44)
                     L.badge.Visible = not y.mobile
                     local I = y.mobile and 0 or L.dot and 64 or 51
                     if L.dot then
@@ -6316,24 +6282,23 @@ local farmConfig = ...
                 elseif a.stateRow then
                     local I = a.statusCard
                     local compact = y.mobile
-                    local m = 16
-                    a.badge.Visible = false
                     if not L.statusPane then
-                        local pane = R("ScrollingFrame",L.page,{
-                            Name="FeatureStatus",BackgroundTransparency=1,BorderSizePixel=0,
-                            ScrollBarThickness=2,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,
-                            ScrollBarImageColor3=theme.idle,
-                        })
-                        R("UIListLayout",pane,{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,12)})
-                        R("UIPadding",pane,{PaddingLeft=UDim.new(0,2),PaddingRight=UDim.new(0,6),PaddingTop=UDim.new(0,2)})
+                        local pane = scrollPane(0, L.page, 320)
+                        pane.Name = "FeatureStatus"
                         L.statusPane=N(pane)
-                        local headingBar=h(I,UDim2.new(1,0,0,28))
+                        local headingBar=h(I,UDim2.new(1,0,0,34))
                         headingBar.LayoutOrder=-1
                         L.statusHeading=N(headingBar)
+                        h(headingBar, UDim2.new(1,28,0,1), UDim2.fromOffset(-14,33), theme.border)
                         local caption=M(headingBar,"Status sesi",16)
-                        caption.Font,caption.Size=i.bold,UDim2.new(1,-110,1,0)
+                        caption.Font,caption.Size=i.bold,UDim2.new(1,-109,0,24)
                         a.stateTag=M(headingBar,"Siap",12)
-                        a.stateTag.Position,a.stateTag.Size=UDim2.new(1,-104,0,1),UDim2.fromOffset(104,25)
+                        a.stateTag.Position,a.stateTag.Size=UDim2.new(1,-100,0,0),UDim2.fromOffset(100,24)
+                        a.lamp.Parent = a.stateTag
+                        R("UIPadding", a.stateTag, { PaddingLeft=UDim.new(0,12) })
+                        a.lamp.AnchorPoint = Vector2.new(.5,.5)
+                        a.lamp.Position = UDim2.new(0,0,.5,0)
+                        a.lamp.Size = UDim2.fromOffset(6,6)
                         a.stateTag.TextXAlignment=Enum.TextXAlignment.Center
                         a.stateTag.BackgroundTransparency=0
                         a.stateTag.BackgroundColor3=theme.track
@@ -6348,33 +6313,42 @@ local farmConfig = ...
                         a.meterLabel.Position,a.meterLabel.Size=UDim2.new(1,-68,0,0),UDim2.fromOffset(68,26)
                         a.meterLabel.TextXAlignment=Enum.TextXAlignment.Right
                     end
-                    L.statusPane.Visible=not compact
-                    L.statusPane.Size,L.statusPane.Position=UDim2.new(0,314,1,-k-24),UDim2.new(1,-326,0,k+12)
-                    L.statusHeading.Visible=true
-                    local target=compact and c or L.statusPane
-                    if I.Parent~=target then o(I,{Parent=target}) end
+                    z = k + 10
+                    L.statusPane.Visible = not compact
+                    if not compact then
+                        width -= 312 + gutter
+                        placePane(L.statusPane, E + width + gutter, 312, z)
+                    end
+                    local target = compact and c or L.statusPane
+                    if I.Parent ~= target then I.Parent = target end
+                    local group = sideCards[a.tab] and y.byTab[a.tab][sideCards[a.tab]]
+                    if group and group.frame.Parent ~= target then group.frame.Parent = target end
                     o(I,{Size=UDim2.new(1,0,0,0),BackgroundTransparency=0})
                     o(a.statusStroke,{Enabled=true})
                     local pad=I:FindFirstChildOfClass("UIPadding")
-                    o(pad,{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)})
-                    o(a.message,{TextWrapped=true,AutomaticSize=Enum.AutomaticSize.Y,TextSize=16,Size=UDim2.new(1,0,0,20)})
-                    o(a.message.Parent, {
-                        Position = UDim2.fromOffset(m, 0),
-                        Size = UDim2.new(1, -m, 0, 0),
-                    })
+                    o(pad,{PaddingTop=UDim.new(0,9),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)})
+                    I:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,11)
+                    a.stateRow.Size = UDim2.new(1,0,0,20)
+                    a.message.Parent:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,4)
+                    o(a.message,{TextWrapped=true,TextTruncate=Enum.TextTruncate.None,AutomaticSize=Enum.AutomaticSize.Y,TextSize=16,Size=UDim2.new(1,0,0,20)})
+                    o(a.message.Parent, {Position=UDim2.new(),Size=UDim2.new(1,0,0,0)})
                     if a.action then
                         o(a.action,{Parent=I,LayoutOrder=12,AnchorPoint=Vector2.new(),Position=UDim2.new(),
-                            Size=UDim2.new(1,0,0,42),TextSize=15})
-                        if a.play then a.play.Position=UDim2.new(0,-5,.5,-6) end
+                            Size=UDim2.new(1,0,0,40),TextSize=15})
                     end
-                    z=k+12
-                    if not compact then p+=328 end
                 end
-                o(c, {
-                    Position = UDim2.fromOffset(E - 1, z - 1),
-                    Size = UDim2.new(1, (-E - p) + 5, 1, -9 - z),
-                    ScrollBarThickness = 2,
-                })
+                if L.details then
+                    L.right.Visible = not y.mobile
+                    if not y.mobile then
+                        width = (width-gutter)/2
+                        placePane(L.right, E + width + gutter, width, z)
+                    end
+                    local target = y.mobile and c or L.right
+                    for _, card in ipairs(L.details) do
+                        if card.Parent ~= target then card.Parent = target end
+                    end
+                end
+                placePane(c, E, width, z)
             end
             local function dE(L)
                 if not y.home then
@@ -6384,7 +6358,7 @@ local farmConfig = ...
                 local narrow = mobile and y.width < 650
                 local banner = mobile and 186 or math.clamp(y.height - 351, 145, 298)
                 local stats = narrow and 126 or 76
-                local activity = mobile and 178 or 104
+                local activity = mobile and 180 or 106
                 local top = banner + stats + 24
                 y.home.Size = UDim2.new(1, 0, 0, top + activity + 3)
                 y.farm.Size = UDim2.new(1, 0, 0, banner)
@@ -6396,7 +6370,7 @@ local farmConfig = ...
                 local width = mobile and y.width - left - 37 or 305
                 y.dashboardInfo.Position = UDim2.new(1, mobile and -48 or -52, 0, mobile and 8 or 12)
                 -- Keep the star and snow line visible near the native 3:1 ratio.
-                local ratio = (y.width - (mobile and 24 or 40)) / banner
+                local ratio = (y.width - (mobile and 24 or 32)) / banner
                 y.bannerImage.ScaleType = (ratio >= 2.8 and ratio <= 3.55) and Enum.ScaleType.Stretch or Enum.ScaleType.Crop
                 if y.bannerTint then
                     y.bannerTint.Offset = Vector2.new(mobile and 0.22 or -0.22, 0)
@@ -6437,7 +6411,7 @@ local farmConfig = ...
 
             function y.resize(L)
                 tE()
-                local I = L.X < 760 and L.X < L.Y
+                local I = L.X < 760 and L.X <= L.Y
                 y.mobile = I
                 local E = I
                 local p = I and 18 or 24
@@ -6465,57 +6439,43 @@ local farmConfig = ...
                 y.expand.Position = UDim2.new(1, I and -196 or -328, 0, E and 8 or 12)
                 y.expand.Size = UDim2.fromOffset(I and 34 or 112, 31)
                 y.expand.TextTransparency = I and 1 or 0
+                y.expandPad.PaddingLeft = UDim.new(0, I and 0 or 20)
+                y.expandIcon.Position = I and UDim2.fromScale(.5,.5) or UDim2.new(0, -10, .5, 0)
                 y.placeTabs()
-                if y.sizeFields then
-                    y.sizeFields(I)
-                end
                 if uiResources.clearBar.summary then
-                    uiResources.clearBar.summary.TextWrapped = I
-                    uiResources.clearBar.summary.Size = UDim2.new(1, 0, 0, I and 35 or 20)
-                end
-                for L, y in ipairs(y.groups) do
-                    local E = y.text == "Save seed terpisah"
-                    local p = y.text == "Auto Recycle / Trash" or y.text == "Bahan" or y.text == "Penyimpanan"
-                    o(y.heading, {
-                        Size = UDim2.new(1, I and (E and -154 or p and -201 or -174) or -250, 1, 0),
-                        TextSize = I and 14 or 17,
-                        Font = Enum.Font.BuilderSansExtraBold,
-                    })
-                    for L, c in ipairs(y.head:GetChildren()) do
-                        if c:IsA("TextLabel") and c ~= y.heading then
-                            o(c, {
-                                Size = UDim2.new(0, I and (E and 76 or p and 123 or 96) or 175, 1, 0),
-                                TextSize = I and 12 or 14,
-                            })
-                        end
-                    end
+                    uiResources.clearBar.summary.TextWrapped = true
+                    uiResources.clearBar.summary.AutomaticSize = Enum.AutomaticSize.Y
+                    uiResources.clearBar.summary.Size = UDim2.new(1, 0, 0, 20)
                 end
                 for L, f in pairs(eE) do
                     UE(f)
                 end
+                y.sizeFields()
                 if y.crops then
-                    y.crops.Size = UDim2.new(1, 0, 0, I and 191 or 73)
-                    local L = { { 12, 0, 0.358 }, { 22, 0.358, 0.324 }, { 32, 0.682, 0.318 } }
-                    for E, p in ipairs(y.cropCells) do
-                        local c = L[E]
-                        p.field.Position = I and UDim2.new(0.4, 0, 0, 49 + (E - 1) * 50)
-                            or UDim2.new(c[2], c[1] - c[2] * 44, 0, 29)
-                        p.field.Size = I and UDim2.new(0.6, -12, 0, 31) or UDim2.new(c[3], -c[3] * 44, 0, 31)
-                        p.caption.Parent = y.crops
-                        p.caption.Position = I and UDim2.fromOffset(12, 52 + (E - 1) * 50)
-                            or UDim2.new(c[2], c[1] - c[2] * 44, 0, 4)
-                        p.caption.Size = I and UDim2.new(0.4, -18, 0, 24) or UDim2.new(c[3], -c[3] * 44, 0, 24)
+                    y.crops.Size = UDim2.new(1,0,0,I and 190 or 82)
+                    local fractions = { .37, .33, .30 }
+                    local start = 0
+                    for index, cell in ipairs(y.cropCells) do
+                        local share = fractions[index]
+                        local x = 14 + (index-1)*12 - start*52
+                        local top = 48 + (index-1)*50
+                        cell.caption.Parent = y.crops
+                        cell.caption.TextSize = I and 14 or 15
+                        cell.caption.TextTruncate = Enum.TextTruncate.AtEnd
+                        cell.field.Position = I and UDim2.new(.39,0,0,top) or UDim2.new(start,x,0,35)
+                        cell.field.Size = I and UDim2.new(.61,-14,0,34) or UDim2.new(share,-share*52,0,34)
+                        cell.caption.Position = I and UDim2.fromOffset(14,top+5) or UDim2.new(start,x,0,7)
+                        cell.caption.Size = I and UDim2.new(.39,-22,0,24) or UDim2.new(share,-share*52,0,24)
+                        start += share
                     end
                     y.cropTitle.Visible, y.cropIcon.Visible, y.cropRule.Visible = I, I, I
                 end
                 if y.pair then
-                    y.pair.Size = UDim2.new(1, 0, 0, I and 96 or 48)
-                    for L, y in ipairs(y.pairFields) do
-                        o(y.row, {
-                            Position = I and UDim2.fromOffset(0, (L - 1) * 48)
-                                or UDim2.fromScale((L - 1) * 0.5, 0),
-                            Size = UDim2.new(I and 1 or 0.5, 0, 0, 48),
-                        })
+                    y.pair.Size = UDim2.new(1,0,0,I and 100 or 50)
+                    y.pairRule.Visible = not I
+                    for index, field in ipairs(y.pairFields) do
+                        field.row.Position = I and UDim2.fromOffset(0,(index-1)*50) or UDim2.fromScale((index-1)*.5,0)
+                        field.row.Size = UDim2.new(I and 1 or .5,0,0,50)
                     end
                 end
                 dE(I)
@@ -6529,10 +6489,11 @@ local farmConfig = ...
             end
             local function VE(L, y)
                 local I = L.row
-                local E = y and 34 or 48
-                local p = y and 0.65 or L.title == "Pilih block" and 0.65 or 0.414
+                local E = 50
+                local p = y and .64 or .48
                 L.fieldWidth = p
                 local c = L.title
+                if c == "Desain farm" then c = "Pola farm" end
                 if c == "Pilih Seed (tanam & panen)" then
                     c = "Pilih seed"
                 end
@@ -6561,22 +6522,30 @@ local farmConfig = ...
                     A(L.box, -9)
                 end
                 o(L.tap, { ZIndex = 3 })
-                L.box.Size, L.box.Position = UDim2.new(p, 0, 0, 31), UDim2.new(k, 0, 0.5, -15)
-                local z = L.slot and 39 or 10
-                if L.slot then
-                    o(L.slot.slot, {
-                        Parent = L.box,
-                        Position = UDim2.new(0, 2, 0.5, 0),
-                        Size = UDim2.fromOffset(27, 27),
-                    })
-                end
+                L.box.Name = "PickerField"
+                L.box.Size, L.box.Position = UDim2.new(p,0,0,34), UDim2.new(k,0,.5,-17)
+                local inset = L.slot and 34 or 11
                 o(L.value, {
-                    Parent = L.box,
-                    Position = UDim2.fromOffset(z, 0),
-                    Size = UDim2.new(1, -z - 25, 1, 0),
-                    TextSize = 15,
-                    Font = i.bold,
+                    Parent = L.box, Position = UDim2.fromOffset(inset, 0),
+                    Size = UDim2.new(1,-inset-29,1,0), TextTruncate = Enum.TextTruncate.AtEnd,
+                    TextSize = 15, Font = i.bold,
                 })
+                if L.slot and not L.countBound then
+                    L.countBound = true
+                    local slot, count = L.slot, L.slot.badge
+                    o(slot.slot, {Parent=L.box, BackgroundTransparency=1,
+                        Position=UDim2.new(0,8,.5,0), Size=UDim2.fromOffset(18,18)})
+                    slot.edge.Enabled = false
+                    o(count, {Name="StockCount", Parent=L.box, AnchorPoint=Vector2.new(1,.5),
+                        Position=UDim2.new(1,-30,.5,0), Size=UDim2.fromOffset(0,19), TextSize=12})
+                    local function reserveCount()
+                        local space = count.Visible and math.max(28, #count.Text*8+14) or 0
+                        L.value.Size = UDim2.new(1,-inset-29-space,1,0)
+                    end
+                    Q(count:GetPropertyChangedSignal("Visible"), reserveCount)
+                    Q(count:GetPropertyChangedSignal("Text"), reserveCount)
+                    reserveCount()
+                end
             end
             local function SE(L)
                 local y, I = L.row, L.caption
@@ -6588,6 +6557,7 @@ local farmConfig = ...
                     o(I, { TextColor3 = theme.text, TextSize = 15, Font = i.bold })
                 end
                 if L.kind == "toggle" then
+                    if L.title == "Auto recycle/trash" then I.Text = "Buang item otomatis" end
                     o(y, { Size = UDim2.new(1, 0, 0, 43) })
                     o(I, { Position = UDim2.new(), Size = UDim2.new(1, -52, 1, 0) })
                     if not L.scale then
@@ -6600,6 +6570,7 @@ local farmConfig = ...
                     end
                     o(L.scale, { Scale = 1.2 })
                 elseif L.kind == "slider" then
+                    if L.title == "Recycle saat jumlah" then I.Text = "Batas jumlah" end
                     if L.title == "Jeda sebelum lanjut (detik)" then
                         o(I, { Text = "Jeda sebelum lanjut" })
                     end
@@ -6639,7 +6610,7 @@ local farmConfig = ...
                         o(L.box, { Position = UDim2.new(p, 0, 0.5, -15), Size = UDim2.new(1 - p, -E, 0, 31) })
                     end
                 elseif (L.kind == "button" or L.kind == "buttons") and I then
-                    local E = L.kind == "buttons" and 40 or 0
+                    local E = L.kind == "buttons" and L.hasIcon and 40 or 0
                     local p = (-L.used - E) - 16
                     o(y, { Size = UDim2.new(1, 0, 0, L.note and 53 or 44) })
                     o(I, {
@@ -6677,60 +6648,94 @@ local farmConfig = ...
                     })
                 end
             end
-            function y.sizeFields(L)
-                for y, I in pairs(y.rows) do
-                    for y, I in pairs(I) do
-                        if not I.row.Parent then
-                            continue
+            local function fitRow(field)
+                local row, title = field.row, field.caption
+                local kind, actions = field.kind, row:FindFirstChild("RowActions")
+                if not title or not title.Visible or field.stacked then return end
+                if kind == "picker" and not field.fieldWidth then return end
+                local function arrange()
+                    local scale = math.max(O.Scale,.1)
+                    local width = row.AbsoluteSize.X / scale
+                    if width < 1 then
+                        local pane = row.Parent and row.Parent.Parent
+                        width = y.mobile and y.width-24 or pane and pane.Name == "FeatureStatus" and 312
+                            or pane and pane.Name == "ConfigDetails" and 476 or 640
+                    end
+                    local small = width < 460
+                    local inner = width - 28
+                    local used = 0
+                    if actions and actions.Visible then
+                        used = actions.AbsoluteSize.X / scale
+                        if used == 0 then used = field.used or 0 end
+                        if used > 0 then used += 10 end
+                    end
+                    title.TextSize = small and 14 or 15
+                    if kind == "picker" and field.value.Parent == field.box then
+                        local fraction = small and .61 or field.fieldWidth
+                        field.box.Position = UDim2.new(1-fraction,0,.5,-17)
+                        field.box.Size = UDim2.new(fraction,0,0,34)
+                        title.Size = UDim2.new(1-fraction,-9,1,0)
+                        title.TextWrapped = small
+                        field.value.TextSize = small and 14 or 15
+                        field.value.TextWrapped = small and not field.slot
+                    elseif kind == "slider" then
+                        local stacked = width < 540
+                        row.Size = UDim2.new(1,0,0,stacked and 64 or 50)
+                        title.Size = stacked and UDim2.new(1,-96,0,21) or UDim2.new(.52,-104,1,0)
+                        field.value.Size = stacked and UDim2.fromOffset(92,21) or UDim2.fromOffset(88,36)
+                        field.value.Position = stacked and UDim2.new(1,-92,0,0) or UDim2.new(.52,-100,0,0)
+                        field.value.TextSize = small and 14 or 15
+                        field.track.Size = UDim2.new(stacked and 1 or .48,-14,0,26)
+                        field.track.Position = stacked and UDim2.fromOffset(7,23) or UDim2.new(.52,7,.5,-13)
+                    elseif kind == "input" and not field.help then
+                        local stacked = used > 0 and inner - used < 254
+                        local start = stacked and 0 or used > 0 and .32 or small and .39 or .52
+                        row.Size = UDim2.new(1,0,0,stacked and 74 or 50)
+                        title.Size = stacked and UDim2.new(1,0,0,20) or UDim2.new(start,-9,1,0)
+                        title.TextWrapped = small
+                        field.box.Position = stacked and UDim2.fromOffset(0,26) or UDim2.new(start,0,.5,-17)
+                        field.box.Size = UDim2.new(1-start,-used,0,34)
+                        if actions then actions.Position = stacked and UDim2.new(1,0,0,43) or UDim2.new(1,0,.5,0) end
+                    elseif kind == "toggle" and field.note and field.note.Visible then
+                        local bounds = game:GetService("TextService"):GetTextSize(field.note.Text,14,field.note.Font,
+                            Vector2.new(math.max(inner-54,80),600))
+                        local height = 22 + math.max(small and 36 or 18, math.ceil(bounds.Y)+4)
+                        row.Size = UDim2.new(1,0,0,height+18)
+                        title.Position, title.Size = UDim2.fromOffset(0,2), UDim2.new(1,-52,0,18)
+                        field.note.Position, field.note.Size = UDim2.fromOffset(0,22), UDim2.new(1,-52,0,height-22)
+                    elseif kind == "info" or kind == "buttons" or kind == "button" then
+                        local detail = field.value or field.note
+                        local inset = title.Position.X.Offset
+                        local stacked = used>0 and inner-inset-used < 162
+                        local right = stacked and 0 or used
+                        local wrap = detail ~= nil and small
+                        local height = detail and (wrap and 56 or 38) or 28
+                        row.Size = UDim2.new(1,0,0,height+18+(stacked and 35 or 0))
+                        title.Position = UDim2.fromOffset(inset,2)
+                        title.Size = UDim2.new(1,-inset-right,0,detail and 18 or height)
+                        if detail then
+                            detail.TextWrapped, detail.TextSize = wrap, small and 13 or 14
+                            detail.Position = UDim2.fromOffset(inset,22)
+                            detail.Size = UDim2.new(1,-inset-right,0,height-20)
+                            detail.TextYAlignment = Enum.TextYAlignment.Top
                         end
-                        if I.fieldWidth and (I.box and I.value.Parent == I.box) then
-                            local y = L
-                                    and (I.title == "Gerakan penyimpanan" and 0.56 or math.max(I.fieldWidth, 0.61))
-                                or I.fieldWidth
-                            I.box.Size, I.box.Position =
-                                UDim2.new(y, 0, 0, L and 33 or 31), UDim2.new(1 - y, 0, 0.5, L and -16 or -15)
-                            o(I.caption, { Size = UDim2.new(1 - y, -6, 1, 0), TextSize = L and 14 or 15 })
-                            o(I.value, { TextSize = L and 14 or 15, TextWrapped = L and not I.slot })
-                        elseif I.kind == "input" and (I.caption and not I.stacked) then
-                            o(I.caption, { TextSize = L and 14 or 15, TextWrapped = L })
-                        elseif I.kind == "slider" and I.track then
-                            o(
-                                I.value,
-                                { Size = UDim2.new(L and 0.2 or 0.12, -7, 1, 0), TextSize = L and 14 or 15 }
-                            )
-                            o(I.track, {
-                                Size = UDim2.new(L and 0.4 or 0.48, -10, 0, 26),
-                                Position = UDim2.new(L and 0.6 or 0.52, 10, 0.5, -13),
-                            })
-                            if I.title == "Kirim setiap (detik)" then
-                                o(I.row, { Size = UDim2.new(1, 0, 0, L and 64 or 46) })
-                                o(
-                                    I.caption,
-                                    { Size = L and UDim2.new(1, -92, 0, 28) or UDim2.new(0.4, -4, 1, 0) }
-                                )
-                                o(I.value, {
-                                    Position = L and UDim2.new(1, -86, 0, 0) or UDim2.fromScale(0.4, 0),
-                                    Size = L and UDim2.fromOffset(86, 28) or UDim2.new(0.12, -7, 1, 0),
-                                })
-                                if L then
-                                    o(
-                                        I.track,
-                                        { Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, 30) }
-                                    )
-                                end
-                            end
-                        elseif I.kind == "info" and (I.caption and (I.value and I.value.Parent == I.row)) then
-                            o(I.value, {
-                                TextWrapped = L,
-                                TextSize = L and 13 or 14,
-                                Size = UDim2.new(
-                                    1,
-                                    (-I.used - (I.title == "Item terpilih" and (I.parts and 40) or 0)) - 6,
-                                    0,
-                                    L and 32 or 17
-                                ),
-                            })
-                            o(I.row, { Size = UDim2.new(1, 0, 0, L and 58 or 53) })
+                        if actions then
+                            actions.AnchorPoint = stacked and Vector2.new(1,1) or Vector2.new(1,.5)
+                            actions.Position = stacked and UDim2.new(1,0,1,-2) or UDim2.new(1,0,.5,0)
+                        end
+                    end
+                end
+                Q(row:GetPropertyChangedSignal("AbsoluteSize"), arrange)
+                if actions then Q(actions:GetPropertyChangedSignal("AbsoluteSize"), arrange) end
+                if field.note then Q(field.note:GetPropertyChangedSignal("Text"), arrange) end
+                field.arrange = arrange
+                arrange()
+            end
+            function y.sizeFields()
+                for _, fields in pairs(y.rows) do
+                    for _, field in pairs(fields) do
+                        if field.row.Parent and field.row.Parent ~= y.worldList then
+                            if field.arrange then field.arrange() else fitRow(field) end
                         end
                     end
                 end
@@ -6807,9 +6812,9 @@ local farmConfig = ...
                 L("Auto Plant/Harvest", "Panen", "sprout", 25)
                 L("Clear World", "World selesai", "check", 45)
                 L("Growscan", "Webhook Discord", "send", 80)
-                L("Auto Move", "Perjalanan", "send", 24)
+                L("Auto Move", "Perjalanan", "drop", 24)
                 L("Auto Move", "World tujuan", "pin", 27)
-                L("Auto Surg", "Auto Surg", "bars", 22)
+                L("Auto Surg", "Auto Surg", "surg", 22)
                 for L, I in pairs(eE) do
                     local E = {}
                     y.byTab[L] = E
@@ -6828,7 +6833,7 @@ local farmConfig = ...
                     y.pair = N(h(L, UDim2.new(1, 0, 0, 48)))
                     y.pair.LayoutOrder = 14
                     h(y.pair, UDim2.new(1, 0, 0, 1), nil, theme.border)
-                    h(y.pair, UDim2.new(0, 1, 1, 0), UDim2.fromScale(0.5, 0), theme.border)
+                    y.pairRule = h(y.pair, UDim2.new(0, 1, 1, 0), UDim2.fromScale(0.5, 0), theme.border)
                 end
                 y.pairFields = { I, E }
                 for L, I in ipairs(y.pairFields) do
@@ -7265,8 +7270,8 @@ local farmConfig = ...
                     local I = lE(L, "Perlindungan", nil, 20)
                     DE(I, "Auto rejoin", I, 5)
                     DE(I, "Anti-AFK", I, 6)
-                    if y.privacy and I then
-                        o(y.privacy, { Parent = I, LayoutOrder = 7, Size = UDim2.new(1, 0, 0, 43) })
+                    if y.privacy and y.appearance then
+                        o(y.privacy, { Parent = y.appearance, LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 43) })
                         local L = y.privacy:FindFirstChildOfClass("UIPadding")
                         local E = y.privacyButton:FindFirstChildOfClass("UICorner")
                         if E then
@@ -7344,13 +7349,11 @@ local farmConfig = ...
                 y.mountGroups()
                 gE()
                 ZE()
-                local L = eE.Misc
-                for y, I in ipairs(L.right:GetChildren()) do
-                    if I:IsA("Frame") then
-                        o(I, { Parent = L.left, LayoutOrder = I.LayoutOrder + 50 })
-                    end
+                local config = eE.Misc
+                config.details = {}
+                for _, card in ipairs(config.right:GetChildren()) do
+                    if card:IsA("Frame") then table.insert(config.details, card) end
                 end
-                o(L.right, { Visible = false })
                 for L, y in ipairs(y.groups) do
                     d(y)
                     if y.text == "Save seed terpisah" then
@@ -7374,6 +7377,7 @@ local farmConfig = ...
                 end
                 iE()
                 y.compose()
+                for _, group in ipairs(y.groups) do fitHeading(group) end
                 U()
                 xE()
                 sE()
@@ -7427,7 +7431,6 @@ local farmConfig = ...
                 L:UpdateHome()
                 for L, y in pairs(eE) do
                     local E = y.box
-                    E.lamp.Position = UDim2.fromOffset(0, E.detail.Visible and 9 or 17)
                     x(E)
                 end
                 if y.spam then
@@ -7437,7 +7440,7 @@ local farmConfig = ...
                 LE()
                 y.placeTabs()
                 L:SelectTab(L.activeTab)
-                print("[Nexora] Dashboard ready | winter-03")
+                print("[Nexora] Profile ready")
             end
         end
         function window.OnDestroy(L, f)

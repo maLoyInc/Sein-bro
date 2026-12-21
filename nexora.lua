@@ -16860,7 +16860,7 @@ return (function(...)
                 n[L] = nil
             end
             if state.mode == "move" then
-                QE("Door Auto Move diganti; nyalakan lagi")
+                QE("Door Auto Drop diganti; nyalakan lagi")
             end
             state.saveSetting("AutoMoveDoors", n)
         end
@@ -16870,7 +16870,7 @@ return (function(...)
         function features.moveConfigure(y, I)
             if y == "useDoor" then
                 if state.mode == "move" then
-                    QE("Cara pindah Auto Move diganti; nyalakan lagi")
+                    QE("Cara pindah Auto Drop diganti; nyalakan lagi")
                 end
                 c.useDoor = I == true
                 a()
@@ -16881,21 +16881,21 @@ return (function(...)
                 assert(L ~= nil, "Jumlah loop harus angka 0-9999 (0 = tanpa batas)")
                 if c.loops ~= L then
                     if state.mode == "move" then
-                        QE("Jumlah loop Auto Move diganti; nyalakan lagi")
+                        QE("Jumlah loop Auto Drop diganti; nyalakan lagi")
                     end
                     c.loops = L
                     a()
                 end
                 return
             end
-            assert(y == "source" or y == "dest", "Pengaturan Auto Move tidak dikenal")
+            assert(y == "source" or y == "dest", "Pengaturan Auto Drop tidak dikenal")
             I = ((tostring(I or "")):upper()):gsub("%s", "")
             assert(I == "" or L(I), "Nama world hanya huruf/angka")
             if c[y] == I then
                 return
             end
             if state.mode == "move" then
-                QE("World Auto Move diganti; nyalakan lagi")
+                QE("World Auto Drop diganti; nyalakan lagi")
             end
             c[y] = I
             a()
@@ -16978,7 +16978,7 @@ return (function(...)
                 O and (controls.Left and (controls.Right and controls.Jump)),
                 "Kontrol berjalan belum tersedia"
             )
-            QE("Menyiapkan Auto Move")
+            QE("Menyiapkan Auto Drop")
             if not y then
                 c.phase, c.trips, c.moved = #e() > 0 and "drop" or "take", 0, 0
             end
@@ -16987,7 +16987,7 @@ return (function(...)
             state.boundWorld = c.phase == "take" and c.source or c.dest
             a()
             local I = (c.loops or 0) > 0 and string.format(" · target %d loop", c.loops) or ""
-            state.message = string.format("Auto Move aktif · %s -> %s%s", c.source, c.dest, I)
+            state.message = string.format("Auto Drop aktif · %s -> %s%s", c.source, c.dest, I)
         end
         local function o(L, y, I, E)
             if state.plan and state.buildState then
@@ -17001,7 +17001,7 @@ return (function(...)
             local p = itemDefinitions[tileAt("fg", I.x, I.y)]
             assert(
                 p and p.door,
-                "Door Auto Move di "
+                "Door Auto Drop di "
                     .. (world.name .. (" (" .. (I.x .. ("," .. (I.y .. ") hilang; pilih ulang")))))
             )
             local c, k = playerPosition()
@@ -17022,7 +17022,7 @@ return (function(...)
                     world.useDoor(I.x, I.y)
                     setthreadidentity(threadIdentity)
                 end
-                state.message = string.format("Auto Move: masuk door (%d,%d) menuju %s", I.x, I.y, E)
+                state.message = string.format("Auto Drop: masuk door (%d,%d) menuju %s", I.x, I.y, E)
                 return
             end
             if a and (n == I.y and math.abs(a - I.x) <= 1) then
@@ -17035,12 +17035,12 @@ return (function(...)
             end
             local e =
                 planMaterialRoute(world.w, world.h, a, n, co, HE, ko, { x = I.x, y = I.y }, nil, nil, true)
-            assert(e, "Door Auto Move di " .. (world.name .. " tidak terjangkau"))
+            assert(e, "Door Auto Drop di " .. (world.name .. " tidak terjangkau"))
             for L, y in ipairs(e) do
-                y.purpose = "jalan ke door Auto Move"
+                y.purpose = "jalan ke door Auto Drop"
             end
             state.plan, state.buildState = e, { phase = "dig", index = 1 }
-            state.message = string.format("Auto Move: menuju door (%d,%d)", I.x, I.y)
+            state.message = string.format("Auto Drop: menuju door (%d,%d)", I.x, I.y)
         end
         local function g(L, y, I)
             if world.name == I and (inWorld() and not features.worldPicker()) then
@@ -17064,7 +17064,7 @@ return (function(...)
             end
             if L.doorAt and (y < L.doorAt + 10 and not inWorld()) then
                 releaseControls()
-                state.message = "Auto Move: menunggu masuk " .. I
+                state.message = "Auto Drop: menunggu masuk " .. I
                 return true
             end
             local E = c.useDoor
@@ -17091,17 +17091,17 @@ return (function(...)
             if y >= (L.nextWarp or 0) then
                 assert(
                     (L.warpTries or 0) < 3,
-                    "Auto Move: /warp " .. (I .. " gagal tiga kali; progres tersimpan")
+                    "Auto Drop: /warp " .. (I .. " gagal tiga kali; progres tersimpan")
                 )
                 L.warpTries, L.nextWarp = (L.warpTries or 0) + 1, y + 20
                 state.boundWorld = I
                 if state.moveResume and state.teleportResume ~= false then
                     state.moveResume(I)
                 end
-                assert(gameBindings.chat.onCommand("/warp " .. I) == true, "Command /warp Auto Move ditolak")
+                assert(gameBindings.chat.onCommand("/warp " .. I) == true, "Command /warp Auto Drop ditolak")
                 setthreadidentity(threadIdentity)
             end
-            state.message = "Auto Move: menuju " .. I
+            state.message = "Auto Drop: menuju " .. I
             return true
         end
         local function N(L)
@@ -17133,7 +17133,7 @@ return (function(...)
                         Io(E)
                     end
                     state.message = string.format(
-                        "Auto Move: mengambil %s di (%d,%d)",
+                        "Auto Drop: mengambil %s di (%d,%d)",
                         itemDefinitions[E.id] and itemDefinitions[E.id].name or tostring(E.id),
                         I.tile.x,
                         I.tile.y
@@ -17172,10 +17172,10 @@ return (function(...)
                 local I = reconstructPath(T)
                 if I and #I > 0 then
                     for L, y in ipairs(I) do
-                        y.purpose = "jalan Auto Move"
+                        y.purpose = "jalan Auto Drop"
                     end
                     state.plan, state.buildState = I, { phase = "dig", index = 1 }
-                    state.message = string.format("Auto Move: menuju petak asal (%d,%d)", W.tile.x, W.tile.y)
+                    state.message = string.format("Auto Drop: menuju petak asal (%d,%d)", W.tile.x, W.tile.y)
                     return
                 end
                 L.skip[N(W.drop)] = y + 30
@@ -17191,19 +17191,19 @@ return (function(...)
             if #e() > 0 then
                 c.phase = "drop"
                 a()
-                state.message = "Auto Move: tas terisi; menuju " .. c.dest
+                state.message = "Auto Drop: tas terisi; menuju " .. c.dest
                 return
             end
             if #g > 0 then
                 QE(
-                    "Auto Move berhenti: item di petak asal tidak bisa diambil (tas penuh atau tidak terjangkau)",
+                    "Auto Drop berhenti: item di petak asal tidak bisa diambil (tas penuh atau tidak terjangkau)",
                     false,
                     true
                 )
             else
                 c.phase = "finish"
                 a()
-                state.message = "Auto Move: petak asal kosong; kembali ke " .. c.dest
+                state.message = "Auto Drop: petak asal kosong; kembali ke " .. c.dest
             end
         end
         local function x(L, y)
@@ -17234,7 +17234,7 @@ return (function(...)
                 if (c.loops or 0) > 0 and y >= c.loops then
                     QE(
                         string.format(
-                            "Auto Move selesai di %s: target %d/%d loop tercapai (%d item diantar)",
+                            "Auto Drop selesai di %s: target %d/%d loop tercapai (%d item diantar)",
                             c.dest,
                             y,
                             c.loops,
@@ -17244,7 +17244,7 @@ return (function(...)
                     return
                 end
                 local I = (c.loops or 0) > 0 and string.format(" (%d/%d loop)", y, c.loops) or ""
-                state.message = "Auto Move: semua item diantar" .. (I .. ("; kembali ke " .. c.source))
+                state.message = "Auto Drop: semua item diantar" .. (I .. ("; kembali ke " .. c.source))
                 return
             end
             local p = E[1]
@@ -17259,7 +17259,7 @@ return (function(...)
             if not o then
                 QE(
                     string.format(
-                        "Auto Move berhenti: petak tujuan di %s penuh atau tidak terjangkau untuk %s",
+                        "Auto Drop berhenti: petak tujuan di %s penuh atau tidak terjangkau untuk %s",
                         c.dest,
                         itemDefinitions[p] and itemDefinitions[p].name or tostring(p)
                     ),
@@ -17310,7 +17310,7 @@ return (function(...)
                 if I > 0 and L >= I then
                     QE(
                         string.format(
-                            "Auto Move selesai di %s: target %d/%d loop tercapai (%d item diantar)",
+                            "Auto Drop selesai di %s: target %d/%d loop tercapai (%d item diantar)",
                             c.dest,
                             L,
                             I,
@@ -17322,7 +17322,7 @@ return (function(...)
                         or string.format("%d kali antar · %d item diantar", L, y)
                     QE(
                         string.format(
-                            "Auto Move selesai di %s: petak asal di %s kosong (%s)",
+                            "Auto Drop selesai di %s: petak asal di %s kosong (%s)",
                             c.dest,
                             c.source,
                             E
@@ -22353,9 +22353,9 @@ return (function(...)
             clear = "Clear World",
             build = "Build Dirt Farm",
             kerja = "Auto Kerja",
-            move = "Auto Move",
+            move = "Auto Drop",
             surg = "Auto Surg",
-            movedoor = "Auto Move (door)",
+            movedoor = "Auto Drop (door)",
         }
         local I = {
             seed = Color3.fromRGB(116, 198, 88),
@@ -22599,8 +22599,8 @@ return (function(...)
             local n = k and "HL pengecualian" or (E == "seed" and "Seed" or "Block")
             local e = k and "Pilih HL pengecualian · Auto Kerja"
                 or L == "pack" and ("Auto Buy Pack · " .. world.name)
-                or L == "move" and ("Pilih petak Auto Move · " .. world.name)
-                or L == "movedoor" and ("Pilih door Auto Move · " .. world.name)
+                or L == "move" and ("Pilih petak Auto Drop · " .. world.name)
+                or L == "movedoor" and ("Pilih door Auto Drop · " .. world.name)
                 or L == "fishing" and ("Auto Fishing · " .. hubUI:Translate("Posisi darat"))
                 or L == "surg" and ("Pilih petak Auto Surg · " .. world.name)
                 or string.format("Pilih petak %s · %s", n, y[L])
@@ -24053,7 +24053,7 @@ return (function(...)
                                 local L = y[z]
                                 assert(L ~= "", "Isi nama world " .. (a:lower() .. " dahulu"))
                                 if state.mode == "move" then
-                                    QE("Auto Move dihentikan untuk warp manual")
+                                    QE("Auto Drop dihentikan untuk warp manual")
                                 end
                                 assert(
                                     gameBindings.chat.onCommand("/warp " .. L) == true,
@@ -24163,7 +24163,7 @@ return (function(...)
                 }
             )
             o.PlaceholderText = "0 = sampai habis (tanpa batas)"
-            local g, N, t = hubUI:Info(m, "Estimasi move", "", { icon = hubUI.icons.box, color = n }, {
+            local g, N, t = hubUI:Info(m, "Estimasi drop", "", { icon = hubUI.icons.box, color = n }, {
                 {
                     "Hitung",
                     wrapCallback(function()
@@ -24241,13 +24241,13 @@ return (function(...)
                         state.moveToggle:Set(state.mode == "move", false)
                         hubUI:Notify("")
                     elseif state.mode == "move" then
-                        QE("Auto Move dihentikan")
+                        QE("Auto Drop dihentikan")
                     end
                 end),
                 L
             )
             hubUI:Button("STOP  (F8)", function()
-                QE("Auto Move dihentikan")
+                QE("Auto Drop dihentikan")
             end, true, L)
         end
         L()
@@ -26794,7 +26794,7 @@ return (function(...)
             if state.rotation then
                 y, I = "rotation", "Auto Rotasi"
             elseif state.mode == "move" or state.move then
-                y, I = "move", "Auto Move"
+                y, I = "move", "Auto Drop"
             elseif state.kerjaChain then
                 E = state.kerjaWorldsData and state.kerjaWorldsData.put or nil
                 y = "kerja-chain"
@@ -28161,7 +28161,7 @@ return (function(...)
                     if #I > 8 then
                         table.insert(y, string.format("+%d %s", #I - 8, hubUI:Translate("item lainnya")))
                     end
-                    g("Auto Move", y)
+                    g("Auto Drop", y)
                     for y, I in ipairs({ { "World asal", L.source }, { "World tujuan", L.dest } }) do
                         local E = I[2]
                         local p = { o("World", E ~= "" and E or nil), o("Petak item", W("block", E, 340)) }
@@ -29379,7 +29379,7 @@ return (function(...)
         {
             { "json akun rusak", "file akun rusak", "bagian akun rusak" },
             "File penyimpanan akun terpotong atau rusak (biasanya karena Roblox crash saat menyimpan).",
-            "Buka tab Misc lalu tekan Reset file rusak pada kartu Penyimpanan akun (file lama tetap diarsipkan ke .corrupt.json), atau hapus file tersebut lalu muat ulang skrip.",
+            "Buka tab Config lalu tekan Reset file rusak pada kartu Penyimpanan akun (file lama tetap diarsipkan ke .corrupt.json), atau hapus file tersebut lalu muat ulang skrip.",
         },
         {
             { "attempt to perform arithmetic", "attempt to index nil", "attempt to call a nil" },
@@ -30268,7 +30268,7 @@ return (function(...)
             )
         end
         state.moveResume = function(L)
-            assert(type(L) == "string" and L:match("^[A-Z0-9]+$"), "World Auto Move tidak valid")
+            assert(type(L) == "string" and L:match("^[A-Z0-9]+$"), "World Auto Drop tidak valid")
             assert(
                 I({
                     user = localPlayer.UserId,
@@ -30277,7 +30277,7 @@ return (function(...)
                     at = os.time(),
                     tries = 0,
                 }),
-                "Catatan Auto rejoin Auto Move gagal disimpan; pindah world dibatalkan"
+                "Catatan Auto rejoin Auto Drop gagal disimpan; pindah world dibatalkan"
             )
         end
         state.kerjaChainResume = function(L, y, E)
@@ -30759,7 +30759,7 @@ return (function(...)
     if state.account and state.account.recovered then
         hubUI:Notify("File akun rusak dipulihkan otomatis dari cadangan")
     elseif state.account and not (state.account.status()).ok then
-        hubUI:Notify("File akun rusak · buka Misc > Penyimpanan akun untuk reset aman")
+        hubUI:Notify("File akun rusak · buka Config > Penyimpanan akun untuk reset aman")
     end
     state.startDiscordStatus(statusCode)
     print("[Nexora] UI siap · " .. (tostring(hubUI.version) .. " · Semua fitur OFF"))
