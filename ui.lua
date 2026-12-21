@@ -1434,7 +1434,75 @@ local function createInterface(uiOptions)
         p.LineHeight = 1.15
         return p
     end
+    local function resolveNexoraLogoAsset()
+        local assetLoader = getcustomasset or getsynasset
+        if type(assetLoader) ~= "function" or type(writefile) ~= "function" then
+            return nil
+        end
+
+        local assetPath = "NexoraMark.png"
+        if type(isfile) == "function" then
+            local existsOk, exists = pcall(isfile, assetPath)
+            if existsOk and exists then
+                local assetOk, asset = pcall(assetLoader, assetPath)
+                if assetOk and type(asset) == "string" and asset ~= "" then
+                    return asset
+                end
+            end
+        end
+
+        local bytes
+        local requestFunction = request or http_request
+        if type(requestFunction) ~= "function" and type(syn) == "table" then
+            requestFunction = syn.request
+        end
+        if type(requestFunction) == "function" then
+            local requestOk, response = pcall(requestFunction, {
+                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png",
+                Method = "GET",
+            })
+            if requestOk and type(response) == "table"
+                and response.Success ~= false and type(response.Body) == "string" then
+                bytes = response.Body
+            end
+        end
+        if not bytes and type(game.HttpGet) == "function" then
+            local fetchOk, response = pcall(function()
+                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png")
+            end)
+            if fetchOk then
+                bytes = response
+            end
+        end
+        if type(bytes) ~= "string" or #bytes < 1000 then
+            return nil
+        end
+
+        local writeOk = pcall(writefile, assetPath, bytes)
+        if not writeOk then
+            return nil
+        end
+        local assetOk, asset = pcall(assetLoader, assetPath)
+        if assetOk and type(asset) == "string" and asset ~= "" then
+            return asset
+        end
+        return nil
+    end
+
+    local nexoraLogoAsset = resolveNexoraLogoAsset()
     local function V(parent, size, left, top)
+        if nexoraLogoAsset then
+            return R("ImageLabel", parent, {
+                Name = "NexoraMark",
+                BackgroundTransparency = 1,
+                Size = UDim2.fromOffset(size * 0.70, size),
+                Position = UDim2.fromOffset(left + size * 0.15, top),
+                Image = nexoraLogoAsset,
+                ScaleType = Enum.ScaleType.Fit,
+            })
+        end
+
+        -- Fallback for environments without local custom-asset support.
         local mark = R("Frame", parent, {
             Name = "NexoraMark",
             BackgroundTransparency = 1,
@@ -2434,6 +2502,9 @@ local function createInterface(uiOptions)
             end
         end
         yE.Text = y
+        if uiResources.layout.paintFeatureNav then
+            uiResources.layout.paintFeatureNav()
+        end
         if y == "Auto PnB" and (uiResources.layout.active and L.refreshSpot) then
             L.refreshSpot()
         end
@@ -5425,6 +5496,158 @@ local function createInterface(uiOptions)
                 end
             end
             y.nav = e
+
+            -- Icon-tile feature navigation inspired by the supplied reference.
+            y.featureTiles = {}
+            local featureNames = {}
+            for _, tabName in ipairs(y.nav) do
+                if nE[tabName] then
+                    table.insert(featureNames, tabName)
+                    local button = nE[tabName]
+                    button.Text = ""
+                    button.TextTransparency = 1
+                    button.BackgroundTransparency = 0
+                    button.BackgroundColor3 = theme.track
+                    button.AutoButtonColor = false
+                    button.BorderSizePixel = 0
+                    button.ClipsDescendants = true
+                    button.ZIndex = 8
+
+                    local corner = button:FindFirstChildOfClass("UICorner")
+                    if corner then
+                        corner.CornerRadius = UDim.new(0, 11)
+                    else
+                        Z(button, 11)
+                    end
+                    local stroke = F(button, theme.border)
+                    stroke.Thickness = 1
+
+                    local icon = zE[tabName]
+                    if icon then
+                        icon.AnchorPoint = Vector2.new(0.5, 0)
+                        icon.Position = UDim2.new(0.5, 0, 0, 6)
+                        icon.Size = UDim2.fromOffset(20, 20)
+                        icon.ImageColor3 = theme.muted
+                        icon.ZIndex = 10
+                    end
+
+                    local caption = M(button, tabName, 8, true)
+                    caption.Name = "FeatureCaption"
+                    caption.Position = UDim2.new(0, 2, 1, -16)
+                    caption.Size = UDim2.new(1, -4, 0, 12)
+                    caption.TextXAlignment = Enum.TextXAlignment.Center
+                    caption.TextYAlignment = Enum.TextYAlignment.Center
+                    caption.TextColor3 = theme.muted
+                    caption.TextTruncate = Enum.TextTruncate.AtEnd
+                    caption.ZIndex = 10
+
+                    local dot = h(button, UDim2.fromOffset(6, 6), UDim2.fromOffset(6, 6), Color3.fromRGB(55, 218, 139))
+                    dot.Name = "ActiveDot"
+                    dot.ZIndex = 11
+                    Z(dot, 6)
+
+                    y.featureTiles[tabName] = {
+                        button = button,
+                        icon = icon,
+                        caption = caption,
+                        stroke = stroke,
+                        dot = dot,
+                    }
+                elseif y.sections[tabName] then
+                    y.sections[tabName].Visible = false
+                end
+            end
+
+            local function layoutFeatureNav()
+                local width = y.mobile and 222 or 184
+                local tile = y.mobile and 52 or 48
+                local gap = 8
+                local columns = 3
+                local totalWidth = columns * tile + (columns - 1) * gap
+                local startX = math.max(8, math.floor((width - totalWidth) / 2))
+                local startY = 14
+
+                for index, tabName in ipairs(featureNames) do
+                    local column = (index - 1) % columns
+                    local row = math.floor((index - 1) / columns)
+                    local item = y.featureTiles[tabName]
+                    item.button.Size = UDim2.fromOffset(tile, tile)
+                    item.button.Position = UDim2.fromOffset(
+                        startX + column * (tile + gap),
+                        startY + row * (tile + gap)
+                    )
+                end
+                cE.Visible = false
+            end
+
+            local function paintFeatureNav()
+                for tabName, item in pairs(y.featureTiles) do
+                    local selected = window.activeTab == tabName
+                    item.button.BackgroundColor3 = selected and theme.selected or theme.track
+                    item.stroke.Color = selected and theme.text or theme.border
+                    item.stroke.Thickness = selected and 2 or 1
+                    item.icon.ImageColor3 = selected and theme.text or theme.muted
+                    item.caption.TextColor3 = selected and theme.text or theme.muted
+                    item.dot.Visible = selected
+                end
+            end
+
+            local function restoreFeatureNav()
+                if not y.featureTiles then
+                    return
+                end
+                cE.Visible = true
+                local cursor = 11
+                for _, tabName in ipairs(y.nav) do
+                    local button = nE[tabName]
+                    if button then
+                        local item = y.featureTiles[tabName]
+                        if item then
+                            item.caption:Destroy()
+                            item.dot:Destroy()
+                            item.stroke:Destroy()
+                        end
+                        button.Text = tabName
+                        button.TextTransparency = 0
+                        button.BackgroundTransparency = 1
+                        button.BackgroundColor3 = theme.base
+                        button.Size = UDim2.fromOffset(168, 25)
+                        button.Position = UDim2.fromOffset(10, cursor)
+                        button.TextXAlignment = Enum.TextXAlignment.Left
+                        button.TextSize = 16
+                        button.Font = i.bold
+                        if zE[tabName] then
+                            zE[tabName].AnchorPoint = Vector2.new(0, 0.5)
+                            zE[tabName].Size = UDim2.fromOffset(16, 16)
+                            zE[tabName].Position = UDim2.new(0, -26, 0.5, 0)
+                        end
+                        cursor += 29
+                    elseif y.sections[tabName] then
+                        y.sections[tabName].Visible = true
+                        y.sections[tabName].TextSize = 14
+                        y.sections[tabName].Position = UDim2.fromOffset(20, cursor + 2)
+                        y.sections[tabName].Size = UDim2.fromOffset(152, 20)
+                        cursor += 28
+                    end
+                end
+                local activeButton = nE[window.activeTab]
+                if activeButton then
+                    cE.Position = activeButton.Position
+                end
+                y.featureTiles = nil
+                uiResources.layout.featureNavGrid = false
+                uiResources.layout.layoutFeatureNav = nil
+                uiResources.layout.paintFeatureNav = nil
+                uiResources.layout.restoreFeatureNav = nil
+            end
+
+            uiResources.layout.featureNavGrid = true
+            uiResources.layout.layoutFeatureNav = layoutFeatureNav
+            uiResources.layout.paintFeatureNav = paintFeatureNav
+            uiResources.layout.restoreFeatureNav = restoreFeatureNav
+            layoutFeatureNav()
+            paintFeatureNav()
+
             V(y.drawer, 28, 18, 12)
             D(y.drawer, "Nexora", 54, 9, 80, 34, 18, theme.text, Enum.Font.BuilderSansExtraBold)
             D(y.drawer, uiOptions.version or "", 134, 9, 43, 34, 11, theme.muted)
@@ -6850,6 +7073,9 @@ local function createInterface(uiOptions)
                 Size = E and UDim2.fromOffset(222, 578) or UDim2.new(0, 184, 1, -a),
                 Position = UDim2.fromOffset(0, E and 52 or a),
             })
+            if uiResources.layout.layoutFeatureNav then
+                uiResources.layout.layoutFeatureNav()
+            end
             local n = E and 0 or 11
             o(cE, { Size = E and UDim2.fromOffset(197, 37) or UDim2.fromOffset(163, 29) })
             for L, I in ipairs(y.nav) do
@@ -7843,6 +8069,9 @@ local function createInterface(uiOptions)
                 uE()
                 L:UpdateHome()
             else
+                if uiResources.layout.restoreFeatureNav then
+                    uiResources.layout.restoreFeatureNav()
+                end
                 for L, y in ipairs(y.extra) do
                     y.Visible = false
                 end
