@@ -5254,14 +5254,15 @@ local farmConfig = ...
             end
             local function dashboardBanner(parent)
                 local image = R("ImageLabel", parent, {
-                    Name = "WinterFarm", Size = UDim2.fromScale(1, 1), BorderSizePixel = 0,
+                    Name = "WinterFest", Size = UDim2.fromScale(1, 1), BorderSizePixel = 0,
                     BackgroundColor3 = rgb(24, 55, 108), ScaleType = Enum.ScaleType.Crop,
                 })
                 Z(image, 12)
+                y.bannerImage = image
                 -- Tint only the artwork. A missing cosmetic effect must never block mount.
                 local ok, gradient = pcall(function()
                     return R("UIGradient", image, {
-                        Color = ColorSequence.new(rgb(8, 8, 8), rgb(255, 255, 255)),
+                        Color = ColorSequence.new(rgb(24, 32, 58), rgb(255, 255, 255)),
                     })
                 end)
                 if ok then y.bannerTint = gradient end
@@ -5270,10 +5271,10 @@ local farmConfig = ...
                     local ok, uri = pcall(function()
                         local asset = getcustomasset or getsynasset
                         if not asset or not writefile then return end
-                        local file = "Nexora-winter-119f0934.jpg"
+                        local file = "Nexora-winterfest-74cb06bd.jpg"
                         if not (isfile and isfile(file)) then
-                            local bytes = game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-winter.jpg")
-                            if #bytes ~= 259009 or bytes:sub(1, 2) ~= string.char(255, 216) then return end
+                            local bytes = game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-winterfest-74cb06bd.jpg")
+                            if #bytes ~= 661441 or bytes:sub(1, 2) ~= string.char(255, 216) then return end
                             writefile(file, bytes)
                         end
                         return asset(file)
@@ -5310,7 +5311,7 @@ local farmConfig = ...
                     y.whereIcon = h(y.farm, UDim2.fromOffset(9, 9), nil, theme.run)
                     Z(y.whereIcon, 5)
                     y.where = window:Literal(D(y.farm, "", 0, 0, 220, 23, 14, theme.text, i.bold))
-                    local g = t(y.farm, "Info", -86, 74, function()
+                    local g = t(y.farm, "", -52, 40, function()
                         window:Notepad(
                             window:Translate("Sesi dan akun"),
                             table.concat({
@@ -5329,10 +5330,24 @@ local farmConfig = ...
                             }, "\n")
                         )
                     end)
-                    g.BackgroundColor3, g.BackgroundTransparency = theme.base, 0.35
-                    g.TextColor3, g.Size = theme.text, UDim2.fromOffset(74, 31)
                     y.dashboardInfo = g
-                    g.Text = "Info"
+                    g.Name, g.Size = "SessionInfo", UDim2.fromOffset(40, 40)
+                    g.BackgroundColor3, g.BackgroundTransparency = rgb(5, 19, 43), 0.22
+                    g:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+                    local edge = F(g, rgb(192, 224, 255))
+                    edge.Transparency = 0.58
+                    -- Draw the glyph locally so it stays sharp without a custom icon asset.
+                    local ring = h(g, UDim2.fromOffset(20, 20), UDim2.fromOffset(10, 10))
+                    Z(ring, 10)
+                    F(ring, theme.text).Thickness = 2
+                    Z(h(g, UDim2.fromOffset(3, 3), UDim2.fromOffset(18.5, 13.5), theme.text), 2)
+                    Z(h(g, UDim2.fromOffset(3, 8), UDim2.fromOffset(18.5, 18.5), theme.text), 2)
+                    Q(g.MouseEnter, function()
+                        g.BackgroundColor3, edge.Transparency = rgb(18, 65, 119), 0.1
+                    end)
+                    Q(g.MouseLeave, function()
+                        g.BackgroundColor3, edge.Transparency = rgb(5, 19, 43), 0.58
+                    end)
                     local x = j(k, 0, 151, 0, 115, theme.base)
                     x.Name, y.sessionCard = "Session", x
                     y.activityTitle = D(x, "Aktivitas terakhir", 16, 10, 190, 22, 13, theme.muted, i.bold)
@@ -6145,11 +6160,14 @@ local farmConfig = ...
                 avatar.Position, avatar.Size = UDim2.new(0, mobile and 12 or 24, 0.5, 0), UDim2.fromOffset(size, size)
                 local left = size + (mobile and 25 or 45)
                 local width = mobile and y.width - left - 37 or 305
-                y.dashboardInfo.Position = UDim2.new(1, -84, 0, 8)
+                y.dashboardInfo.Position = UDim2.new(1, mobile and -48 or -52, 0, mobile and 8 or 12)
+                -- Keep the star and snow line visible near the native 3:1 ratio.
+                local ratio = (y.width - (mobile and 24 or 40)) / banner
+                y.bannerImage.ScaleType = (ratio >= 2.8 and ratio <= 3.55) and Enum.ScaleType.Stretch or Enum.ScaleType.Crop
                 if y.bannerTint then
-                    y.bannerTint.Offset = Vector2.new(mobile and 0.18 or -0.12, 0)
+                    y.bannerTint.Offset = Vector2.new(mobile and 0.22 or -0.22, 0)
                 end
-                y.handle.Position, y.handle.Size = UDim2.new(0, left, 0.5, -51), UDim2.fromOffset(mobile and width - 78 or width, 23)
+                y.handle.Position, y.handle.Size = UDim2.new(0, left, 0.5, -51), UDim2.fromOffset(mobile and width - 48 or width, 23)
                 y.greeting.Position, y.greeting.Size = UDim2.new(0, left, 0.5, -28), UDim2.fromOffset(width, 52)
                 y.greeting.TextSize = mobile and 31 or 44
                 y.whereIcon.Position = UDim2.new(0, left, 0.5, 32)
