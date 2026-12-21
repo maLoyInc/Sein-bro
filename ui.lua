@@ -1458,7 +1458,7 @@ local function createInterface(uiOptions)
         end
         if type(requestFunction) == "function" then
             local requestOk, response = pcall(requestFunction, {
-                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=topnav-7daf58b328-2?v=4c87f711b5a8833907d546bfc18c54646f3b96c5",
+                Url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=topnav2-15dbdc72c6",
                 Method = "GET",
             })
             if requestOk and type(response) == "table"
@@ -1468,7 +1468,7 @@ local function createInterface(uiOptions)
         end
         if not bytes and type(game.HttpGet) == "function" then
             local fetchOk, response = pcall(function()
-                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=topnav-7daf58b328-2?v=4c87f711b5a8833907d546bfc18c54646f3b96c5")
+                return game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/nexora-mark.png?v=topnav2-15dbdc72c6")
             end)
             if fetchOk then
                 bytes = response
@@ -5582,7 +5582,7 @@ local function createInterface(uiOptions)
                 pE.CanvasSize = UDim2.fromOffset(totalWidth, 0)
                 pE.ScrollingDirection = Enum.ScrollingDirection.X
                 pE.AutomaticCanvasSize = Enum.AutomaticSize.None
-                pE.ScrollingEnabled = totalWidth > math.max(1, pE.AbsoluteSize.X)
+                pE.ScrollingEnabled = y.mobile == true or totalWidth > math.max(1, pE.AbsoluteSize.X)
                 cE.Visible = false
             end
 
@@ -6912,8 +6912,9 @@ local function createInterface(uiOptions)
             local E = y.mobile and 12 or 18
             local p = (L.tab == "Misc" and not y.mobile) and 356 or E
             local c = L.left
-            local k = y.mobile and 48 or 56
-            local z = k + 62
+            -- The top icon bar follows the title row; keep page content below it.
+            local k = y.mobile and 94 or 108
+            local z = I and (k + 18) or (k + 62)
             local a = L.box
             if L.bar then
                 L.bar.Position, L.bar.Size =
