@@ -2009,6 +2009,7 @@ local farmConfig = ...
             ["Block bangunan"] = uiResources.icons.wall,
             ["Pilih Seed (tanam & panen)"] = uiResources.icons.sprout,
             ["Block yang dipecah"] = uiResources.icons.dashed,
+            ["Block yang dipasang"] = uiResources.icons.box,
             ["Desain farm"] = uiResources.icons.grid,
             ["Peran akun"] = uiResources.icons.users,
             ["Tujuan checkpoint"] = uiResources.icons.flag,
@@ -2060,6 +2061,11 @@ local farmConfig = ...
             },
         }
         uiResources.short = { ["Simpan tempat ini"] = "Atur di sini", ["Hapus tempat"] = "Hapus" }
+        local textService = game:GetService("TextService")
+        function uiResources.measure(label, width)
+            return textService:GetTextSize(label.Text, label.TextSize, label.Font,
+                Vector2.new(math.max(1, width or 2000), 2000))
+        end
         function uiResources.row(L, y)
             local I = h(L, UDim2.new(1, 0, 0, y + 14))
             I.LayoutOrder = #L:GetChildren() + 1
@@ -2092,7 +2098,7 @@ local farmConfig = ...
             I.AnchorPoint = Vector2.new(0, 0.5)
             Z(I, 8)
             local E = { slot = I, edge = F(I, y.color or theme.border) }
-            E.glyph = uiResources.icon(I, y.icon, 16, y.color or theme.muted)
+            E.glyph = uiResources.icon(I, y.icon, 16, y.color or theme.text)
             E.glyph.AnchorPoint, E.glyph.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
             E.badge = M(I, "", 10)
             E.badge.AnchorPoint, E.badge.Position, E.badge.Size =
@@ -2106,13 +2112,51 @@ local farmConfig = ...
             E.icon = y.icon
             return E
         end
-        -- Show the slot's outline icon. Item names, counts and selection remain on the row.
+        -- Navigation glyphs are rebound when the shared icon atlas loads.
+        -- Separate layers keep this refresh from replacing an item's image.
+        local function itemLayer(parent, name, inset)
+            return R("ImageLabel", parent, {
+                Name = name, BackgroundTransparency = 1, BorderSizePixel = 0,
+                Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1,-2*inset,1,-2*inset),
+                ResampleMode = Enum.ResamplerMode.Pixelated, Image = "",
+            })
+        end
+        local function paintItem(layer, sprite)
+            layer.ImageRectOffset, layer.ImageRectSize = sprite.offset, sprite.size
+            layer.ImageColor3 = typeof(sprite.color) == "Color3" and sprite.color or theme.text
+            if layer.Image ~= sprite.image then layer.Image = sprite.image end
+        end
         function uiResources.sprite(slot, item)
-            local glyph = slot.glyph
-            uiResources.setIcon(glyph, slot.icon or uiResources.icons.box)
-            glyph.ImageColor3 = theme.text
-            glyph.Size = UDim2.fromOffset(16, 16)
-            return false
+            local sprite
+            if item and window.ItemSprite then
+                local ok, result = pcall(window.ItemSprite, item)
+                if ok then sprite = result end
+            end
+            if not sprite or not sprite.image or sprite.image == "" then
+                if slot.art then slot.art:Destroy() end
+                slot.art, slot.overlay = nil, nil
+                slot.glyph.Visible = true
+                return false
+            end
+            if not slot.art then
+                local art = itemLayer(slot.slot, "ItemImage", 1)
+                slot.art = art
+                slot.badge.ZIndex = 2
+                -- The signal belongs to the temporary image and dies with it.
+                art:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+                    if slot.art == art and art.Parent then slot.glyph.Visible = not art.IsLoaded end
+                end)
+            end
+            paintItem(slot.art, sprite)
+            if sprite.over then
+                slot.overlay = slot.overlay or itemLayer(slot.art, "SeedOverlay", 0)
+                paintItem(slot.overlay, sprite.over)
+            elseif slot.overlay then
+                slot.overlay:Destroy()
+                slot.overlay = nil
+            end
+            slot.glyph.Visible = not slot.art.IsLoaded
+            return true
         end
         function uiResources.button(L, y, I, E)
             local p = R("TextButton", L, {
@@ -2144,27 +2188,27 @@ local farmConfig = ...
             return (#L * 6.5 + 24) + (f and 18 or 0)
         end
         function uiResources.actions(L, y)
-            local I = h(L, UDim2.fromOffset(0, 26), UDim2.new(1, 0, 0.5, 0))
+            local I = h(L, UDim2.fromOffset(0, 32), UDim2.new(1, 0, 0.5, 0))
             I.Name = "RowActions"
             I.AnchorPoint, I.AutomaticSize = Vector2.new(1, 0.5), Enum.AutomaticSize.X
             R("UIListLayout", I, {
                 FillDirection = Enum.FillDirection.Horizontal,
                 HorizontalAlignment = Enum.HorizontalAlignment.Right,
                 VerticalAlignment = Enum.VerticalAlignment.Center,
-                Padding = UDim.new(0, 4),
+                Padding = UDim.new(0, 8),
                 SortOrder = Enum.SortOrder.LayoutOrder,
             })
             local E, p = {}, 0
             for L, y in ipairs(y) do
                 local c = uiResources.button(I, y[1], y[3])
                 c.Name = "RowAction"
-                c.Size = UDim2.fromOffset(0, 28)
+                c.Size = UDim2.fromOffset(0, 32)
                 c.TextSize, c.Font = 14, i.bold
                 c.LayoutOrder = L
                 if y[2] then
                     Q(c.Activated, y[2])
                 end
-                E[L], p = c, (p + uiResources.width(y[1], y[3])) + 4
+                E[L], p = c, p + uiResources.width(y[1], y[3]) + 8
             end
             return E, p
         end
@@ -2252,11 +2296,11 @@ local farmConfig = ...
                 BackgroundTransparency = 1,
                 Visible = false,
             })
-            local k = y.tab == "Misc"
+            local k = y.tab == "Misc" or y.tab == "Growscan" or y.tab == "Auto Spam"
             local z = scrollPane(12, c, (not k) and K-24 or (K-36)/2)
             local a = (not k) and z or scrollPane(K/2+6, c, (K-36)/2)
             z.Name = "FeatureContent"
-            if k then a.Name = "ConfigDetails" end
+            if k then a.Name = y.tab == "Misc" and "ConfigDetails" or "FeatureDetails" end
             local n = uiResources.tabGroups[y.tab]
             local e = YE(z, n and n[1] or nil, 20, n and n[2])
             if y.plain then e.Visible = false end
@@ -2851,15 +2895,25 @@ local farmConfig = ...
                     end
                     E = I.name or E or I.label
                     local a = uiResources.optionSprite(c, I, I.value)
-                    local n = z and 56 or 46
-                    local e = string.lower(
-                        (type(I.search) == "string" and I.search or "") .. (" " .. (E .. (" " .. translate(E))))
-                    )
-                    local m, N = E:match("^(.-) / (.+)$")
-                    if m and (N == m .. " Seed" and (t < 440 or #E > 42)) then
-                        E = m .. " / Seed"
+                    local searchable = type(I.search) == "string" and I.search or ""
+                    if a then searchable ..= " " .. tostring(a) end
+                    local e = string.lower(searchable .. " " .. E .. " " .. translate(E))
+                    -- Keep both names searchable even when the two previews
+                    -- already identify the block and its matching seed.
+                    if I.blockName and E == I.blockName .. " / " .. I.blockName .. " Seed" then
+                        E = I.blockName
                     end
-                    table.insert(o, { value = I.value, name = E, sub = z, sprite = a, height = n, hay = e, menuIcon = k == "menu" and I.icon })
+                    local menuIcon = k == "menu" and I.icon
+                    local inset = menuIcon and 46 or I.seedSprite and 96 or a and 58 or 14
+                    local bounds = Vector2.new(t - 26 - inset - 42, 120)
+                    local titleHeight = math.clamp(math.ceil(textService:GetTextSize(translate(E),16,i.bold,bounds).Y)+2, 21, 42)
+                    local subHeight = z and math.clamp(math.ceil(textService:GetTextSize(translate(z),14,i.body,bounds).Y)+2, 19, 54) or 0
+                    local n = math.max(z and 56 or 46, titleHeight+subHeight+16)
+                    table.insert(o, {
+                        value = I.value, name = E, sub = z, sprite = a, seed = I.seedSprite,
+                        height = n, hay = e, menuIcon = menuIcon, inset = inset,
+                        titleHeight = titleHeight, subHeight = subHeight,
+                    })
                     W += n
                 end
                 local s = 0
@@ -2888,7 +2942,7 @@ local farmConfig = ...
                 local function C()
                     Q = false
                     for L, y in ipairs(o) do
-                        local I = y.value == N and N ~= nil
+                        local I = y.button.Visible and y.value == N and N ~= nil
                         y.button.BackgroundTransparency = I and 0 or 1
                         y.check.Visible = I
                         y.title.TextColor3 = I and uiResources.leaf or theme.text
@@ -2913,24 +2967,31 @@ local farmConfig = ...
                     })
                     I.button = p
                     Z(p, 9)
-                    local c = I.sprite and 56 or 14
+                    local c = I.inset
                     if I.menuIcon then
                         local glyph = uiResources.icon(p, I.menuIcon, 20, theme.text)
                         glyph.Position = UDim2.new(0, 14, .5, -10)
-                        c = 46
                     elseif I.sprite then
-                        local L = uiResources.slot(p, { icon = n or uiResources.icons.box })
-                        L.slot.Position, L.slot.Size = UDim2.new(0, 10, 0.5, 0), UDim2.fromOffset(34, 34)
-                        uiResources.sprite(L, I.sprite)
+                        local function preview(id, icon, left)
+                            local slot = uiResources.slot(p, { icon = icon })
+                            slot.slot.Position = UDim2.new(0, left, .5, 0)
+                            slot.slot.Size = UDim2.fromOffset(34, 34)
+                            uiResources.sprite(slot, id)
+                        end
+                        preview(I.sprite, n or uiResources.icons.box, 10)
+                        if I.seed then preview(I.seed, uiResources.icons.sprout, 50) end
                     else
                         local L = h(p, UDim2.fromOffset(14, 14), UDim2.new(1, -30, 0.5, -7))
                         Z(L, 7)
                         F(L, theme.muted)
                         I.ring = L
                     end
-                    I.title = y(p, I.name, c, I.sub and 6 or 0, 42, I.sub and 22 or E, 16, false, true)
+                    local top = math.floor((E-I.titleHeight-I.subHeight)/2)
+                    I.title = y(p, I.name, c, top, 42, I.titleHeight, 16, false, true)
+                    I.title.TextWrapped = true
                     if I.sub then
-                        y(p, I.sub, c, 27, 42, 19, 14, true)
+                        local sub = y(p, I.sub, c, top+I.titleHeight, 42, I.subHeight, 14, true)
+                        sub.TextWrapped = true
                     end
                     I.check = uiResources.icon(p, uiResources.icons.check, 19, theme.accent)
                     I.check.Position = UDim2.new(1, -33, 0.5, -10)
@@ -2941,18 +3002,23 @@ local farmConfig = ...
                 end
                 local M, P
                 local function U(y)
-                    local I, E = 0, 0
+                    local I, E, scroll = 0, 0, 0
                     for L, p in ipairs(o) do
                         local c = y == "" or p.hay:find(y, 1, true) ~= nil
                         p.button.Visible = c
                         if c then
                             p.button.Position = UDim2.fromOffset(0, I + 1)
+                            if y == "" and N ~= nil and p.value == N then
+                                scroll = math.max(0, I - math.floor((s-p.height)/2))
+                            end
                             I += p.height
                             E += 1
                         end
                     end
-                    B.CanvasSize, B.CanvasPosition = UDim2.fromOffset(0, I), Vector2.new()
+                    B.CanvasSize = UDim2.fromOffset(0, I)
+                    B.CanvasPosition = Vector2.new(0, math.min(scroll,math.max(0,I-s)))
                     B.ScrollBarThickness = I > s and 4 or 0
+                    C()
                     if M then
                         M.Text = tostring(E) .. L(" hasil", " results")
                     end
@@ -3001,7 +3067,6 @@ local farmConfig = ...
                     end)
                 end
                 U("")
-                C()
             end
             local function a(L, y, I, E, c, k, z)
                 local a = p(L, y, I, E * c)
@@ -3717,7 +3782,7 @@ local farmConfig = ...
             return k
         end
         function window.Section(L, y, I, E, p)
-            local k = h(y, UDim2.new(1, 0, 0, 26), nil, uiResources.head)
+            local k = h(y, UDim2.new(1, 0, 0, 34), nil, uiResources.head)
             k.Name = "SectionStrip"
             k.LayoutOrder = #y:GetChildren() + 1
             uiResources.rows[y] = (uiResources.rows[y] or 0) + 1
@@ -3733,14 +3798,16 @@ local farmConfig = ...
                 y.Size, y.TextXAlignment, y.Font, y.TextColor3 =
                     UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, i.bold, theme.accent
                 window:Literal(y)
-                z = 38
+                z = 42
             end
-            local n = M(k, E, 10, true)
-            n.Position, n.Size = UDim2.fromOffset(z, 0), UDim2.new(1, -(z + 190), 1, 0)
+            local n = M(k, E, 12, true)
+            n.Position, n.Size = UDim2.fromOffset(z, 0), UDim2.new(.64, -z-6, 1, 0)
+            n.TextTruncate = Enum.TextTruncate.AtEnd
             n.Font, n.TextColor3 = i.bold, theme.muted
-            local e = M(k, p or "", 11)
+            local e = M(k, p or "", 12)
+            e.TextTruncate = Enum.TextTruncate.AtEnd
             e.AnchorPoint, e.Position, e.Size =
-                Vector2.new(1, 0), UDim2.new(1, -14, 0, 0), UDim2.new(0, 190, 1, 0)
+                Vector2.new(1, 0), UDim2.new(1, -14, 0, 0), UDim2.new(.36, -14, 1, 0)
             e.TextXAlignment, e.Font, e.TextColor3 = Enum.TextXAlignment.Right, i.body, uiResources.hint
             window:Literal(e)
             return e, a, k
@@ -3796,9 +3863,10 @@ local farmConfig = ...
             local z = k ~= nil and not k.plain
             local a = 30
             local n = uiResources.row(y, a)
-            local e, m = 0, nil
+            local e, m, glyph = 0, nil, nil
             if k and k.plain then
                 local L = uiResources.icon(n, k.icon, 18, k.color or theme.accent)
+                glyph = L
                 L.AnchorPoint, L.Position = Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0)
                 e = 30
             elseif k then
@@ -3820,7 +3888,7 @@ local farmConfig = ...
                     y,
                     I,
                     n,
-                    { kind = "info", caption = t, value = N, buttons = o, parts = m, used = g }
+                    { kind = "info", caption = t, value = N, buttons = o, parts = m, glyph = glyph, used = g }
                 )
             end
             return N, o, m, n, t
@@ -3877,9 +3945,7 @@ local farmConfig = ...
                 local L = uiResources.buttonRows[I[1][1]] or {}
                 local E = 30
                 local p = uiResources.row(y, E)
-                if L.icon then
-                    uiResources.slot(p, { icon = L.icon })
-                end
+                local parts = L.icon and uiResources.slot(p, { icon = L.icon })
                 local c = {}
                 for y, I in ipairs(I) do
                     c[y] = {
@@ -3894,7 +3960,7 @@ local farmConfig = ...
                     y,
                     I[1][1],
                     p,
-                    { kind = "buttons", button = k[1], caption = n, note = a, used = z, hasIcon = L.icon ~= nil }
+                    { kind = "buttons", button = k[1], caption = n, note = a, used = z, parts = parts }
                 )
                 return k
             end
@@ -3984,7 +4050,7 @@ local farmConfig = ...
             e.Visible = true
             local m = z and 54 or 40
             local o = uiResources.row(e, m) or h(e, UDim2.new(1, 0, 0, z and m or 48))
-            local g = z and h(o, UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, 18)) or o
+            local g = z and h(o, UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 24)) or o
             local N = 0
             if k then
                 n, N = uiResources.actions(g, k)
@@ -4027,9 +4093,10 @@ local farmConfig = ...
                 x.Size = UDim2.new(1, -c - (N > 0 and N + 8 or 0), 1, -8)
             end
             if z then
-                t.Size = UDim2.new(1, 0, 0, 16)
-                x.Position = UDim2.fromOffset(0, 2)
-                x.Size = UDim2.new(1, -(N > 0 and N + 8 or 0), 1, -4)
+                t.Size = UDim2.new(1, 0, 0, 20)
+                o.Size = UDim2.new(1,0,0,74)
+                x.Position = UDim2.new()
+                x.Size = UDim2.new(1, -(N > 0 and N + 8 or 0), 1, 0)
                 x.TextTruncate = Enum.TextTruncate.AtEnd
             else
                 Y()
@@ -4052,7 +4119,7 @@ local farmConfig = ...
                             )
                         or math.max(88, I + 22, math.ceil(x.TextBounds.Y) + 22)
                     g.Size = UDim2.new(1, 0, 0, E)
-                    o.Size = UDim2.new(1, 0, 0, E + 34)
+                    o.Size = UDim2.new(1, 0, 0, E + 38)
                 end
                 Q(x:GetPropertyChangedSignal("TextBounds"), L)
                 Q(x:GetPropertyChangedSignal("Text"), L)
@@ -4475,7 +4542,7 @@ local farmConfig = ...
                         local k = F(p)
                         R("UIPadding", p, { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
                         local z = uiResources.slot(p, { icon = L.icon or uiResources.icons.box })
-                        uiResources.sprite(z, E.sprite ~= nil and E.sprite or E.value)
+                        uiResources.sprite(z, E.sprite == nil and E.value or E.sprite)
                         local a = E.sub
                         local e = M(p, E.name or tostring(E.value), 16)
                         e.Position, e.Size, e.TextTruncate =
@@ -4690,7 +4757,7 @@ local farmConfig = ...
                         end
                     end
                     if L.compact then
-                        local E = c and (c.name or c.label) or "Pilih..."
+                        local E = c and (c.blockName or c.name or c.label) or "Pilih..."
                         if y == "Mode PnB" then
                             E = ({
                                 left2 = "2 di kiri",
@@ -4710,6 +4777,14 @@ local farmConfig = ...
                     end
                     if L.preview then
                         uiResources.sprite(L.preview, uiResources.optionSprite(L, c, I))
+                        if L.seedPreview then
+                            local seed = c and c.seedSprite
+                            L.seedPreview.slot.Visible = seed ~= nil
+                            uiResources.sprite(L.seedPreview, seed)
+                            local left = seed and 60 or 36
+                            L.compact.Position = UDim2.fromOffset(left,0)
+                            L.compact.Size = UDim2.new(1,-left-30,1,0)
+                        end
                     end
                     if N then
                         uiResources.sprite(N, uiResources.optionSprite(L, c, I))
@@ -4950,29 +5025,27 @@ local farmConfig = ...
                     local width = head.AbsoluteSize.X / math.max(O.Scale, .1)
                     if width <= 0 then width = y.mobile and 344 or 630 end
                     local small = width < 440
-                    title.TextSize, title.Font = small and 15 or 17, Enum.Font.BuilderSansExtraBold
+                    title.TextSize, title.Font = small and 15 or 16, Enum.Font.BuilderSansExtraBold
                     local split, reserve = false, 0
                     if note then
                         note.TextSize, note.TextTruncate = small and 13 or 14, Enum.TextTruncate.AtEnd
                         if note.Visible and note.Text ~= "" then
-                            local textService = game:GetService("TextService")
-                            local function measure(label)
-                                return math.ceil(textService:GetTextSize(label.Text, label.TextSize, label.Font, Vector2.new(1500,40)).X)
-                            end
-                            reserve = math.min(measure(note)+14, math.floor(width*.52))
-                            split = measure(title)+reserve+78 > width
+                            reserve = math.min(math.ceil(uiResources.measure(note).X)+14, math.floor(width*.52))
+                            split = uiResources.measure(title).X+reserve+82 > width
                         end
                         note.AnchorPoint = Vector2.new(1, 0)
-                        note.Position = split and UDim2.new(1, -38, 0, 28) or UDim2.new(1, -39, 0, 0)
-                        note.Size = split and UDim2.new(1,-77,0,19) or UDim2.new(0,math.max(0,reserve-10),1,0)
+                        note.Position = split and UDim2.new(1,-38,0,26) or UDim2.new(1,-40,0,0)
+                        note.Size = split and UDim2.new(1,-80,0,20) or UDim2.new(0,math.max(0,reserve-10),1,0)
                         note.TextXAlignment = split and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
                     end
-                    group.height = split and 54 or 40
+                    group.height = split and 54 or 44
                     head.Size = UDim2.new(1,0,0,group.height)
-                    title.Position = UDim2.fromOffset(39, split and 6 or 0)
-                    title.Size = split and UDim2.new(1,-78,0,22) or UDim2.new(1,-78-reserve,1,0)
+                    title.Position = UDim2.fromOffset(42, split and 6 or 0)
+                    title.Size = split and UDim2.new(1,-82,0,21) or UDim2.new(1,-82-reserve,1,0)
                     local icon = head:FindFirstChild("Icon")
-                    if icon then icon.Position = UDim2.fromOffset(14, split and 17 or 20) end
+                    if icon then
+                        icon.Size, icon.Position = UDim2.fromOffset(18,18), UDim2.new(0,14,.5,0)
+                    end
                     if group.folded then group.frame.Size = head.Size end
                 end
                 Q(head:GetPropertyChangedSignal("AbsoluteSize"), arrange)
@@ -5687,34 +5760,34 @@ local farmConfig = ...
                     local I = N(h(eE["Auto Rotasi"].left, UDim2.new(1, 0, 0, 72), nil, E))
                     y.crops, I.LayoutOrder = I, 11
                     y.cropCells = {}
-                    y.cropTitle = D(I, "Pengaturan farm", 39, 4, -53, 32, 14, theme.text, i.bold)
-                    y.cropIcon = H(I, "sprout", 17, 14, 12, theme.accent)
-                    y.cropRule = h(I, UDim2.new(1, 0, 0, 1), UDim2.fromOffset(0, 39), theme.border)
-                    Z(I, 10)
+                    I.Name = "RotationFields"
+                    Z(I, 12)
                     F(I)
                     for E, p in ipairs({ "Pilih Block / Seed", "Mode panen", "Mode PnB" }) do
                         local c = L[p]
                         local k = P(I, "")
-                        k.Position, k.Size =
-                            UDim2.new((E - 1) / 3, 9, 0, 29), UDim2.new(0.33333333333333331, -16, 0, 32)
-                        k.BackgroundColor3, k.AutoButtonColor = rgb(24, 24, 24), false
-                        F(k, rgb(72, 72, 72))
-                        local z = M(k, ({ "Block dan seed", "Panen", "PnB" })[E], 16)
-                        z.Position, z.Size, z.Font = UDim2.fromOffset(0, -25), UDim2.new(1, 0, 0, 24), i.bold
-                        local a = M(k, "", 15)
-                        a.Font = i.bold
-                        local n = E == 1 and 34 or 11
+                        k.Name = "PickerField"
+                        k.BackgroundColor3, k.AutoButtonColor = uiResources.raised, false
+                        F(k, uiResources.lip)
+                        local z = M(I, ({ "Block dan seed", "Panen", "PnB" })[E], 15)
+                        z.Font, z.TextTruncate = i.bold, Enum.TextTruncate.AtEnd
+                        local a = M(k, "", 14)
+                        a.Font, a.TextWrapped = i.bold, true
                         a.Position, a.Size, a.TextTruncate =
-                            UDim2.fromOffset(n, 0), UDim2.new(1, -n - 22, 1, 0), Enum.TextTruncate.AtEnd
+                            UDim2.fromOffset(12, 0), UDim2.new(1,-42,1,0), Enum.TextTruncate.AtEnd
                         A(k, -9)
                         c.compact = a
                         y.cropCells[E] = { field = k, caption = z }
                         if E == 1 then
                             c.preview = uiResources.slot(k, { icon = uiResources.icons.box })
                             c.preview.slot.Position = UDim2.new(0, 8, .5, 0)
-                            c.preview.slot.Size = UDim2.fromOffset(18,18)
-                            c.preview.slot.BackgroundTransparency = 1
-                            c.preview.edge.Enabled = false
+                            c.seedPreview = uiResources.slot(k, { icon = uiResources.icons.sprout })
+                            c.seedPreview.slot.Position = UDim2.new(0, 32, .5, 0)
+                            for _, preview in ipairs({ c.preview, c.seedPreview }) do
+                                preview.slot.Size = UDim2.fromOffset(22,22)
+                                preview.slot.BackgroundTransparency = 1
+                                preview.edge.Enabled = false
+                            end
                         end
                         c:Set(c.Value, false)
                         Q(k.Activated, c.Open)
@@ -5913,7 +5986,7 @@ local farmConfig = ...
                 end
                 for L = 1, 10, 1 do
                     local y = g(2 + L * 2, 38, "FarmRow" .. L)
-                    local I = H(y, "check", 15, 14, 15, p.accent)
+                    local I = H(y, "check", 16, 14, 15, p.accent)
                     local E =
                         window:Literal(D(y, "", 38, 0, 100, 46, 14, p.text, Enum.Font.BuilderSansExtraBold))
                     local k = N(y, "", 163, function()
@@ -5923,10 +5996,10 @@ local farmConfig = ...
                         w(L, "pnb")
                     end)
                     local function e(L, y)
-                        R("UIPadding", L, { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 3) })
-                        local I = H(L, y, 13, -10, 7, p.muted)
+                        R("UIPadding", L, { PaddingLeft = UDim.new(0, 24), PaddingRight = UDim.new(0, 6) })
+                        local I = H(L, y, 14, -10, 7, p.muted)
                         I.AnchorPoint = Vector2.new(0, 0.5)
-                        I.Position = UDim2.new(0, -10, 0.5, 0)
+                        I.Position = UDim2.new(0, -17, 0.5, 0)
                         return I
                     end
                     local m = e(k, "archive")
@@ -5941,7 +6014,7 @@ local farmConfig = ...
                         o()
                     end, true)
                     Y.Name = "MoveUp"
-                    (A(Y, -8, p.muted)).Rotation = 180
+                    uiResources.centerIcon(Y, uiResources.icons.chevron, 16, p.muted).Rotation = 180
                     local T = N(y, "Hapus", 28, function()
                         z.remove(L)
                         o()
@@ -5967,8 +6040,9 @@ local farmConfig = ...
                     o()
                 end, true)
                 C.TextColor3, C.Position = p.accent, UDim2.new(0, 14, 0.5, 0)
-                R("UIPadding", C, { PaddingLeft = UDim.new(0, 14) })
-                H(C, "plus", 15, -13, 7, p.accent).Position = UDim2.new(0, -13, .5, -7)
+                C.TextXAlignment = Enum.TextXAlignment.Left
+                R("UIPadding", C, { PaddingLeft = UDim.new(0, 24) })
+                H(C, "plus", 16, -24, 6, p.accent)
                 local M = N(B, "Lihat list", 78, function()
                     if z.all then
                         z.all()
@@ -5998,10 +6072,10 @@ local farmConfig = ...
                 d.Position = UDim2.new(1, -94, 0.5, 0)
                 R("UIPadding", d, { PaddingRight = UDim.new(0, 13) })
                 A(d, -3, p.muted)
-                local V = g(34, 46, "AddFarm")
+                local V = g(34, 56, "AddFarm")
                 local S = R("TextBox", V, {
-                    Position = UDim2.fromOffset(12, 7),
-                    Size = UDim2.new(1, -144, 0, 32),
+                    Position = UDim2.fromOffset(14, 10),
+                    Size = UDim2.new(1, -146, 0, 36),
                     BackgroundColor3 = p.base,
                     ClearTextOnFocus = false,
                     Text = "",
@@ -6032,8 +6106,9 @@ local farmConfig = ...
                     end
                 end)
                 local l = N(V, "Tambah", 109, j)
+                l.Size = UDim2.fromOffset(108,36)
                 l.Position, l.BackgroundColor3, l.TextColor3 =
-                    UDim2.new(1, -121, 0.5, 0), uiResources.leaf, uiResources.ink
+                    UDim2.new(1, -122, 0.5, 0), uiResources.leaf, uiResources.ink
                 local function J(L, y)
                     L.TextColor3 = y and p.text or p.wait
                     L.BackgroundColor3 = y and rgb(36, 36, 36) or theme.track
@@ -6091,12 +6166,12 @@ local farmConfig = ...
                         end
                     end
                     m, y.ready, y.missing, y.filled = c, o, g, c
-                    t.Visible, B.Visible, V.Visible = L and (not I and c > 0), L, L and (e or c == 0)
+                    t.Visible, B.Visible, V.Visible = L and (not I and c > 0), L and c>0, L and (e or c == 0)
                     x.Size = UDim2.fromOffset(Y and 190 or 175,23)
                     x.Position, T.Position = UDim2.new(1, Y and -322 or -418, 0, 3), UDim2.new(1, -235, 0, 3)
                     T.Visible = not Y
                     C.Visible, M.Visible = c < 10, c > 0
-                    M.Position = UDim2.new(0, I and (c == 10 and 8) or 136, 0.5, 0)
+                    M.Position = UDim2.new(0, c == 10 and 14 or 136, 0.5, 0)
                     d.Text = math.min(E.count, c) .. (" / " .. c)
                     U.Visible = not I or not C.Visible
                     s.Visible = L and n ~= nil
@@ -6142,8 +6217,16 @@ local farmConfig = ...
                         e = true
                     end
                     o()
-                    local I = y.missing and (y.missing.index - 1) * (y.mobile and 86 or 46) or m * 46
-                    eE["Auto Rotasi"].left.CanvasPosition = Vector2.new(0, I)
+                    local pane = eE["Auto Rotasi"].left
+                    local target = y.missing and a[y.missing.index].row or V
+                    task.defer(function()
+                        if not window.alive or window.activeTab ~= "Auto Rotasi" or not target.Parent then return end
+                        local top = target.AbsolutePosition.Y - pane.AbsolutePosition.Y
+                        local bottom = top + target.AbsoluteSize.Y + (y.missing and 48*O.Scale or 0)
+                        local delta = math.min(0,top-8) + math.max(0,bottom-pane.AbsoluteSize.Y+8)
+                        pane.CanvasPosition = Vector2.new(0,math.max(0,pane.CanvasPosition.Y+delta))
+                        if target == V and V.Visible then S:CaptureFocus() end
+                    end)
                 end
                 y.drawTable = o
                 return o
@@ -6243,6 +6326,12 @@ local farmConfig = ...
                 ["Auto PnB"] = "Auto Recycle / Trash",
                 ["Build Dirt Farm"] = "Progres farm",
                 ["Clear World"] = "Progres",
+                ["Auto Plant/Harvest"] = "Panen",
+                ["Auto Kerja"] = "Auto Put Block",
+                ["Auto Buy Pack"] = "Biaya pembelian",
+                ["Auto Move"] = "Batas loop",
+                ["Auto Fishing"] = "Sesi",
+                ["Auto Surg"] = "Petak & stok",
             }
             local function placePane(pane, left, width, top)
                 pane.Position = UDim2.fromOffset(left - 1, top - 1)
@@ -6266,6 +6355,7 @@ local farmConfig = ...
                         UDim2.fromOffset(E, k + 9), UDim2.new(1, -2*E, 0, 44)
                     L.badge.Visible = not y.mobile
                     local I = y.mobile and 0 or L.dot and 64 or 51
+                    L.caption.TextTruncate = Enum.TextTruncate.AtEnd
                     if L.dot then
                         L.dot.Visible = true
                         L.dot.Position = UDim2.fromOffset(y.mobile and 0 or 50, 9)
@@ -6274,7 +6364,7 @@ local farmConfig = ...
                         end
                     end
                     L.caption.Position, L.hint.Position = UDim2.fromOffset(I, 2), UDim2.fromOffset(I, 23)
-                    local c = L == eE.Misc and (y.mobile and 100 or 117) or y.mobile and 78 or 99
+                    local c = L == eE.Misc and (y.mobile and 108 or 117) or y.mobile and 94 or 108
                     L.primary.TextSize = y.mobile and 14 or 15
                     L.primary.Size, L.primary.Position = UDim2.fromOffset(c, 34), UDim2.new(1, -c, 0, 5)
                     L.caption.Size, L.hint.Size =
@@ -6286,18 +6376,25 @@ local farmConfig = ...
                         local pane = scrollPane(0, L.page, 320)
                         pane.Name = "FeatureStatus"
                         L.statusPane=N(pane)
-                        local headingBar=h(I,UDim2.new(1,0,0,34))
+                        local headingBar=h(I,UDim2.new(1,0,0,35))
                         headingBar.LayoutOrder=-1
                         L.statusHeading=N(headingBar)
-                        h(headingBar, UDim2.new(1,28,0,1), UDim2.fromOffset(-14,33), theme.border)
+                        h(headingBar, UDim2.new(1,28,0,1), UDim2.fromOffset(-14,34), theme.border)
+                        H(headingBar, "signal", 18, 0, 3, theme.text)
                         local caption=M(headingBar,"Status sesi",16)
-                        caption.Font,caption.Size=i.bold,UDim2.new(1,-109,0,24)
+                        caption.Position = UDim2.fromOffset(28,0)
+                        caption.Font,caption.Size=i.bold,UDim2.new(1,-137,0,24)
                         a.stateTag=M(headingBar,"Siap",12)
                         a.stateTag.Position,a.stateTag.Size=UDim2.new(1,-100,0,0),UDim2.fromOffset(100,24)
                         a.lamp.Parent = a.stateTag
                         R("UIPadding", a.stateTag, { PaddingLeft=UDim.new(0,12) })
                         a.lamp.AnchorPoint = Vector2.new(.5,.5)
-                        a.lamp.Position = UDim2.new(0,0,.5,0)
+                        local function centerLamp()
+                            local textWidth = uiResources.measure(a.stateTag).X
+                            a.lamp.Position = UDim2.new(.5,-math.floor(textWidth/2)-9,.5,0)
+                        end
+                        Q(a.stateTag:GetPropertyChangedSignal("Text"),centerLamp)
+                        centerLamp()
                         a.lamp.Size = UDim2.fromOffset(6,6)
                         a.stateTag.TextXAlignment=Enum.TextXAlignment.Center
                         a.stateTag.BackgroundTransparency=0
@@ -6452,30 +6549,34 @@ local farmConfig = ...
                 end
                 y.sizeFields()
                 if y.crops then
-                    y.crops.Size = UDim2.new(1,0,0,I and 190 or 82)
-                    local fractions = { .37, .33, .30 }
+                    -- 14 px outer margins, 12 px gaps. In portrait give both
+                    -- previews a full row and place the two modes underneath.
+                    local narrow = I and k < 630
+                    y.crops.Size = UDim2.new(1,0,0,narrow and 164 or 88)
+                    local fractions = narrow and { 1, .54, .46 } or { .43, .31, .26 }
                     local start = 0
                     for index, cell in ipairs(y.cropCells) do
                         local share = fractions[index]
-                        local x = 14 + (index-1)*12 - start*52
-                        local top = 48 + (index-1)*50
-                        cell.caption.Parent = y.crops
+                        local top = narrow and index>1 and 86 or 10
+                        local gap = narrow and (index==1 and 28 or 40) or 52
+                        local column = narrow and math.max(0,index-2) or index-1
+                        if narrow and index==2 then start = 0 end
+                        local x = 14+column*12-start*gap
                         cell.caption.TextSize = I and 14 or 15
-                        cell.caption.TextTruncate = Enum.TextTruncate.AtEnd
-                        cell.field.Position = I and UDim2.new(.39,0,0,top) or UDim2.new(start,x,0,35)
-                        cell.field.Size = I and UDim2.new(.61,-14,0,34) or UDim2.new(share,-share*52,0,34)
-                        cell.caption.Position = I and UDim2.fromOffset(14,top+5) or UDim2.new(start,x,0,7)
-                        cell.caption.Size = I and UDim2.new(.39,-22,0,24) or UDim2.new(share,-share*52,0,24)
+                        cell.caption.Position = UDim2.new(start,x,0,top)
+                        cell.caption.Size = UDim2.new(share,-share*gap,0,20)
+                        cell.field.Position = UDim2.new(start,x,0,top+24)
+                        cell.field.Size = UDim2.new(share,-share*gap,0,40)
                         start += share
                     end
-                    y.cropTitle.Visible, y.cropIcon.Visible, y.cropRule.Visible = I, I, I
                 end
                 if y.pair then
-                    y.pair.Size = UDim2.new(1,0,0,I and 100 or 50)
-                    y.pairRule.Visible = not I
+                    local stack = I and y.width < 540
+                    y.pair.Size = UDim2.new(1,0,0,stack and 160 or 80)
+                    y.pairRule.Visible = not stack
                     for index, field in ipairs(y.pairFields) do
-                        field.row.Position = I and UDim2.fromOffset(0,(index-1)*50) or UDim2.fromScale((index-1)*.5,0)
-                        field.row.Size = UDim2.new(I and 1 or .5,0,0,50)
+                        field.row.Position = stack and UDim2.fromOffset(0,(index-1)*80) or UDim2.fromScale((index-1)*.5,0)
+                        field.row.Size = UDim2.new(stack and 1 or .5,0,0,80)
                     end
                 end
                 dE(I)
@@ -6524,7 +6625,7 @@ local farmConfig = ...
                 o(L.tap, { ZIndex = 3 })
                 L.box.Name = "PickerField"
                 L.box.Size, L.box.Position = UDim2.new(p,0,0,34), UDim2.new(k,0,.5,-17)
-                local inset = L.slot and 34 or 11
+                local inset = L.slot and 38 or 12
                 o(L.value, {
                     Parent = L.box, Position = UDim2.fromOffset(inset, 0),
                     Size = UDim2.new(1,-inset-29,1,0), TextTruncate = Enum.TextTruncate.AtEnd,
@@ -6534,13 +6635,14 @@ local farmConfig = ...
                     L.countBound = true
                     local slot, count = L.slot, L.slot.badge
                     o(slot.slot, {Parent=L.box, BackgroundTransparency=1,
-                        Position=UDim2.new(0,8,.5,0), Size=UDim2.fromOffset(18,18)})
+                        Position=UDim2.new(0,8,.5,0), Size=UDim2.fromOffset(22,22)})
                     slot.edge.Enabled = false
                     o(count, {Name="StockCount", Parent=L.box, AnchorPoint=Vector2.new(1,.5),
                         Position=UDim2.new(1,-30,.5,0), Size=UDim2.fromOffset(0,19), TextSize=12})
                     local function reserveCount()
-                        local space = count.Visible and math.max(28, #count.Text*8+14) or 0
-                        L.value.Size = UDim2.new(1,-inset-29-space,1,0)
+                        L.stockWidth = count.Visible and math.max(30, math.ceil(uiResources.measure(count).X)+18) or 0
+                        L.value.Size = UDim2.new(1,-inset-29-L.stockWidth,1,0)
+                        if L.arrange then L.arrange() end
                     end
                     Q(count:GetPropertyChangedSignal("Visible"), reserveCount)
                     Q(count:GetPropertyChangedSignal("Text"), reserveCount)
@@ -6609,116 +6711,130 @@ local farmConfig = ...
                         o(I, { Position = UDim2.new(), Size = UDim2.new(p, -8, 1, 0) })
                         o(L.box, { Position = UDim2.new(p, 0, 0.5, -15), Size = UDim2.new(1 - p, -E, 0, 31) })
                     end
-                elseif (L.kind == "button" or L.kind == "buttons") and I then
-                    local E = L.kind == "buttons" and L.hasIcon and 40 or 0
-                    local p = (-L.used - E) - 16
-                    o(y, { Size = UDim2.new(1, 0, 0, L.note and 53 or 44) })
-                    o(I, {
-                        Position = UDim2.fromOffset(E, 0),
-                        Size = UDim2.new(1, p, L.note and 0 or 1, L.note and 19 or 0),
-                    })
-                    if L.note then
-                        o(L.note, {
-                            Position = UDim2.fromOffset(E, 20),
-                            Size = UDim2.new(1, p, 0, 18),
-                            TextSize = 14,
-                            TextColor3 = theme.muted,
-                        })
+                elseif L.kind == "info" or L.kind == "button" or L.kind == "buttons" then
+                    local detail = L.value or L.note
+                    if detail then
+                        detail.TextColor3, detail.TextSize = theme.muted, 14
+                        detail.TextYAlignment = Enum.TextYAlignment.Top
                     end
-                elseif L.kind == "info" and I then
-                    o(y, { Size = UDim2.new(1, 0, 0, 53) })
-                    local E = L.title == "Item terpilih" and (L.parts and 40) or 0
-                    if L.parts and E == 0 then
-                        o(L.parts.slot, { Visible = false })
+                    if L.parts and L.title ~= "Item terpilih" then
+                        L.parts.edge.Enabled = false
+                        L.parts.slot.BackgroundTransparency = 1
+                        L.parts.slot.Size = UDim2.fromOffset(18,18)
+                        L.parts.glyph.Size = UDim2.fromOffset(18,18)
+                        L.parts.glyph.ImageColor3 = theme.text
+                    elseif L.glyph then
+                        L.glyph.ImageColor3 = theme.text
                     end
-                    for L, y in ipairs(y:GetChildren()) do
-                        if y:IsA("ImageLabel") then
-                            o(y, { Visible = false })
-                        end
-                    end
-                    o(I, {
-                        Position = UDim2.fromOffset(E, 1),
-                        Size = UDim2.new(1, (-L.used - E) - 6, 0, 18),
-                    })
-                    o(L.value, {
-                        Position = UDim2.fromOffset(E, 21),
-                        Size = UDim2.new(1, (-L.used - E) - 6, 0, 17),
-                        TextColor3 = theme.muted,
-                        TextSize = 14,
-                    })
                 end
             end
+            -- All widths here are in the unscaled window, including touch layouts.
+            -- Size the text and its actions together whenever a translation, value
+            -- or visible button changes. The row's padding is 14 x 7 on each side.
             local function fitRow(field)
                 local row, title = field.row, field.caption
                 local kind, actions = field.kind, row:FindFirstChild("RowActions")
                 if not title or not title.Visible or field.stacked then return end
                 if kind == "picker" and not field.fieldWidth then return end
                 local function arrange()
+                    if not row.Parent then return end
                     local scale = math.max(O.Scale,.1)
                     local width = row.AbsoluteSize.X / scale
                     if width < 1 then
-                        local pane = row.Parent and row.Parent.Parent
+                        local pane = row.Parent.Parent
                         width = y.mobile and y.width-24 or pane and pane.Name == "FeatureStatus" and 312
                             or pane and pane.Name == "ConfigDetails" and 476 or 640
                     end
                     local small = width < 460
-                    local inner = width - 28
+                    local inner = math.max(80, width - 28)
                     local used = 0
                     if actions and actions.Visible then
                         used = actions.AbsoluteSize.X / scale
                         if used == 0 then used = field.used or 0 end
-                        if used > 0 then used += 10 end
+                        if used > 0 then used += 12 end
                     end
                     title.TextSize = small and 14 or 15
+                    local function lines(label, available, minimum)
+                        label.TextWrapped = true
+                        return math.max(minimum, math.ceil(uiResources.measure(label, available).Y)+2)
+                    end
                     if kind == "picker" and field.value.Parent == field.box then
-                        local fraction = small and .61 or field.fieldWidth
-                        field.box.Position = UDim2.new(1-fraction,0,.5,-17)
-                        field.box.Size = UDim2.new(fraction,0,0,34)
-                        title.Size = UDim2.new(1-fraction,-9,1,0)
-                        title.TextWrapped = small
-                        field.value.TextSize = small and 14 or 15
-                        field.value.TextWrapped = small and not field.slot
+                        local fraction = small and .60 or field.fieldWidth
+                        local value = field.value
+                        value.TextSize = small and 14 or 15
+                        local inset = (field.slot and 38 or 12) + 29 + (field.stockWidth or 0)
+                        local stacked = field.paired or uiResources.measure(title).X > inner*(1-fraction)-12
+                            or uiResources.measure(value).X > inner*fraction-inset
+                        local start = stacked and 0 or 1-fraction
+                        local top = stacked and 24 or 0
+                        title.Size = stacked and UDim2.new(1,0,0,20) or UDim2.new(start,-12,1,0)
+                        local height = math.max(36,lines(value,inner*(1-start)-inset,18)+8)
+                        if field.paired then height = 40 end
+                        field.box.Position = UDim2.new(start,0,0,top)
+                        field.box.Size = UDim2.new(1-start,0,0,height)
+                        if not field.paired then row.Size = UDim2.new(1,0,0,top+height+14) end
                     elseif kind == "slider" then
-                        local stacked = width < 540
-                        row.Size = UDim2.new(1,0,0,stacked and 64 or 50)
-                        title.Size = stacked and UDim2.new(1,-96,0,21) or UDim2.new(.52,-104,1,0)
-                        field.value.Size = stacked and UDim2.fromOffset(92,21) or UDim2.fromOffset(88,36)
-                        field.value.Position = stacked and UDim2.new(1,-92,0,0) or UDim2.new(.52,-100,0,0)
+                        local stacked = width < 540 or uiResources.measure(title).X > inner*.52-104
+                        local height = stacked and lines(title,inner-100,20) or 36
+                        row.Size = UDim2.new(1,0,0,stacked and height+44 or 50)
+                        title.Size = stacked and UDim2.new(1,-100,0,height) or UDim2.new(.52,-104,1,0)
+                        field.value.Size = stacked and UDim2.fromOffset(94,height) or UDim2.fromOffset(88,36)
+                        field.value.Position = stacked and UDim2.new(1,-94,0,0) or UDim2.new(.52,-100,0,0)
                         field.value.TextSize = small and 14 or 15
                         field.track.Size = UDim2.new(stacked and 1 or .48,-14,0,26)
-                        field.track.Position = stacked and UDim2.fromOffset(7,23) or UDim2.new(.52,7,.5,-13)
-                    elseif kind == "input" and not field.help then
-                        local stacked = used > 0 and inner - used < 254
-                        local start = stacked and 0 or used > 0 and .32 or small and .39 or .52
-                        row.Size = UDim2.new(1,0,0,stacked and 74 or 50)
-                        title.Size = stacked and UDim2.new(1,0,0,20) or UDim2.new(start,-9,1,0)
-                        title.TextWrapped = small
-                        field.box.Position = stacked and UDim2.fromOffset(0,26) or UDim2.new(start,0,.5,-17)
-                        field.box.Size = UDim2.new(1-start,-used,0,34)
-                        if actions then actions.Position = stacked and UDim2.new(1,0,0,43) or UDim2.new(1,0,.5,0) end
-                    elseif kind == "toggle" and field.note and field.note.Visible then
-                        local bounds = game:GetService("TextService"):GetTextSize(field.note.Text,14,field.note.Font,
-                            Vector2.new(math.max(inner-54,80),600))
-                        local height = 22 + math.max(small and 36 or 18, math.ceil(bounds.Y)+4)
-                        row.Size = UDim2.new(1,0,0,height+18)
-                        title.Position, title.Size = UDim2.fromOffset(0,2), UDim2.new(1,-52,0,18)
-                        field.note.Position, field.note.Size = UDim2.fromOffset(0,22), UDim2.new(1,-52,0,height-22)
+                        field.track.Position = stacked and UDim2.fromOffset(7,height+3) or UDim2.new(.52,7,.5,-13)
+                    elseif kind == "input" then
+                        local start = used > 0 and .34 or small and .40 or .52
+                        local stacked = inner*(1-start)-used < 150 or uiResources.measure(title).X > inner*start-12
+                        if stacked then start = 0 end
+                        local top = stacked and 24 or 0
+                        if field.help then
+                            local labelWidth = stacked and inner or inner*start-12
+                            local height = lines(field.help,labelWidth,18)
+                            title.Size = UDim2.new(stacked and 1 or start,-12,0,19)
+                            field.help.Position, field.help.Size = UDim2.fromOffset(0,20), UDim2.new(stacked and 1 or start,-12,0,height)
+                            top = stacked and height+26 or 0
+                        else
+                            title.Size = stacked and UDim2.new(1,0,0,20) or UDim2.new(start,-12,1,0)
+                        end
+                        row.Size = UDim2.new(1,0,0,top+(field.help and not stacked and 54 or 50))
+                        field.box.Position = stacked and UDim2.fromOffset(0,top) or UDim2.new(start,0,.5,-18)
+                        field.box.Size = UDim2.new(1-start,-used,0,36)
+                        if actions then actions.Position = stacked and UDim2.new(1,0,0,top+18) or UDim2.new(1,0,.5,0) end
+                    elseif kind == "toggle" then
+                        local note = field.note
+                        local height = lines(title,inner-52,19)
+                        local detail = note and note.Visible and lines(note,inner-52,17) or 0
+                        local total = height + (detail>0 and detail+3 or 0)
+                        local content = math.max(34,total+4)
+                        local top = math.floor((content-total)/2)
+                        row.Size = UDim2.new(1,0,0,content+14)
+                        title.Position, title.Size = UDim2.fromOffset(0,top), UDim2.new(1,-52,0,height)
+                        if detail > 0 then
+                            note.Position, note.Size = UDim2.fromOffset(0,top+height+3), UDim2.new(1,-52,0,detail)
+                        end
                     elseif kind == "info" or kind == "buttons" or kind == "button" then
                         local detail = field.value or field.note
-                        local inset = title.Position.X.Offset
-                        local stacked = used>0 and inner-inset-used < 162
-                        local right = stacked and 0 or used
-                        local wrap = detail ~= nil and small
-                        local height = detail and (wrap and 56 or 38) or 28
-                        row.Size = UDim2.new(1,0,0,height+18+(stacked and 35 or 0))
-                        title.Position = UDim2.fromOffset(inset,2)
-                        title.Size = UDim2.new(1,-inset-right,0,detail and 18 or height)
+                        local icon = field.glyph or field.parts and field.parts.slot
+                        local inset = icon and icon.Size.X.Offset+10 or 0
+                        local stacked = used>0 and inner-inset-used < math.max(140,uiResources.measure(title).X)
+                        local reserve = inset + (stacked and 0 or used)
+                        local available = inner-reserve
+                        local heading = lines(title,available,19)
+                        local body = 0
                         if detail then
-                            detail.TextWrapped, detail.TextSize = wrap, small and 13 or 14
-                            detail.Position = UDim2.fromOffset(inset,22)
-                            detail.Size = UDim2.new(1,-inset-right,0,height-20)
-                            detail.TextYAlignment = Enum.TextYAlignment.Top
+                            detail.TextSize = small and 13 or 14
+                            body = lines(detail,available,17)+3
                         end
+                        local height = math.max(34,heading+body)
+                        local top = math.floor((height-heading-body)/2)+2
+                        row.Size = UDim2.new(1,0,0,height+18+(stacked and 40 or 0))
+                        title.Position, title.Size = UDim2.fromOffset(inset,top), UDim2.new(1,-reserve,0,heading)
+                        if detail then
+                            detail.Position = UDim2.fromOffset(inset,top+heading+3)
+                            detail.Size = UDim2.new(1,-reserve,0,body-3)
+                        end
+                        if icon then icon.Position = UDim2.fromOffset(0,math.floor(height/2)+2) end
                         if actions then
                             actions.AnchorPoint = stacked and Vector2.new(1,1) or Vector2.new(1,.5)
                             actions.Position = stacked and UDim2.new(1,0,1,-2) or UDim2.new(1,0,.5,0)
@@ -6726,13 +6842,16 @@ local farmConfig = ...
                     end
                 end
                 Q(row:GetPropertyChangedSignal("AbsoluteSize"), arrange)
+                Q(title:GetPropertyChangedSignal("Text"), arrange)
                 if actions then Q(actions:GetPropertyChangedSignal("AbsoluteSize"), arrange) end
-                if field.note then Q(field.note:GetPropertyChangedSignal("Text"), arrange) end
+                local detail = field.note or (kind ~= "slider" and field.value)
+                if detail then Q(detail:GetPropertyChangedSignal("Text"), arrange) end
                 field.arrange = arrange
                 arrange()
             end
             function y.sizeFields()
-                for _, fields in pairs(y.rows) do
+                for card, fields in pairs(y.rows) do
+                    if card:IsDescendantOf(eE.Dashboard.page) then continue end
                     for _, field in pairs(fields) do
                         if field.row.Parent and field.row.Parent ~= y.worldList then
                             if field.arrange then field.arrange() else fitRow(field) end
@@ -6814,6 +6933,7 @@ local farmConfig = ...
                 L("Growscan", "Webhook Discord", "send", 80)
                 L("Auto Move", "Perjalanan", "drop", 24)
                 L("Auto Move", "World tujuan", "pin", 27)
+                L("Auto Fishing", "Sesi", "clock", 40)
                 L("Auto Surg", "Auto Surg", "surg", 22)
                 for L, I in pairs(eE) do
                     local E = {}
@@ -6838,6 +6958,7 @@ local farmConfig = ...
                 y.pairFields = { I, E }
                 for L, I in ipairs(y.pairFields) do
                     VE(I, true)
+                    I.paired = true
                     o(I.row, {
                         Parent = y.pair,
                         Position = UDim2.fromScale((L - 1) * 0.5, 0),
@@ -6971,7 +7092,7 @@ local farmConfig = ...
             end
             function y.compose()
                 for L, I in pairs(y.rows) do
-                    if L.Parent and L ~= y.worldList then
+                    if L.Parent and L ~= y.worldList and not L:IsDescendantOf(eE.Dashboard.page) then
                         for L, y in pairs(I) do
                             if y.row.Parent then
                                 SE(y)
@@ -7164,8 +7285,8 @@ local farmConfig = ...
                 end
                 do
                     local y = "Auto Buy Pack"
-                    local I = lE(y, y, "Pembelian", 20)
-                    jE(lE(y, "Biaya pembelian"), I, 25)
+                    lE(y, y, "Pembelian", 20)
+                    lE(y, "Biaya pembelian", nil, 25)
                     L(y, false)
                 end
                 do
@@ -7186,6 +7307,14 @@ local farmConfig = ...
                     lE(L, "Batas loop", nil, 40, true)
                     if #eE[L].box.starts == 1 and eE[L].box.action then
                         o(eE[L].feature, { Visible = false })
+                    end
+                end
+                do
+                    local location = lE("Auto Fishing", "Tempat memancing", nil, 30)
+                    local session = lE("Auto Fishing", "Sesi")
+                    session.Visible = location ~= nil
+                    for order, key in ipairs({ "Pancing", "Sisa bait", "Sesi memancing" }) do
+                        DE(location, key, session, order)
                     end
                 end
                 do
@@ -7349,10 +7478,12 @@ local farmConfig = ...
                 y.mountGroups()
                 gE()
                 ZE()
-                local config = eE.Misc
-                config.details = {}
-                for _, card in ipairs(config.right:GetChildren()) do
-                    if card:IsA("Frame") then table.insert(config.details, card) end
+                for _, name in ipairs({ "Misc", "Growscan", "Auto Spam" }) do
+                    local page = eE[name]
+                    page.details = {}
+                    for _, card in ipairs(page.right:GetChildren()) do
+                        if card:IsA("Frame") then table.insert(page.details, card) end
+                    end
                 end
                 for L, y in ipairs(y.groups) do
                     d(y)
@@ -7377,7 +7508,9 @@ local farmConfig = ...
                 end
                 iE()
                 y.compose()
-                for _, group in ipairs(y.groups) do fitHeading(group) end
+                for _, group in ipairs(y.groups) do
+                    if not B(group,eE.Dashboard) then fitHeading(group) end
+                end
                 U()
                 xE()
                 sE()

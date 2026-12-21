@@ -3056,35 +3056,45 @@ return (function(...)
         end
     end
     do
-        local L, y = pcall(filtergc, "table", { Keys = { "tiles2", "tiles1" } }, true)
-        y = L and (type(y) == "table" and y) or nil
-        local I, E = pcall(filtergc, "table", { Keys = { "seed", "particles2", "tankFx" } }, true)
-        local p = I and (type(E) == "table" and (type(rawget(E, "seed")) == "string" and rawget(E, "seed")))
-            or nil
-        hubUI.ItemSprite = function(L)
-            local I = itemDefinitions[L]
-            local E = I and (I.kind == "seed" and I.seed)
-            if p and (type(E) == "table" and (type(E.base) == "number" and type(E.over) == "number")) then
-                return {
-                    image = p,
-                    offset = Vector2.new(E.base * 16, 0),
-                    size = Vector2.new(16, 16),
-                    color = E.color,
-                    over = {
-                        image = p,
-                        offset = Vector2.new(E.over * 16, 16),
-                        size = Vector2.new(16, 16),
-                        color = E.overColor,
-                    },
-                }
+        -- Item art is independent of the navigation icon sheet. Keep the two
+        -- game sheets separate, since some versions expose both on one table.
+        local tilesOK, tiles = pcall(filtergc, "table", { Keys = { "tiles2", "tiles1" } }, true)
+        local effectsOK, effects = pcall(filtergc, "table", { Keys = { "seed", "particles2", "tankFx" } }, true)
+        local function asset(sheet, key)
+            if type(sheet) ~= "table" or key == nil then return nil end
+            local value = rawget(sheet, key)
+            if type(value) == "number" then value = tostring(value) end
+            if type(value) ~= "string" or not value:find("%S") then return nil end
+            if value:match("^%d+$") then return "rbxassetid://" .. value end
+            return value
+        end
+        local function atlas(key)
+            return (tilesOK and asset(tiles, key)) or (effectsOK and asset(effects, key)) or nil
+        end
+        hubUI.ItemSprite = function(id)
+            local def = itemDefinitions[id]
+            if not def then return nil end
+            local seed = def.kind == "seed" and def.seed
+            if type(seed) == "table" then
+                local image = (effectsOK and asset(effects, "seed")) or atlas("seed")
+                if image and type(seed.base) == "number" then
+                    local sprite = {
+                        image = image, offset = Vector2.new(seed.base * 16, 0),
+                        size = Vector2.new(16, 16), color = seed.color,
+                    }
+                    if type(seed.over) == "number" then
+                        sprite.over = {
+                            image = image, offset = Vector2.new(seed.over * 16, 16),
+                            size = sprite.size, color = seed.overColor,
+                        }
+                    end
+                    return sprite
+                end
             end
-            local c = y and (I and (I.atlas and rawget(y, I.atlas)))
-            if type(c) ~= "string" or type(I.tx) ~= "number" or type(I.ty) ~= "number" then
-                return nil
-            end
+            local image = atlas(def.atlas)
+            if not image or type(def.tx) ~= "number" or type(def.ty) ~= "number" then return nil end
             return {
-                image = c,
-                offset = Vector2.new(I.tx * 32, I.ty * 32),
+                image = image, offset = Vector2.new(def.tx * 32, def.ty * 32),
                 size = Vector2.new(32, 32),
             }
         end
@@ -28882,6 +28892,9 @@ return (function(...)
                                 label = I .. (p > 0 and (" · " .. p) or ""),
                                 name = I,
                                 sprite = L - 1,
+                                seedSprite = L,
+                                blockName = itemDefinitions[L - 1].name,
+                                search = tostring(L - 1) .. " " .. tostring(L),
                                 sub = string.format("%d block · %d seed", p, c),
                             })
                         end
