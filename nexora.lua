@@ -4,7 +4,7 @@
 local players = game:GetService("Players")
 local input = game:GetService("UserInputService")
 
-local UI_URL = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua?v=guard-badge-afd9c4ee4f"
+local UI_URL = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua?v=capsule-nav-v1"
 
 local function loadInterface(url)
     local requestOk, source = pcall(function()
