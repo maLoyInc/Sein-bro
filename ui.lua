@@ -76,7 +76,6 @@ local farmConfig = ...
             ["Cari item lewat kategori, nama, atau ID."] = "Search by category, name or ID.",
             ["Pilih kategori atau cari item dengan nama dan ID."] = "Choose a category or search by name and ID.",
             Lisensi = "License",
-            ["Mode tampilan"] = "Display mode",
             ["World farm"] = "Farm worlds",
             ["Petak seed / block"] = "Seed / block tiles",
             ["World aktif"] = "Active worlds",
@@ -96,10 +95,7 @@ local farmConfig = ...
             ["Simpan posisi PnB di world ini."] = "Save the PnB position in this world.",
             ["Siap dimulai"] = "Ready to start",
             ["Siap memindai"] = "Ready to scan",
-            ["Gems bersih"] = "Net gems",
-            ["Durasi sesi"] = "Session time",
             ["Pemain aktif"] = "Active players",
-            ["Nama Growblox"] = "Growblox name",
             ["Masuk world farm dulu"] = "Enter a farm world first",
             ["Tampilan dan preferensi akun"] = "Appearance and account preferences",
             ["World save & Save Seed"] = "Save world & Save Seed",
@@ -108,11 +104,8 @@ local farmConfig = ...
             Tampilan = "Appearance",
             ["Buka semua"] = "Expand all",
             Ringkas = "Collapse",
-            Pemula = "Beginner",
-            Lanjutan = "Advanced",
             Utilitas = "Utilities",
             ["Panduan pemula"] = "Beginner guide",
-            ["Buka fitur"] = "Open feature",
             Terhubung = "Connected",
             Buka = "Open",
             ["Mode galian"] = "Dig mode",
@@ -620,7 +613,7 @@ local farmConfig = ...
             ["Sensor nama"] = "Hide names",
             ["Tombol panik"] = "Panic key",
             ["Batas FPS"] = "FPS limit",
-            ["Aktivitas saat ini"] = "Current activity",
+            ["Aktivitas terakhir"] = "Last activity",
             ["Status sesi"] = "Session status",
             ["Unload skrip"] = "Unload script",
             ["Tutup script"] = "Close script",
@@ -1180,7 +1173,8 @@ local farmConfig = ...
                 fields = {},
                 extra = {},
                 pins = {},
-                advanced = uiOptions.advanced == true,
+                advanced = true,
+                activityControls = {},
             },
             head = rgb(8, 8, 8),
             hint = theme.muted,
@@ -1486,8 +1480,9 @@ local farmConfig = ...
             ResetOnSpawn = false,
             DisplayOrder = 1000,
             ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-            IgnoreGuiInset = false,
+            IgnoreGuiInset = true,
         })
+        pcall(function() l.ScreenInsets = Enum.ScreenInsets.None end)
         local J = R("Frame", l, {
             Name = "Window",
             Size = UDim2.fromOffset(K, w),
@@ -1565,20 +1560,15 @@ local farmConfig = ...
             UDim2.fromOffset(50, 0), UDim2.fromOffset(78, 52), Enum.Font.BuilderSansExtraBold
         local GE = M(fE, uiOptions.version, 11, true)
         GE.Position, GE.Size = UDim2.fromOffset(130, 3), UDim2.fromOffset(56, 52)
-        local yE = M(fE, "", 16)
-        yE.Name, yE.Position, yE.Size, yE.Font =
-            "Title", UDim2.fromOffset(204, 0), UDim2.new(1, -650, 1, 0), i.bold
-        do
-            XE.Font, XE.TextSize, yE.Font, yE.TextSize = i.body, 16, i.body, 15
-        end
+        XE.Font, XE.TextSize = i.body, 16
         local IE = P(fE, "")
         IE.Position, IE.Size = UDim2.new(1, -42, 0, 11), UDim2.fromOffset(30, 30)
         local EE = P(fE, "?") or nil
         if EE then
             EE.Name, EE.Position, EE.Size = "Help", UDim2.new(1, -78, 0, 11), UDim2.fromOffset(30, 30)
-            EE.TextColor3, EE.TextSize, EE.Visible = theme.muted, 16, false
+            EE.TextColor3, EE.TextSize, EE.Visible = theme.text, 16, false
         end
-        h(IE, UDim2.fromOffset(12, 2), UDim2.fromOffset(9, 14), theme.muted)
+        h(IE, UDim2.fromOffset(12, 2), UDim2.fromOffset(9, 14), theme.text)
         uiResources.layout.rule = h(J, UDim2.new(1, 0, 0, 1), UDim2.fromOffset(0, 52), theme.border)
         uiResources.layout.bottom = h(J, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -36), theme.border)
         local kE = {
@@ -1922,7 +1912,7 @@ local farmConfig = ...
                 BorderSizePixel = 0,
                 Size = UDim2.fromOffset(I, I),
                 Image = y and ("rbxassetid://" .. y) or "",
-                ImageColor3 = E or theme.muted,
+                ImageColor3 = (E and E ~= theme.muted and E ~= theme.idle) and E or theme.text,
             })
         end
         function uiResources.row(L, y)
@@ -1976,7 +1966,7 @@ local farmConfig = ...
             local glyph = slot.glyph
             local id = slot.icon or uiResources.icons.box
             glyph.Image = "rbxassetid://" .. id
-            glyph.ImageColor3 = item ~= nil and theme.text or theme.muted
+            glyph.ImageColor3 = theme.text
             glyph.Size = UDim2.fromOffset(16, 16)
             return false
         end
@@ -2104,7 +2094,7 @@ local farmConfig = ...
                 AnchorPoint = Vector2.new(0, 0.5),
                 Position = UDim2.new(0, -28, 0.5, 0),
                 Image = "",
-                ImageColor3 = theme.muted,
+                ImageColor3 = theme.text,
             })
             local p = S(E, -15)
             p.Size, p.Position, p.Visible = UDim2.fromOffset(7, 7), UDim2.new(0, -15, 0.5, 5), false
@@ -2364,11 +2354,16 @@ local farmConfig = ...
                     if pos[1]<x or pos[2]>x+viewport then scroll((pos[1]+pos[2]-viewport)/2) end
                 end
             end
+            function layout.placePreferences()
+                local narrow = layout.mobile
+                local home = window.activeTab == "Dashboard"
+                preferences.Position = UDim2.new(1, narrow and (home and -201 or -238) or (home and -251 or -373), 0, narrow and 5 or 8)
+            end
             function layout.placeTabs()
                 local narrow=layout.mobile
                 local width=narrow and layout.width or K
                 local top=narrow and 48 or 56
-                preferences.Position=UDim2.new(1,narrow and -238 or -455,0,narrow and 5 or 8)
+                layout.placePreferences()
                 local height=52
                 rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.new(1,0,0,height)
                 viewport = width - 112
@@ -2506,8 +2501,6 @@ local farmConfig = ...
                     or (uiResources.layout.mounted and Enum.Font.BuilderSansMedium or i.body)
             end
             uiResources.layout.paintTabs()
-            yE.AutoLocalize = y ~= "Dashboard"
-            yE.Text = y
             if y == "Auto PnB" and (uiResources.layout.mounted and L.refreshSpot) then
                 L.refreshSpot()
             end
@@ -2543,9 +2536,8 @@ local farmConfig = ...
             J.Visible = true
             local I = O.Scale
             O.Scale = I * 0.94
-            J.Position = UDim2.new(0.5, 0, 0.5, 16)
+            J.Position = UDim2.fromScale(0.5, 0.5)
             H(O, { Scale = I }, 0.32, Enum.EasingStyle.Back)
-            H(J, { Position = UDim2.fromScale(0.5, 0.5) }, 0.3)
         end
         do
             local function L(L, y)
@@ -3307,6 +3299,9 @@ local farmConfig = ...
                     or ""
             uiResources.layout.owner, uiResources.layout.status, uiResources.layout.kind = p, y, E
             BE.Text = NE[p] or "Nexora"
+            if k and p and uiResources.layout.mounted then
+                uiResources.layout.rememberActivity(p)
+            end
         end
         local hE
         function window.SetProblem(L, y, I)
@@ -3736,6 +3731,9 @@ local farmConfig = ...
                     repaint = n,
                 })
                 z.row = I
+            end
+            if not p or y == "Auto Put Block" or y == "Auto Spam" then
+                uiResources.layout.activityControls[y] = z
             end
             if y == "Auto Spam" then
                 uiResources.layout.spam = z
@@ -4607,6 +4605,7 @@ local farmConfig = ...
             end
             function window.BindDashboard(L, I)
                 y.dashboard = I
+                I.start = y.startActivity
                 local players = game:GetService("Players")
                 local player = players.LocalPlayer
                 local frames, sampledAt = 0, os.clock()
@@ -4768,13 +4767,6 @@ local farmConfig = ...
                 return false
             end
             function y.updateHeader()
-                if y.mounted then
-                    o(
-                        yE,
-                        { TextSize = y.mobile and (window.activeTab == "Auto Plant/Harvest" and 16 or 19) or 22 }
-                    )
-                end
-                o(yE, { Visible = not y.mobile and not (eE[window.activeTab] and eE[window.activeTab].box.stateRow) })
                 local L = window.activeTab == "Dashboard"
                 if y.languageLast ~= language then
                     y.languageLast = language
@@ -4793,17 +4785,12 @@ local farmConfig = ...
                     end
                 end
                 y.expand.Visible, y.language.Visible = not L, true
-                y.modeBox.Visible, y.modeLabel.Visible = L, L and y.mobile == true
+                if y.placePreferences then y.placePreferences() end
                 if EE then
                     EE.Visible = L or uiResources.howto[window.activeTab] ~= nil
                 end
                 y.expand.Text = S() and "Buka semua" or "Ringkas"
                 y.language.Text = language:upper()
-                y.beginner.Visible, y.advancedButton.Visible = L, L
-                y.beginner.BackgroundTransparency = y.advanced and 1 or 0
-                y.advancedButton.BackgroundTransparency = y.advanced and 0 or 1
-                y.beginner.TextColor3 = y.advanced and theme.muted or theme.accent
-                y.advancedButton.TextColor3 = y.advanced and theme.accent or theme.muted
             end
             local function D(L, y, I, E, p, c, k, z, a)
                 local n = M(L, y, k + 2)
@@ -4851,31 +4838,6 @@ local farmConfig = ...
                     end
                     y.updateHeader()
                 end)
-                local function E(I)
-                    y.advanced = I
-                    U()
-                    y.updateHeader()
-                    if uiOptions.save then
-                        uiOptions.save("AdvancedView", I)
-                    end
-                end
-                y.modeBox = N(h(fE, UDim2.fromOffset(190, 36), UDim2.new(1, -407, 0, 10), rgb(20, 20, 20)))
-                Z(y.modeBox, 10)
-                F(y.modeBox)
-                y.modeLabel = N(D(fE, "Mode tampilan", 14, 111, 144, 30, 12, theme.muted))
-                y.beginner = t(y.modeBox, "Pemula", -186, 87, function()
-                    E(false)
-                end)
-                y.advancedButton = t(y.modeBox, "Lanjutan", -98, 94, function()
-                    E(true)
-                end)
-                y.beginner.Position, y.beginner.Size = UDim2.fromOffset(4, 4), UDim2.fromOffset(87, 28)
-                y.advancedButton.Position, y.advancedButton.Size =
-                    UDim2.fromOffset(93, 4), UDim2.fromOffset(93, 28)
-                for L, y in ipairs({ y.beginner, y.advancedButton }) do
-                    R("UIPadding", y, { PaddingLeft = UDim.new(0, 17) })
-                    H(y, L == 1 and "sprout" or "sliders", 13, -8, 7, theme.muted)
-                end
                 local p = A(y.expand, -5)
                 p.Rotation = 180
                 local z = A(y.expand, -5)
@@ -4886,17 +4848,14 @@ local farmConfig = ...
                 R("UIPadding", y.language, { PaddingLeft = UDim.new(0, 16) })
                 local a = h(y.language, UDim2.fromOffset(14, 14), UDim2.fromOffset(-14, 11))
                 Z(a, 7)
-                F(a, theme.muted)
+                F(a, theme.text)
                 local n = h(a, UDim2.fromOffset(6, 14), UDim2.fromOffset(4, 0))
                 Z(n, 4)
-                F(n, theme.muted)
-                h(a, UDim2.fromOffset(14, 1), UDim2.fromOffset(0, 7), theme.muted)
+                F(n, theme.text)
+                h(a, UDim2.fromOffset(14, 1), UDim2.fromOffset(0, 7), theme.text)
                 y.helpRing = N(h(EE, UDim2.fromOffset(14, 14), UDim2.fromOffset(8, 8)))
                 Z(y.helpRing, 7)
-                F(y.helpRing, theme.muted)
-                for L, y in ipairs({ y.beginner, y.advancedButton }) do
-                    y.BackgroundColor3, y.AutoButtonColor = rgb(65, 65, 65), false
-                end
+                F(y.helpRing, theme.text)
             end
             function y.toast(L)
                 y.toastId = (y.toastId or 0) + 1
@@ -4922,11 +4881,6 @@ local farmConfig = ...
                     TextSize = 23,
                 })
                 o(GE, { Position = UDim2.fromOffset(141, 2), TextSize = 13 })
-                o(yE, {
-                    TextSize = 19,
-                    Font = Enum.Font.BuilderSansExtraBold,
-                    TextTruncate = Enum.TextTruncate.AtEnd,
-                })
                 o(IE, { Position = UDim2.new(1, -87, 0, 13), BackgroundTransparency = 1 })
                 o(EE, { Position = UDim2.new(1, -129, 0, 13), BackgroundTransparency = 1 })
                 o(y.bottom, { Visible = false })
@@ -4970,6 +4924,7 @@ local farmConfig = ...
                     y = E(I.y),
                     minimized = I.minimized == true,
                     folded = I.folded == true,
+                    lastActivity = type(I.lastActivity) == "string" and I.lastActivity or nil,
                 }
                 function y.saveHud()
                     if not y.mounted or not y.hud then
@@ -4981,6 +4936,61 @@ local farmConfig = ...
                         uiOptions.save("MiniHudState", table.clone(I))
                     end
                 end
+            end
+            -- Resolve only registered UI controls. Saved JSON never supplies a callback.
+            function y.activityControl(key)
+                local owner = (key == "harvest" or key == "both") and "plant" or key == "put" and "kerja" or key
+                local tab = NE[owner]
+                local page = tab and eE[tab]
+                if not page or page.locked then return nil end
+                local controls = y.activityControls
+                if key == "put" then return controls["Auto Put Block"], owner end
+                if key == "harvest" then return controls["Auto Harvest"], owner end
+                if owner == "plant" then return controls["Auto Plant"], owner end
+                local box = page.box
+                return controls[tab] or box.primaryToggle or (#box.starts == 1 and box.starts[1] or nil), owner
+            end
+            function y.rememberActivity(owner)
+                local key = owner
+                local controls = y.activityControls
+                if owner == "plant" then
+                    local plant, harvest = controls["Auto Plant"], controls["Auto Harvest"]
+                    if harvest and harvest.Value then
+                        key = plant and plant.Value and "both" or "harvest"
+                    elseif not (plant and plant.Value) then
+                        return
+                    end
+                elseif owner == "kerja" and controls["Auto Put Block"] and controls["Auto Put Block"].Value then
+                    key = "put"
+                end
+                if y.hudState.lastActivity ~= key and y.activityControl(key) then
+                    y.hudState.lastActivity = key
+                    y.saveHud()
+                end
+            end
+            function y.lastActivity()
+                local key = y.hudState.lastActivity
+                local control, owner = y.activityControl(key)
+                if not control then
+                    key = uiOptions.rotationLocked and "autofarm" or "rotation"
+                    control, owner = y.activityControl(key)
+                end
+                return key, owner, control
+            end
+            function y.startActivity()
+                if y.starting or y.kind == "run" or y.kind == "wait" then return end
+                local key, owner, control = y.lastActivity()
+                if not control or not window.alive then return end
+                y.starting = true
+                local ok, err = pcall(function()
+                    control:Set(true)
+                    if key == "both" and control.Value then
+                        local harvest = y.activityControls["Auto Harvest"]
+                        if harvest and not harvest.Value then harvest:Set(true) end
+                    end
+                end)
+                if not ok then window:Notify(tostring(err), owner) end
+                task.delay(0.5, function() y.starting = false end)
             end
             local function tE(L)
                 if not y.mounted or not y.hud then
@@ -5124,12 +5134,21 @@ local farmConfig = ...
                 local row = j(L, 0, 0, 0, 78, theme.base)
                 row.Name = "SessionStats"
                 y.stats, y.cells, y.metrics = {}, {}, row
-                local icons = { "clock", "gem", "bars", "users", "gauge" }
-                for index, label in ipairs({ "Durasi sesi", "Gems bersih", "Ping", "Pemain aktif", "FPS" }) do
+                local icons = { "clock", "gem", "signal", "users", "gauge" }
+                for index, label in ipairs({ "Session", "Gems", "Ping", "Pemain aktif", "FPS" }) do
                     local cell = h(row, UDim2.fromScale(0.2, 1))
                     local divider = h(cell, UDim2.new(0, 1, 1, 0), nil, theme.border)
                     divider.Name = "Divider"
-                    H(cell, icons[index], 14, 12, 2, theme.muted)
+                    if icons[index] == "signal" then
+                        local signal = h(cell, UDim2.fromOffset(14, 14), UDim2.fromOffset(12, 2))
+                        signal.Name = "Signal"
+                        for bar = 0, 3 do
+                            local height = 3 + bar * 3
+                            Z(h(signal, UDim2.fromOffset(2, height), UDim2.fromOffset(bar * 4, 13 - height), theme.text), 1)
+                        end
+                    else
+                        H(cell, icons[index], 14, 12, 2, theme.text)
+                    end
                     local caption = D(cell, label, 31, 0, -33, 18, 12, theme.muted)
                     caption.TextScaled = true
                     R("UITextSizeConstraint", caption, { MinTextSize = 10, MaxTextSize = 14 })
@@ -5218,7 +5237,7 @@ local farmConfig = ...
                 y.hudHint.Text = a:gsub("[\r\n]+", " ")
                 y.hudHint.Size = UDim2.fromOffset(n and 211 or 280, 20)
                 y.hudFill.Size = UDim2.fromScale(math.clamp(n or 0, 0, 1), 1)
-                if not n and (not y.owner and y.farmData) then
+                if not n and y.current == "Auto Rotasi" and y.kind == "off" and y.farmData then
                     a = string.format(
                         language == "en" and "%d of %d worlds ready" or "%d dari %d world siap",
                         y.ready or 0,
@@ -5288,7 +5307,6 @@ local farmConfig = ...
                     h(logo, UDim2.fromScale(.3, .3), UDim2.fromScale(.35, .35), theme.base)
                     y.handle = window:Literal(D(y.farm, "", 0, 0, 180, 22, 15, theme.text, i.bold))
                     y.greeting = window:Literal(D(y.farm, "", 0, 0, 220, 54, 44, theme.text, Enum.Font.BuilderSansExtraBold))
-                    y.nameCaption = D(y.farm, "Nama Growblox", 0, 0, 180, 21, 14, theme.muted, i.bold)
                     y.whereIcon = h(y.farm, UDim2.fromOffset(9, 9), nil, theme.run)
                     Z(y.whereIcon, 5)
                     y.where = window:Literal(D(y.farm, "", 0, 0, 220, 23, 14, theme.text, i.bold))
@@ -5298,10 +5316,10 @@ local farmConfig = ...
                             table.concat({
                                 "Nexora " .. uiOptions.version,
                                 y.handle.Text,
-                                "Growblox  ·  " .. y.greeting.Text,
+                                y.greeting.Text,
                                 "",
                                 "World  ·  " .. p.world.Text,
-                                window:Translate("Durasi sesi") .. "  ·  " .. p.uptime.Text,
+                                "Session" .. "  ·  " .. p.uptime.Text,
                                 window:Translate("Fitur aktif")
                                     .. ("  ·  " .. (p.feature and p.feature.Text or "—")),
                                 window:Translate("Perangkat")
@@ -5317,7 +5335,7 @@ local farmConfig = ...
                     g.Text = "Info"
                     local x = j(k, 0, 151, 0, 115, theme.base)
                     x.Name, y.sessionCard = "Session", x
-                    y.activityTitle = D(x, "Aktivitas saat ini", 16, 10, 190, 22, 13, theme.muted, i.bold)
+                    y.activityTitle = D(x, "Aktivitas terakhir", 16, 10, 190, 22, 13, theme.muted, i.bold)
                     y.stopButton = P(x,"Berhenti")
                     y.stopButton.BackgroundColor3 = theme.base
                     F(y.stopButton,uiResources.stopEdge)
@@ -5333,8 +5351,8 @@ local farmConfig = ...
                     Z(y.tag, 13)
 
                     y.summary = D(x, "", 71, 39, -230, 18, 13, theme.muted)
-                    local Y = t(x, "Buka fitur", -133, 116, function()
-                        window:SelectTab(y.current or "Auto Rotasi")
+                    local Y = t(x, "Mulai", -133, 116, function()
+                        if y.dashboard.start then y.dashboard.start() end
                     end)
                     y.go = Y
                     Y.Font = Enum.Font.BuilderSansExtraBold
@@ -5374,9 +5392,12 @@ local farmConfig = ...
                 z.avatar.Visible = not hidden
                 y.handle.Text = hidden and "@******" or "@" .. (p.username or "—")
                 y.greeting.Text = hidden and "******" or (p.gameName or "—")
-                y.current = NE[y.owner] or (uiOptions.rotationLocked and "Auto PnB" or "Auto Rotasi")
+                local live = y.kind == "run" or y.kind == "wait"
+                local key, owner, control = y.lastActivity()
+                y.current = (live and NE[y.owner]) or NE[owner] or (uiOptions.rotationLocked and "Auto PnB" or "Auto Rotasi")
                 y.featureIcon.Image = kE[y.current] or kE.Dashboard
-                y.activity.Text = y.current
+                local labels = { plant = "Auto Plant", harvest = "Auto Harvest", put = "Auto Put Block" }
+                y.activity.Text = (y.current == NE[owner] and labels[key]) or y.current
                 local a = y.kind or "off"
                 y.tag.Text = ((language == "en" and {
                     off = "Idle",
@@ -5388,18 +5409,16 @@ local farmConfig = ...
                 y.tag.TextColor3 = (a == "run" or a == "error") and theme.base or theme.text
                 y.fill.BackgroundColor3 = a == "run" and theme.run or theme.muted
                 y.hudFill.BackgroundColor3 = y.fill.BackgroundColor3
-                y.stopButton.Visible = (a == "run" or a == "wait") and type(p.stop) == "function"
-                if not y.mobile then
-                    y.go.Position = UDim2.new(1, -151, 0, y.stopButton.Visible and 10 or 32)
-                end
+                y.stopButton.Visible = live and type(p.stop) == "function"
+                y.go.Visible = not live and control ~= nil
                 if y.surgNote then
                     y.surgNote.Text = y.owner == "surg" and (a ~= "off" and y.tag.Text) or translate("Nonaktif")
                 end
 
                 y.where.Text = p.world.Text .. ("   ·   " .. window:Translate("Terhubung"))
-                y.summary.Text = y.owner and y.status
+                y.summary.Text = (live or a == "error") and y.status
                     or (
-                        y.farmData
+                        y.current == "Auto Rotasi" and y.farmData
                             and string.format(
                                 language == "en" and "World %d of %d  ·  %s" or "World %d dari %d  ·  %s",
                                 y.farmData.index or 1,
@@ -5846,7 +5865,7 @@ local farmConfig = ...
                                 }
                             end
                             Y = m == "Auto"
-                            k.mark.ImageColor3 = not N and p.muted or L and p.accent or p.wait
+                            k.mark.ImageColor3 = theme.text
                             k.mark.Image = "rbxassetid://"
                                 .. (L and uiResources.icons.check or uiResources.icons.pin)
                             k.title.Text, k.title.TextColor3 = a, N and p.text or p.muted
@@ -5854,8 +5873,8 @@ local farmConfig = ...
                             k.spot.Text = m == "—" and "PnB · Atur" or "(" .. (m .. ")")
                             J(k.store, n ~= "—" and e ~= "—")
                             J(k.spot, m ~= "—")
-                            k.archive.ImageColor3 = (n == "—" or e == "—") and p.wait or p.muted
-                            k.pin.ImageColor3 = m == "—" and p.wait or p.muted
+                            k.archive.ImageColor3 = theme.text
+                            k.pin.ImageColor3 = theme.text
                             k.spot.Visible = not Y
                             k.up.Visible = y > 1
                             k.row.Size = UDim2.new(1, 0, 0, I and 80 or 38)
@@ -6026,7 +6045,7 @@ local farmConfig = ...
                 local p = E
                 local c = L.left
                 local k = y.mobile and 100 or 108
-                local z = I and (y.mobile and 154 or 122) or k + 62
+                local z = I and (k + 14) or k + 62
                 local a = L.box
                 if L.bar then
                     L.bar.Position, L.bar.Size =
@@ -6060,8 +6079,6 @@ local farmConfig = ...
                         R("UIListLayout",pane,{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,12)})
                         R("UIPadding",pane,{PaddingLeft=UDim.new(0,2),PaddingRight=UDim.new(0,6),PaddingTop=UDim.new(0,2)})
                         L.statusPane=N(pane)
-                        local heading=M(pane,a.tab,22)
-                        heading.Font,heading.Size,heading.LayoutOrder=i.bold,UDim2.new(1,0,0,32),0
                         local headingBar=h(I,UDim2.new(1,0,0,28))
                         headingBar.LayoutOrder=-1
                         L.statusHeading=N(headingBar)
@@ -6132,12 +6149,11 @@ local farmConfig = ...
                 if y.bannerTint then
                     y.bannerTint.Offset = Vector2.new(mobile and 0.18 or -0.12, 0)
                 end
-                y.handle.Position, y.handle.Size = UDim2.new(0, left, 0.5, -62), UDim2.fromOffset(mobile and width - 78 or width, 23)
-                y.greeting.Position, y.greeting.Size = UDim2.new(0, left, 0.5, -39), UDim2.fromOffset(width, 52)
+                y.handle.Position, y.handle.Size = UDim2.new(0, left, 0.5, -51), UDim2.fromOffset(mobile and width - 78 or width, 23)
+                y.greeting.Position, y.greeting.Size = UDim2.new(0, left, 0.5, -28), UDim2.fromOffset(width, 52)
                 y.greeting.TextSize = mobile and 31 or 44
-                y.nameCaption.Position = UDim2.new(0, left, 0.5, 13)
-                y.whereIcon.Position = UDim2.new(0, left, 0.5, 46)
-                y.where.Position, y.where.Size = UDim2.new(0, left + 17, 0.5, 39), UDim2.fromOffset(width - 17, 23)
+                y.whereIcon.Position = UDim2.new(0, left, 0.5, 32)
+                y.where.Position, y.where.Size = UDim2.new(0, left + 17, 0.5, 25), UDim2.fromOffset(width - 17, 23)
                 y.metrics.Position, y.metrics.Size = UDim2.fromOffset(0, banner + 12), UDim2.new(1, 0, 0, stats)
                 for index, cell in ipairs(y.cells) do
                     local second = narrow and index > 2
@@ -6162,10 +6178,9 @@ local farmConfig = ...
                 y.percent.Position = UDim2.new(1, mobile and -16 or -169, 0, mobile and 85 or 33)
                 y.fill.Parent.Position = UDim2.fromOffset(mobile and 16 or 365, mobile and 111 or 64)
                 y.fill.Parent.Size = UDim2.new(1, mobile and -32 or -534, 0, 6)
-                y.go.Position = mobile and UDim2.fromOffset(16,126) or UDim2.new(1,-151,0,10)
-                y.stopButton.Position = mobile and UDim2.new(.5,5,0,126) or UDim2.new(1,-151,0,55)
-                y.go.Size = mobile and UDim2.new(.5,-21,0,39) or UDim2.fromOffset(135,39)
-                y.stopButton.Size = y.go.Size
+                y.go.Position = mobile and UDim2.fromOffset(16,126) or UDim2.new(1,-151,0,32)
+                y.go.Size = mobile and UDim2.new(1,-32,0,39) or UDim2.fromOffset(135,39)
+                y.stopButton.Position, y.stopButton.Size = y.go.Position, y.go.Size
             end
 
             function y.resize(L)
@@ -6186,14 +6201,8 @@ local farmConfig = ...
                 end
                 o(fE, { Size = UDim2.new(1, 0, 0, a) })
                 o(y.rule, { Position = UDim2.fromOffset(0, a - 1) })
-                o(yE, {
-                    Position = UDim2.fromOffset(E and 45 or 203, 0),
-                    Size = UDim2.new(1, I and -238 or -539, 1, 0),
-                    TextSize = I and (window.activeTab == "Auto Plant/Harvest" and 16 or 19) or 22,
-                })
                 o(y.logo, { Visible = true, Position = UDim2.fromOffset(E and 10 or 16,E and 10 or 14) })
                 o(XE, { Visible = true, TextSize = E and 19 or 23, Position = UDim2.fromOffset(E and 43 or 52,0), Size = UDim2.fromOffset(88,a) })
-                o(yE, { Visible = not E and not (eE[window.activeTab] and eE[window.activeTab].box.stateRow) })
                 o(GE, { Visible = not E })
                 o(IE, { Position = UDim2.new(1, E and -74 or -87, 0, E and 9 or 13) })
                 o(EE, { Position = UDim2.new(1, E and -112 or -129, 0, E and 9 or 13) })
@@ -6204,8 +6213,6 @@ local farmConfig = ...
                 y.expand.Position = UDim2.new(1, I and -196 or -328, 0, E and 8 or 12)
                 y.expand.Size = UDim2.fromOffset(I and 34 or 112, 31)
                 y.expand.TextTransparency = I and 1 or 0
-                y.modeBox.Position = I and UDim2.new(1, -201, 0, 108) or UDim2.new(1, -407, 0, 10)
-                y.modeLabel.Visible = I and window.activeTab == "Dashboard"
                 y.placeTabs()
                 if y.sizeFields then
                     y.sizeFields(I)
