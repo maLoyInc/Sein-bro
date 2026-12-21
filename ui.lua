@@ -5271,10 +5271,10 @@ local farmConfig = ...
                     local ok, uri = pcall(function()
                         local asset = getcustomasset or getsynasset
                         if not asset or not writefile then return end
-                        local file = "Nexora-winterfest-ab948e9a.jpg"
+                        local file = "Nexora-winterfest-a868a797.jpg"
                         if not (isfile and isfile(file)) then
-                            local bytes = game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-winterfest-ab948e9a.jpg")
-                            if #bytes ~= 452468 or bytes:sub(1, 2) ~= string.char(255, 216) then return end
+                            local bytes = game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-winterfest-a868a797.jpg")
+                            if #bytes ~= 579366 or bytes:sub(1, 2) ~= string.char(255, 216) then return end
                             writefile(file, bytes)
                         end
                         return asset(file)
