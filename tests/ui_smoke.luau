@@ -1,0 +1,290 @@
+-- Used by tests/ui_contract.py --luau. Simulates events and UI structure only.
+-- No network, game bindings, or executor are used. This does not render Roblox pixels.
+local function noop() end
+local function signal()
+    local callbacks = {}
+    return {
+        Connect = function(_, fn)
+            callbacks[fn] = true
+            return {Disconnect = function() callbacks[fn] = nil end}
+        end,
+        Fire = function(_, ...)
+            for fn in pairs(callbacks) do fn(...) end
+        end,
+    }
+end
+local Enum = setmetatable({}, {__index = function(_, kind)
+    return setmetatable({}, {__index = function(_, key) return kind .. "." .. key end})
+end})
+local Vector2 = {new = function(x, y) return {X=x or 0,Y=y or 0} end}
+local UDim = {new = function(x,y) return {Scale=x or 0,Offset=y or 0} end}
+local UDim2 = {
+    new = function(x,a,y,b) return {X=UDim.new(x,a),Y=UDim.new(y,b)} end,
+    fromScale = function(x,y) return {X=UDim.new(x,0),Y=UDim.new(y,0)} end,
+    fromOffset = function(x,y) return {X=UDim.new(0,x),Y=UDim.new(0,y)} end,
+}
+local Color3 = {fromRGB = function(r,g,b) return {R=r/255,G=g/255,B=b/255} end,
+                new = function(r,g,b) return {R=r,G=g,B=b} end}
+local ColorSequence = {new = function(a,b) return {a,b} end}
+local task = {spawn=function(f) f() end,delay=noop}
+local signals = {}
+for name in string.gmatch('Activated InputBegan InputEnded InputChanged MouseEnter MouseLeave Destroying FocusLost Focused RenderStepped MouseButton1Click Changed', '%S+') do signals[name]=true end
+local methods = {}
+function methods:FindFirstChild(name, recurse)
+    for _,child in ipairs(self.children) do
+        if child.Name==name then return child end
+        if recurse then
+            local result = child:FindFirstChild(name, true)
+            if result then return result end
+        end
+    end
+end
+function methods:IsA(kind)
+    return self.ClassName==kind or (kind=='GuiObject' and not self.ClassName:match('^UI') and self.ClassName~='ScreenGui')
+end
+function methods:FindFirstChildOfClass(kind)
+    for _,child in ipairs(self.children) do if child.ClassName==kind then return child end end
+end
+function methods:GetPropertyChangedSignal(name)
+    self.events[name]=self.events[name] or signal()
+    return self.events[name]
+end
+function methods:GetChildren() return table.clone(self.children) end
+function methods:GetDescendants()
+    local t={}
+    for _,child in ipairs(self.children) do
+        table.insert(t,child)
+        for _,desc in ipairs(child:GetDescendants()) do table.insert(t,desc) end
+    end
+    return t
+end
+function methods:ClearAllChildren()
+    for _,c in ipairs(self:GetChildren()) do c:Destroy() end
+end
+function methods:Destroy() self.Destroying:Fire() self.Parent=nil self:ClearAllChildren() end
+local Instance = {}
+function Instance.new(kind)
+    local props = {ClassName=kind, Name=kind, Position=UDim2.new(),Size=UDim2.new(), AnchorPoint=Vector2.new(),
+        TextBounds=Vector2.new(55,17),AbsolutePosition=Vector2.new(),AbsoluteSize=Vector2.new(),Text="",Image="",TextSize=14,
+        LayoutOrder=0,Visible=true,Rotation=0,BackgroundTransparency=0,TextTransparency=0,Scale=1}
+    local obj = {children={},events={},props=props}
+    return setmetatable(obj, {
+        __index=function(self,key)
+            if methods[key] then return methods[key] end
+            if props[key]~=nil then return props[key] end
+            if signals[key] then return self:GetPropertyChangedSignal(key) end
+            return self:FindFirstChild(key)
+        end,
+        __newindex=function(self,key,value)
+            if props[key]==value then return end
+            if key=='Parent' then
+                local old=props.Parent
+                if old then table.remove(old.children,table.find(old.children,self)) end
+                if value then table.insert(value.children,self) end
+            end
+            props[key]=value
+            if self.events[key] then self.events[key]:Fire() end
+        end,
+    })
+end
+local gui=Instance.new('PlayerGui')
+local camera=Instance.new('Camera')
+camera.ViewportSize=Vector2.new(1366,768)
+local workspace = {CurrentCamera=camera}
+local player={Name="TestUser",GetAttribute=function() return "PlayerOne" end,WaitForChild=function() return gui end}
+local services={
+    Players={LocalPlayer=player,GetPlayers=function()return {player}end},
+    TextService={GetTextSize=function(_,v,size) return Vector2.new(#v*size*.53,size) end},
+    UserInputService=Instance.new('UserInputService'),TweenService={},RunService=Instance.new('RunService')
+}
+local game={GetService=function(_,name) return assert(services[name], name) end}
+local clock=0
+local os={clock=function() clock+=1 return clock end}
+local function build(...)
+-- INSERT_UI_MODULE
+end
+local factory = build({breathe=noop})
+local function test(locked, censor)
+    local saved={}
+    local hub=factory({rotationLocked=locked,version="v4.54",language="id",hudState={lastActivity="move",censorNames=censor},
+        save=function(key,value)saved[key]=value end,canCheck=function()return true end})
+    local root=assert(gui:FindFirstChild('SeinUI'))
+    local frame=assert(root.Window)
+    local profile={card=hub:Card("Profil","Dashboard","left"),session=hub:Card("Sesi","Dashboard","left"),stop=noop}
+    profile.profile=hub:Profile(profile.card,"mock-avatar","Player","User","account")
+    profile.language=hub:Dropdown("Bahasa / Language",{{value='id',label="Indonesia"},{value='en',label="English"}},'id',function(v) hub:SetLanguage(v) end,"Dashboard",profile.session)
+    profile.feature,profile.uptime=hub:Pair(profile.session,"Fitur aktif","Tidak ada","Lama sesi","01:02:03")
+    profile.device,profile.world=hub:Pair(profile.session,"Perangkat","PC","World","SUNRISE")
+    profile.read=function()return 1123,.041 end
+    hub:BindDashboard(profile)
+    hub:Appearance()
+    local privacy=hub:SidebarToggle("Sensor nama",function(on) profile.profile.avatar.Image=on and "" or "mock-avatar" end)
+    privacy:Set(true)
+    assert(privacy.Value == censor)
+    hub:SidebarButton("Unload skrip",noop)
+    for idx,name in ipairs({"Perlindungan","Performa","Webhook Discord","Pemain lain","Berhenti otomatis","Penyimpanan akun"}) do
+        local card=hub:Card(name,"Misc",idx<=3 and "left" or "right")
+        hub:Toggle("Test",noop,"Misc",card,"Test note")
+        hub:Slider("Timer berhenti (menit, 0 = mati)",0,100,1,10,noop,"Misc",card)
+    end
+    local from=hub:Card("Daftar world","Auto Move","right")
+    local loop=hub:Card("Batas loop","Auto Move","right")
+    hub:Input("Loop","0",noop,"Auto Move",loop)
+    local infoRow
+    for _,key in ipairs({"Asal","Tujuan"}) do
+        hub:Input(key,"WORLD",noop,"Auto Move",from,{{"Warp",noop,hub.icons.send}})
+        local _, _, _, row = hub:Info(from,"Petak "..key:lower(),"ready",{icon=hub.icons.locate},{{"Pilih petak",noop,hub.icons.locate}})
+        infoRow = row
+        hub:Info(from,"Door "..key:lower(),"ready",{icon=hub.icons.flag},{{"Pilih door",noop,hub.icons.locate}})
+    end
+    hub:Toggle("Door to door",noop,"Auto Move",from,"Door setting")
+    local tabs={"Profile","Auto Rotasi","Build Dirt Farm","Auto PnB","Auto Plant/Harvest","Clear World","Auto Kerja","Auto Buy Pack","Auto Drop","Auto Fishing","Auto Surg","Growscan","Auto Spam","Config"}
+    local starts, stops = 0, 0
+    for _,tab in ipairs(tabs) do
+        if tab~="Profile" and tab~="Config" and tab~="Growscan" and tab~="Auto Spam" then
+            local key = tab == "Auto Drop" and "Auto Move" or tab
+            hub:Button("Stop", function() stops += 1 end, true, key)
+            hub:Toggle(key, function() starts += 1 end, key)
+        end
+    end
+    for _,name in ipairs({"Pilih Block / Seed","Mode panen","Mode PnB"}) do
+        hub:Dropdown(name,{{value=1,label="Dirt"}},1,noop,"Auto Rotasi")
+    end
+    for _,name in ipairs({"Mode PnB","Peran akun","Pilih block"}) do
+        hub:Dropdown(name,{{value=1,label="Dirt"}},1,noop,"Auto PnB")
+    end
+    for _,pair in ipairs({{"Auto Kerja","HL pengecualian"},{"Auto Fishing","Tempat memancing"},{"Growscan","Scan world"},{"Growscan","Hasil scan"},{"Auto Surg","Petak & stok"},{"Auto Spam","Auto Spam"},{"Auto Spam","Daftar pesan"},{"Auto Spam","Status"},{"Auto Spam","Auto Colour"},{"Auto Spam","Template pesan"}}) do
+        hub:Card(pair[2],pair[1],"left")
+    end
+    hub:Reveal()
+    assert(hub.selectedTab=="Profile" and frame.Visible)
+    local nav=assert(frame.TopFeatureNavigation)
+    local function find(name) return assert(frame:FindFirstChild(name,true),name) end
+    local home = find("NexoraProfile")
+    local function buttonText(parent, text)
+        for _, child in ipairs(parent:GetDescendants()) do
+            if child:IsA("TextButton") and child.Text == text then return child end
+        end
+        error("Missing action " .. text)
+    end
+    assert(starts == 0 and stops == 0)
+    buttonText(home, "Mulai").Activated:Fire()
+    assert(starts == 1)
+    local actions = assert(infoRow.RowActions)
+    actions.AbsoluteSize = Vector2.new(190, 30)
+    infoRow.AbsoluteSize = Vector2.new(305, 68)
+    assert(actions.Position.Y.Scale == 1, "Stack long actions on small cards")
+    infoRow.AbsoluteSize = Vector2.new(605, 68)
+    assert(actions.Position.Y.Scale == 0.5, "Align actions to the right on wide cards")
+    local fold = assert(from:FindFirstChild("Fold", true))
+    fold.Activated:Fire()
+    assert(from.ClipsDescendants and from.Size.Y.Offset > 0)
+    fold.Activated:Fire()
+    assert(not from.ClipsDescendants)
+    hub:SetLayout(true)
+    assert(hub:IsR3())
+    for old, current in pairs({Dashboard="Profile", Misc="Config", ["Auto Move"]="Auto Drop"}) do
+        hub:SelectTab(old)
+        assert(hub.selectedTab == current and hub.activeTab == old)
+        assert(hub:Translate(old) == current)
+    end
+    hub:SelectTab("Auto Drop")
+    local page = find("AutoDropPage")
+    buttonText(page, "Mulai").Activated:Fire()
+    assert(starts == 2)
+    hub:SetStatus("Test", "World", "run", "move", "00:00:10")
+    buttonText(page, "Stop").Activated:Fire()
+    assert(stops == 1)
+    assert(profile.profile.avatar.Visible==not censor)
+    assert(hub:TabName("move")=="Auto Move" and hub:TabName("misc")=="Misc")
+    assert(hub:TabName("dashboard")=="Dashboard")
+    assert(hub:Translate("Pilih petak Auto Move · TEST") == "Pilih petak Auto Drop · TEST")
+    assert(hub:Translate("Buka tab Misc") == "Buka tab Config")
+    assert(hub:Translate("Estimasi move") == "Estimasi drop")
+    for _,size in ipairs({{1366,768},{375,812},{320,568},{844,390},{740,740},{640,360},{1024,768}}) do
+        services.UserInputService.TouchEnabled = size[1] < 900
+        camera.ViewportSize = Vector2.new(size[1], size[2])
+        local scale = frame:FindFirstChildOfClass("UIScale").Scale
+        assert(frame.Size.X.Offset * scale <= size[1])
+        assert(frame.Size.Y.Offset * scale <= size[2])
+        local cfg = find("ConfigPage")
+        if cfg.ConfigDetails.Visible then
+            local left = cfg.FeatureContent
+            assert(left.Position.X.Offset + left.Size.X.Offset < cfg.ConfigDetails.Position.X.Offset)
+        end
+        assert(page.FeatureStatus.Visible ~= (frame.Size.X.Offset < 760))
+        for _,lang in ipairs({"id","en"}) do
+            hub:SetLanguage(lang)
+            for _,tab in ipairs(tabs) do
+                local button=find(tab)
+                assert(#button.FeatureIcon:GetChildren()>0,tab)
+                local prev=hub.selectedTab
+                button.Activated:Fire()
+                if locked and (tab=="Auto Rotasi" or tab=="Auto Buy Pack") then
+                    assert(hub.selectedTab==prev)
+                else
+                    assert(hub.selectedTab==tab,tab)
+                    assert(button.Parent == nav.Tabs, tab)
+                    local right = button.Position.X.Offset + button.Size.X.Offset + nav.Tabs.Position.X.Offset
+                    assert(right < frame.Size.X.Offset + nav.SearchTabs.Position.X.Offset, tab)
+                    local pages=0
+                    for _,p in ipairs(frame:GetChildren()) do
+                        if p.Name:match("Page$") and p.Visible then pages+=1 end
+                    end
+                    assert(pages==1,tab)
+                    if tab=="Profile" or tab=="Auto Drop" or tab=="Config" then
+                        assert(button.FeatureTitle.Text==tab,button.FeatureTitle.Text)
+                    end
+                end
+            end
+            assert(find("ConfigDetails").Visible==(frame.Size.X.Offset==1000))
+            assert(profile.language.row.Parent.Parent==find("ConfigPage").FeatureContent)
+            nav.MoreTabs.Activated:Fire()
+            assert(frame.MoreTabsMenu.Visible)
+            frame.DismissMoreTabs.Activated:Fire()
+            assert(not frame.MoreTabsMenu.Visible)
+        end
+    end
+    find("OpenSettings").Activated:Fire()
+    assert(hub.selectedTab=="Config")
+    hub:SetStatus("Auto Move aktif","World","run","move","00:00:10")
+    hub:UpdateHome()
+    assert(root.Restore:FindFirstChildOfClass("TextLabel").Text=="Auto Drop")
+    for _, obj in ipairs(frame:GetDescendants()) do
+        if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+            assert(not obj.Text:find("Auto Move", 1, true), obj.Text)
+        end
+    end
+    hub:SetStatus("Siap","","off",nil)
+    hub:UpdateHome()
+    privacy:Set(not censor)
+    assert(saved.MiniHudState.censorNames==not censor)
+    assert(profile.profile.avatar.Visible==censor)
+    hub:SetVisible(false)
+    assert(root.Restore.Visible and not frame.Visible)
+    hub:SetVisible(true)
+    hub:SetLanguage("id")
+    hub:SelectTab("Profile")
+    nav.SearchTabs.Activated:Fire()
+    local picker = find("SeinPicker")
+    find("Filter").Text = "drop"
+    local matches = 0
+    for _, choice in ipairs(find("SheetList"):GetChildren()) do
+        if choice.Name == "Choice" and choice.Visible then
+            matches += 1
+            assert(choice:FindFirstChildOfClass("TextLabel").Text == "Auto Drop")
+            choice.Activated:Fire()
+        end
+    end
+    assert(matches == 1)
+    buttonText(picker, "Pakai").Activated:Fire()
+    assert(hub.selectedTab == "Auto Drop" and not picker.Parent)
+    find("Help").Activated:Fire()
+    assert(find("SeinHelp"))
+    assert(starts == 2 and stops == 1)
+    print("PASS UI mount, 14 tabs, two languages, seven viewports, status, search, privacy, HUD. locked",locked)
+    hub:Destroy()
+    assert(not hub.alive)
+end
+test(false, true)
+test(true, false)
