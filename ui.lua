@@ -2234,17 +2234,11 @@ local farmConfig = ...
             local rail = R("Frame",J,{
                 Name="NexoraNavigation", BackgroundColor3=theme.base, BorderSizePixel=0, ZIndex=7,
             })
-            local strip = R("ScrollingFrame",rail,{
-                Name="Tabs", CanvasPosition=Vector2.new(), Active=true, BackgroundTransparency=1, BorderSizePixel=0,
-                ScrollingDirection=Enum.ScrollingDirection.X, ScrollBarThickness=0,
-                CanvasSize=UDim2.new(), ClipsDescendants=true,
+            local strip = R("Frame",rail,{
+                Name="Tabs", BackgroundTransparency=1, BorderSizePixel=0, ClipsDescendants=true,
             })
-            local positions, outlines, pads = {}, {}, {}
-            local span, viewport = 0,0
-            local function scroll(x)
-                strip.CanvasPosition=Vector2.new(math.clamp(x,0,math.max(0,span-viewport)),0)
-            end
-            -- Use the existing searchable chooser so locks and translations stay in sync.
+            local outlines, captions, strokes, lockBadges = {}, {}, {}, {}
+            local overflowCount = 0
             local search = P(rail,"")
             search.Name = "SearchTabs"
             search.Size,search.Position = UDim2.fromOffset(40,40),UDim2.new(1,-94,0,6)
@@ -2252,18 +2246,57 @@ local farmConfig = ...
             F(search)
             local lens = uiResources.icon(search,uiResources.icons.search,18,theme.text)
             lens.Position,lens.AnchorPoint = UDim2.fromScale(.5,.5),Vector2.new(.5,.5)
-            local nextPage=P(rail,"")
-            nextPage.Name="NextTabs"
-            nextPage.Position,nextPage.Size=UDim2.new(1,-48,0,6),UDim2.fromOffset(40,40)
-            nextPage.BackgroundColor3=theme.base
-            F(nextPage)
-            for _,direction in ipairs({-1,1}) do
-                local edge=h(nextPage,UDim2.fromOffset(9,2),UDim2.fromOffset(16,19+direction*3),theme.text)
-                edge.Rotation=-direction*45
+            local more=P(rail,"")
+            more.Name="MoreTabs"
+            more.Position,more.Size=UDim2.new(1,-48,0,6),UDim2.fromOffset(40,40)
+            more.BackgroundColor3=theme.base
+            local moreEdge=F(more)
+            local chevron=h(more,UDim2.fromOffset(18,18),UDim2.fromOffset(11,11))
+            chevron.Name="Chevron"
+            local left=h(chevron,UDim2.fromOffset(10,2),UDim2.fromOffset(1,9),theme.text)
+            local right=h(chevron,UDim2.fromOffset(10,2),UDim2.fromOffset(7,9),theme.text)
+            left.Rotation,right.Rotation=45,-45
+            Z(left,1)
+            Z(right,1)
+            local cover=R("TextButton",J,{
+                Name="DismissMoreTabs", Text="", BorderSizePixel=0, BackgroundColor3=theme.base,
+                BackgroundTransparency=.65, AutoButtonColor=false, ZIndex=8, Visible=false,
+            })
+            local panel=R("Frame",J,{
+                Name="MoreTabsMenu", BackgroundColor3=rgb(16,16,18), BorderSizePixel=0,
+                Active=true, ClipsDescendants=true, ZIndex=9, Visible=false,
+            })
+            Z(panel,12)
+            F(panel,rgb(68,68,72))
+            local heading=window:Literal(M(panel,"",14))
+            heading.Position,heading.Size=UDim2.fromOffset(14,0),UDim2.new(1,-28,0,40)
+            heading.Font,heading.TextColor3=i.bold,theme.text
+            h(panel,UDim2.new(1,-28,0,1),UDim2.fromOffset(14,40),theme.border)
+            local list=R("ScrollingFrame",panel,{
+                Name="HiddenTabs", BackgroundTransparency=1, BorderSizePixel=0,
+                ScrollingDirection=Enum.ScrollingDirection.Y, CanvasSize=UDim2.new(),
+                ScrollBarThickness=3, ScrollBarImageColor3=theme.muted, ClipsDescendants=true,
+            })
+            function layout.closeOverflow()
+                cover.Visible,panel.Visible=false,false
+                chevron.Rotation=0
+                more.BackgroundColor3,moreEdge.Color=theme.base,theme.border
             end
-            Q(nextPage.Activated,function()
-                local x=strip.CanvasPosition.X
-                scroll(x+viewport>=span-1 and 0 or x+math.max(96,viewport-132))
+            Q(cover.Activated,layout.closeOverflow)
+            Q(more.Activated,function()
+                if panel.Visible then
+                    layout.closeOverflow()
+                elseif overflowCount>0 then
+                    cover.Visible,panel.Visible=true,true
+                    chevron.Rotation=180
+                    more.BackgroundColor3,moreEdge.Color=rgb(34,34,38),theme.text
+                    list.CanvasPosition=Vector2.new()
+                end
+            end)
+            Q(uiInputService.InputBegan,function(input,processed)
+                if not processed and panel.Visible and input.KeyCode==Enum.KeyCode.Escape then
+                    layout.closeOverflow()
+                end
             end)
             local preferences=P(fE,"")
             preferences.Name="OpenSettings"
@@ -2273,6 +2306,7 @@ local farmConfig = ...
             sliders.AnchorPoint,sliders.Position=Vector2.new(.5,.5),UDim2.fromScale(.5,.5)
             Q(preferences.Activated,function() window:SelectTab("Misc") end)
             Q(search.Activated,function()
+                layout.closeOverflow()
                 local options={}
                 for _,spec in ipairs(aE) do
                     table.insert(options,{label=spec.tab,value=spec.tab})
@@ -2283,11 +2317,9 @@ local farmConfig = ...
                 end
                 Y(selection,"menu",options,uiResources.icons.search)
             end)
-            local strokes={}
-
             -- Each path uses a 16-unit grid. Separate strokes avoid font/asset dependencies.
             local shapes={
-                Dashboard={{2,2,6,2,6,6,2,6,2,2},{10,2,14,2,14,6,10,6,10,2},{2,10,6,10,6,14,2,14,2,10},{10,10,14,10,14,14,10,14,10,10}},
+                Dashboard={{1,2,15,2,15,11,1,11,1,2},{8,11,8,14},{5,14,11,14},{4,9,4,7},{7,9,7,5},{10,9,10,7},{4,5,7,3.5,10,5,13,3.5}},
                 ["Auto Rotasi"]={{2,7,2,5,5,2,11,2,14,5},{14,1,14,5,10,5},{14,9,14,11,11,14,5,14,2,11},{2,15,2,11,6,11}},
                 ["Build Dirt Farm"]={{1,4,15,4,15,14,1,14,1,4},{1,8,15,8},{5,8,5,14},{11,8,11,14},{8,4,8,8},{3,4,2,2},{12,4,13,2}},
                 ["Auto PnB"]={{2,14,11,5},{6,2,10,3,13,6,14,10},{10,4,12,2},{2,5,2,8},{.5,6.5,3.5,6.5},{9,12,9,15,14,15,14,12}},
@@ -2308,51 +2340,115 @@ local farmConfig = ...
                 button.Parent=strip
                 local finish=button:FindFirstChildOfClass("UIGradient")
                 if finish then finish:Destroy() end
+                local padding=button:FindFirstChildOfClass("UIPadding")
+                if padding then padding:Destroy() end
+                lockBadges[name]=button:FindFirstChildOfClass("TextLabel")
+                if lockBadges[name] then
+                    local badge=lockBadges[name]
+                    badge.Position,badge.Size=UDim2.new(1,-20,.5,0),UDim2.fromOffset(43,18)
+                end
                 button.Name=name
-                if name == "Dashboard" then button.AutoLocalize = false end
-                button.BackgroundTransparency=0
+                if name=="Dashboard" then button.AutoLocalize=false end
+                button.BackgroundTransparency,button.TextTransparency=0,1
                 button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
-                pads[name]=button:FindFirstChildOfClass("UIPadding")
-                pads[name].PaddingLeft=UDim.new(0,32)
                 outlines[name]=R("UIStroke",button,{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1})
+                local caption=window:Literal(M(button,"",14))
+                captions[name]=caption
+                caption.Name="Caption"
+                caption.Position,caption.Size=UDim2.fromOffset(37,0),UDim2.new(1,tab.badge and -107 or -53,1,0)
+                caption.TextXAlignment,caption.TextTruncate=Enum.TextXAlignment.Left,Enum.TextTruncate.AtEnd
+                caption.Text=button.Text
+                Q(button:GetPropertyChangedSignal("Text"),function()
+                    caption.Text=button.Text
+                end)
                 strokes[name]={}
                 local icon=zE[name]
-                icon.Position=UDim2.new(0,-22,.5,0)
+                icon.Size=UDim2.fromOffset(16,16)
+                icon.Position=UDim2.new(0,12,.5,0)
                 for _,path in ipairs(shapes[name]) do
                     for j=1,#path-2,2 do
                         local x,y=path[j],path[j+1]
                         local dx,dy=path[j+2]-x,path[j+3]-y
-                        local stroke=h(icon,UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+1,1.6),
-                            UDim2.fromOffset(x+dx/2,y+dy/2),rgb(244,244,245))
+                        local stroke=h(icon,UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+1,1.4),
+                            UDim2.fromOffset(x+dx/2,y+dy/2),theme.text)
                         stroke.AnchorPoint=Vector2.new(.5,.5)
                         stroke.Rotation=math.deg(math.atan2(dy,dx))
                         Z(stroke,1)
                         table.insert(strokes[name],stroke)
                     end
                 end
-                oE[tab.owner].Position=UDim2.new(1,2,.5,0)
+                if name=="Dashboard" then
+                    -- SVG source is kept in assets; ImageLabel loads the matching transparent PNG.
+                    task.spawn(function()
+                        local ok,uri=pcall(function()
+                            local asset=getcustomasset or getsynasset
+                            if not asset or not writefile then return end
+                            local file="Nexora-dashboard-nav-d2399a1d.png"
+                            if not (isfile and isfile(file)) then
+                                local bytes=game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-nav-d2399a1d.png")
+                                if #bytes~=1764 or bytes:sub(1,8)~=string.char(137,80,78,71,13,10,26,10) then return end
+                                writefile(file,bytes)
+                            end
+                            return asset(file)
+                        end)
+                        if not ok or type(uri)~="string" or not icon.Parent then return end
+                        icon.Image=uri
+                        -- Keep the native monitor drawing if loading the custom asset fails.
+                        for _=1,30 do
+                            if not window.alive or not icon.Parent then return end
+                            if icon.IsLoaded then
+                                for _,line in ipairs(strokes[name]) do line.Visible=false end
+                                return
+                            end
+                            task.wait(.1)
+                        end
+                        if icon.Parent then icon.Image="" end
+                    end)
+                end
+                oE[tab.owner].AnchorPoint=Vector2.new(.5,.5)
+                oE[tab.owner].Position=UDim2.new(1,-10,.5,0)
                 Q(button.MouseEnter,function()
                     if window.activeTab~=name then button.BackgroundColor3=rgb(40,40,42) end
                 end)
                 Q(button.MouseLeave,function()
-                    if window.activeTab~=name then button.BackgroundColor3=rgb(24,24,25) end
+                    if window.activeTab~=name then button.BackgroundColor3=button.Parent==list and rgb(25,25,28) or theme.base end
                 end)
             end
             function layout.paintTabs()
                 for name,button in pairs(nE) do
                     local on=window.activeTab==name
-                    button.BackgroundColor3=on and theme.text or theme.base
+                    local ink=on and theme.base or theme.text
+                    button.BackgroundColor3=on and theme.text or (button.Parent==list and rgb(25,25,28) or theme.base)
                     outlines[name].Color=on and theme.text or theme.border
-                    for _,line in ipairs(strokes[name]) do
-                        line.BackgroundColor3=on and theme.base or theme.text
-                    end
+                    captions[name].Font=on and i.bold or i.body
+                    captions[name].TextColor3=eE[name].locked and theme.muted or ink
+                    zE[name].ImageColor3=ink
+                    for _,line in ipairs(strokes[name]) do line.BackgroundColor3=ink end
                     button.AutoButtonColor=false
                 end
-                local pos=positions[window.activeTab]
-                if pos and span>viewport then
-                    local x=strip.CanvasPosition.X
-                    if pos[1]<x or pos[2]>x+viewport then scroll((pos[1]+pos[2]-viewport)/2) end
+            end
+            -- Reserve a complete dashboard and the active tab before filling the remaining slots.
+            local function chooseVisible(widths,available,active)
+                local chosen,sizes={},{}
+                local used=0
+                local function add(index,size)
+                    chosen[index],sizes[index]=true,size
+                    used=used+(used>0 and 8 or 0)+size
                 end
+                active=active or 1
+                if active~=1 and available<math.min(widths[1],available)+8+92 then
+                    add(active,math.min(widths[active],available))
+                else
+                    add(1,math.min(widths[1],available))
+                    if active~=1 then add(active,math.min(widths[active],available-used-8)) end
+                end
+                for index,size in ipairs(widths) do
+                    if not chosen[index] then
+                        if used+8+size>available then break end
+                        add(index,size)
+                    end
+                end
+                return chosen,sizes
             end
             function layout.placePreferences()
                 local narrow = layout.mobile
@@ -2361,38 +2457,54 @@ local farmConfig = ...
             end
             function layout.placeTabs()
                 local narrow=layout.mobile
-                local width=narrow and layout.width or K
+                local width=layout.width or K
                 local top=narrow and 48 or 56
                 layout.placePreferences()
-                local height=52
-                rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.new(1,0,0,height)
-                viewport = width - 112
-                strip.Position,strip.Size = UDim2.fromOffset(12,0),UDim2.new(1,-112,1,0)
-                local widths={}
+                rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.new(1,0,0,52)
+                local viewport=math.max(1,width-112)
+                strip.Position,strip.Size=UDim2.fromOffset(12,0),UDim2.new(1,-112,1,0)
+                local widths,active={},1
+                for index,tab in ipairs(aE) do
+                    local caption=captions[tab.tab]
+                    caption.Text=nE[tab.tab].Text
+                    local ok,measured=pcall(function()
+                        return game:GetService("TextService"):GetTextSize(caption.Text,14,i.bold,Vector2.new(1000,40)).X
+                    end)
+                    if not ok or type(measured)~="number" or measured<=0 then measured=#caption.Text*8 end
+                    widths[index]=math.max(96,math.ceil(measured)+57+(tab.badge and 54 or 0))
+                    if tab.tab==window.activeTab then active=index end
+                end
+                local visible,sizes=chooseVisible(widths,viewport,active)
+                local panelWidth=math.min(width-24,width>=690 and 650 or 350)
+                local columns=width>=690 and 2 or 1
+                local cellWidth=math.floor((panelWidth-28-8*(columns-1))/columns)
+                local x,hidden=0,0
                 for index,tab in ipairs(aE) do
                     local button=nE[tab.tab]
-                    local ok, measured = pcall(function()
-                        return game:GetService("TextService"):GetTextSize(button.Text,14,i.bold,Vector2.new(1000,40)).X
-                    end)
-                    if not ok or type(measured)~="number" or measured<=0 then measured=#button.Text*7 end
-                    widths[index]=math.ceil(measured)+46+(tab.badge and 46 or 0)
+                    if visible[index] then
+                        button.Parent=strip
+                        button.Size,button.Position=UDim2.fromOffset(sizes[index],40),UDim2.fromOffset(x,6)
+                        button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
+                        x=x+sizes[index]+8
+                    else
+                        button.Parent=list
+                        button.Size=UDim2.fromOffset(cellWidth,40)
+                        button.Position=UDim2.fromOffset(2+(hidden%columns)*(cellWidth+8),2+math.floor(hidden/columns)*46)
+                        button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,8)
+                        hidden=hidden+1
+                    end
                 end
-                local x=2
-                for index,tab in ipairs(aE) do
-                    local name=tab.tab
-                    local button=nE[name]
-                    local size=widths[index]+(narrow and 6 or 16)
-                    button.Size=UDim2.fromOffset(size,40)
-                    button.Position=UDim2.fromOffset(x,6)
-                    button.TextSize=14
-                    button.TextXAlignment=Enum.TextXAlignment.Center
-                    pads[name].PaddingRight=UDim.new(0,tab.badge and 51 or 10)
-                    positions[name]={x,x+size}
-                    x+=size+8
-                end
-                span=x-6
-                strip.CanvasSize=UDim2.fromOffset(span,0)
-
+                overflowCount=hidden
+                more.Visible=hidden>0
+                search.Position=UDim2.new(1,hidden>0 and -94 or -48,0,6)
+                local contentHeight=math.max(0,math.ceil(hidden/columns)*46)
+                local panelHeight=math.min(contentHeight+54,math.max(100,(layout.height or w)-top-52-12))
+                cover.Position,cover.Size=UDim2.fromOffset(0,top+52),UDim2.new(1,0,1,-top-52)
+                panel.Position,panel.Size=UDim2.new(1,-panelWidth-12,0,top+52),UDim2.fromOffset(panelWidth,panelHeight)
+                heading.Text=language=="en" and "More menus" or "Menu lainnya"
+                list.Position,list.Size=UDim2.fromOffset(10,46),UDim2.new(1,-20,1,-54)
+                list.CanvasSize=UDim2.fromOffset(0,contentHeight)
+                if hidden==0 then layout.closeOverflow() end
                 layout.paintTabs()
             end
 
@@ -2458,6 +2570,7 @@ local farmConfig = ...
             return vE[p]
         end
         function window.SetVisible(L, y)
+            uiResources.layout.closeOverflow()
             l.Enabled, L.hidden = true, false
             J.Visible, KE.Visible = y, not y
             if uiResources.layout.mounted and uiResources.layout.saveHud then
@@ -2465,6 +2578,7 @@ local farmConfig = ...
             end
         end
         function window.SetHidden(L, y)
+            uiResources.layout.closeOverflow()
             l.Enabled, L.hidden = not y, y == true
         end
         Q(IE.Activated, function()
@@ -2500,7 +2614,8 @@ local farmConfig = ...
                 nE[L].Font = p and i.bold
                     or (uiResources.layout.mounted and Enum.Font.BuilderSansMedium or i.body)
             end
-            uiResources.layout.paintTabs()
+            uiResources.layout.closeOverflow()
+            uiResources.layout.placeTabs()
             if y == "Auto PnB" and (uiResources.layout.mounted and L.refreshSpot) then
                 L.refreshSpot()
             end
