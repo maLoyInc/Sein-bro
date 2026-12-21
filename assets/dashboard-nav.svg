@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="2" y="3" width="20" height="14" rx="1.8"/>
-  <path d="M12 17v4m-5 0h10"/>
-  <path d="M6 13.5v-2m3.5 2V9m3.5 4.5v-3"/>
-  <path d="m6 8.5 3.5-2.2 3.5 1.5 5-2.5m-2.5 0H18v2.5"/>
-  <path d="M16.5 13.5h2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#fff">
+  <title>Dashboard</title>
+  <rect x="1.6" y="3.6" width="28.8" height="20" rx="2" fill="none" stroke="#fff" stroke-width="2.8"/>
+  <path d="M13.2 24h5.6v2.4l3.3 1.6v1.2H9.9V28l3.3-1.6z"/>
+  <rect x="5" y="13.5" width="2.5" height="5.5" rx=".55"/>
+  <rect x="9" y="8.5" width="2.5" height="10.5" rx=".55"/>
+  <rect x="13" y="11.2" width="2.5" height="7.8" rx=".55"/>
+  <path d="M22 8.5a5.3 5.3 0 1 0 5.2 6.1H22z"/>
+  <path d="M23.6 8.2v4.7h4.6a5.3 5.3 0 0 0-4.6-4.7Z"/>
 </svg>

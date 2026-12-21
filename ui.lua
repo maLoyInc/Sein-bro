@@ -2237,8 +2237,26 @@ local farmConfig = ...
             local strip = R("Frame",rail,{
                 Name="Tabs", BackgroundTransparency=1, BorderSizePixel=0, ClipsDescendants=true,
             })
-            local outlines, captions, strokes, lockBadges = {}, {}, {}, {}
+            local outlines, captions, strokes, lockBadges, locks = {}, {}, {}, {}, {}
             local overflowCount = 0
+            local tabSize, gap = 14, 8
+            -- Keep identifiers and search results intact. Only the top row uses short labels.
+            local titles = {
+                Dashboard = {"Dashboard", "Dashboard"},
+                ["Auto Rotasi"] = {"Rotasi", "Rotation"},
+                ["Build Dirt Farm"] = {"Bangun Farm", "Build Farm", "Farm", "Farm"},
+                ["Auto PnB"] = {"PnB", "PnB"},
+                ["Auto Plant/Harvest"] = {"Tanam/Panen", "Plant/Harvest", "Tanam", "Crops"},
+                ["Clear World"] = {"Hapus Dunia", "Clear World", "Hapus", "Clear"},
+                ["Auto Kerja"] = {"Kerja", "Work"},
+                ["Auto Buy Pack"] = {"Beli Pack", "Buy Pack", "Pack", "Pack"},
+                ["Auto Move"] = {"Pindah", "Move"},
+                ["Auto Fishing"] = {"Pancing", "Fishing"},
+                ["Auto Surg"] = {"Operasi", "Surgery"},
+                Growscan = {"Growscan", "Growscan"},
+                ["Auto Spam"] = {"Spam", "Spam"},
+                Misc = {"Lainnya", "Misc"},
+            }
             local search = P(rail,"")
             search.Name = "SearchTabs"
             search.Size,search.Position = UDim2.fromOffset(40,40),UDim2.new(1,-94,0,6)
@@ -2319,7 +2337,7 @@ local farmConfig = ...
             end)
             -- Each path uses a 16-unit grid. Separate strokes avoid font/asset dependencies.
             local shapes={
-                Dashboard={{1,2,15,2,15,11,1,11,1,2},{8,11,8,14},{5,14,11,14},{4,9,4,7},{7,9,7,5},{10,9,10,7},{4,5,7,3.5,10,5,13,3.5}},
+                Dashboard={{1,2,15,2,15,12,1,12,1,2},{8,12,8,14},{5,14,11,14},{4,9,4,7},{7,9,7,5},{10,9,10,6},{13,9,13,4}},
                 ["Auto Rotasi"]={{2,7,2,5,5,2,11,2,14,5},{14,1,14,5,10,5},{14,9,14,11,11,14,5,14,2,11},{2,15,2,11,6,11}},
                 ["Build Dirt Farm"]={{1,4,15,4,15,14,1,14,1,4},{1,8,15,8},{5,8,5,14},{11,8,11,14},{8,4,8,8},{3,4,2,2},{12,4,13,2}},
                 ["Auto PnB"]={{2,14,11,5},{6,2,10,3,13,6,14,10},{10,4,12,2},{2,5,2,8},{.5,6.5,3.5,6.5},{9,12,9,15,14,15,14,12}},
@@ -2334,6 +2352,67 @@ local farmConfig = ...
                 ["Auto Spam"]={{2,2,14,2,14,11,8,11,4,14,4,11,2,11,2,2},{5,6,11,6},{5,8.5,9,8.5}},
                 Misc={{1,4,15,4},{5,2,5,6},{1,9,15,9},{11,7,11,11},{1,14,15,14},{6,12,6,15}},
             }
+            -- The same 16-unit paths provide an offline icon when textures are unavailable.
+            local function drawPaths(icon,name,size)
+                local lines={}
+                local scale=size/16
+                for _,path in ipairs(shapes[name]) do
+                    for j=1,#path-2,2 do
+                        local x,y=path[j],path[j+1]
+                        local dx,dy=path[j+2]-x,path[j+3]-y
+                        local line=h(icon,UDim2.fromOffset((math.sqrt(dx*dx+dy*dy)+1)*scale,1.4*scale),
+                            UDim2.fromOffset((x+dx/2)*scale,(y+dy/2)*scale),theme.text)
+                        line.AnchorPoint=Vector2.new(.5,.5)
+                        line.Rotation=math.deg(math.atan2(dy,dx))
+                        Z(line,1)
+                        table.insert(lines,line)
+                    end
+                end
+                return lines
+            end
+            -- assets/dashboard-nav.svg and assets/auto-kerja.svg share one 2x128 PNG.
+            local atlas, pending = nil, {}
+            local function bindIcon(icon,index,lines)
+                icon.ImageRectSize=Vector2.new(128,128)
+                icon.ImageRectOffset=Vector2.new(index*128,0)
+                local function load()
+                    if not window.alive or not icon.Parent then return end
+                    local function update()
+                        local loaded=icon.Image~="" and icon.IsLoaded
+                        for _,line in ipairs(lines) do line.Visible=not loaded end
+                    end
+                    Q(icon:GetPropertyChangedSignal("IsLoaded"),update)
+                    icon.Image=atlas
+                    update()
+                end
+                if atlas then load() else table.insert(pending,load) end
+            end
+            function layout.workIcon(parent)
+                local icon=R("ImageLabel",parent,{
+                    Name="WorkHelmet",BackgroundTransparency=1,Image="",ImageColor3=theme.text,
+                    Size=UDim2.fromOffset(26,26),Position=UDim2.fromOffset(8,8),
+                })
+                bindIcon(icon,1,drawPaths(icon,"Auto Kerja",26))
+                return icon
+            end
+            task.spawn(function()
+                local ok,uri=pcall(function()
+                    local asset=getcustomasset or getsynasset
+                    if not asset or not writefile then return end
+                    local file="Nexora-dashboard-icons-a7de838f.png"
+                    if not (isfile and isfile(file)) then
+                        local bytes=game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-icons-a7de838f.png")
+                        if #bytes~=3417 or bytes:sub(1,8)~=string.char(137,80,78,71,13,10,26,10) then return end
+                        writefile(file,bytes)
+                    end
+                    return asset(file)
+                end)
+                if ok and type(uri)=="string" and uri~="" and window.alive then
+                    atlas=uri
+                    for _,load in ipairs(pending) do load() end
+                    pending={}
+                end
+            end)
             for _,tab in ipairs(aE) do
                 local name=tab.tab
                 local button=nE[name]
@@ -2346,64 +2425,30 @@ local farmConfig = ...
                 if lockBadges[name] then
                     local badge=lockBadges[name]
                     badge.Position,badge.Size=UDim2.new(1,-20,.5,0),UDim2.fromOffset(43,18)
+                    local lock=h(button,UDim2.fromOffset(12,14),UDim2.new(1,-22,.5,-7))
+                    locks[name]=lock
+                    local shackle=h(lock,UDim2.fromOffset(6,8),UDim2.fromOffset(3,1))
+                    Z(shackle,3)
+                    F(shackle,theme.text).Thickness=1.5
+                    Z(h(lock,UDim2.fromOffset(11,8),UDim2.fromOffset(1,6),theme.text),2)
                 end
                 button.Name=name
-                if name=="Dashboard" then button.AutoLocalize=false end
+                button.AutoLocalize=false
                 button.BackgroundTransparency,button.TextTransparency=0,1
                 button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
                 outlines[name]=R("UIStroke",button,{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1})
-                local caption=window:Literal(M(button,"",14))
+                local caption=window:Literal(M(button,"",tabSize))
                 captions[name]=caption
-                caption.Name="Caption"
-                caption.Position,caption.Size=UDim2.fromOffset(37,0),UDim2.new(1,tab.badge and -107 or -53,1,0)
+                caption.Name,caption.AutoLocalize="Caption",false
                 caption.TextXAlignment,caption.TextTruncate=Enum.TextXAlignment.Left,Enum.TextTruncate.AtEnd
-                caption.Text=button.Text
-                Q(button:GetPropertyChangedSignal("Text"),function()
-                    caption.Text=button.Text
-                end)
-                strokes[name]={}
                 local icon=zE[name]
-                icon.Size=UDim2.fromOffset(16,16)
-                icon.Position=UDim2.new(0,12,.5,0)
-                for _,path in ipairs(shapes[name]) do
-                    for j=1,#path-2,2 do
-                        local x,y=path[j],path[j+1]
-                        local dx,dy=path[j+2]-x,path[j+3]-y
-                        local stroke=h(icon,UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+1,1.4),
-                            UDim2.fromOffset(x+dx/2,y+dy/2),theme.text)
-                        stroke.AnchorPoint=Vector2.new(.5,.5)
-                        stroke.Rotation=math.deg(math.atan2(dy,dx))
-                        Z(stroke,1)
-                        table.insert(strokes[name],stroke)
-                    end
-                end
+                local size=name=="Dashboard" and 22 or 18
+                icon.Size=UDim2.fromOffset(size,size)
+                strokes[name]=drawPaths(icon,name,size)
                 if name=="Dashboard" then
-                    -- SVG source is kept in assets; ImageLabel loads the matching transparent PNG.
-                    task.spawn(function()
-                        local ok,uri=pcall(function()
-                            local asset=getcustomasset or getsynasset
-                            if not asset or not writefile then return end
-                            local file="Nexora-dashboard-nav-d2399a1d.png"
-                            if not (isfile and isfile(file)) then
-                                local bytes=game:HttpGet("https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/assets/dashboard-nav-d2399a1d.png")
-                                if #bytes~=1764 or bytes:sub(1,8)~=string.char(137,80,78,71,13,10,26,10) then return end
-                                writefile(file,bytes)
-                            end
-                            return asset(file)
-                        end)
-                        if not ok or type(uri)~="string" or not icon.Parent then return end
-                        icon.Image=uri
-                        -- Keep the native monitor drawing if loading the custom asset fails.
-                        for _=1,30 do
-                            if not window.alive or not icon.Parent then return end
-                            if icon.IsLoaded then
-                                for _,line in ipairs(strokes[name]) do line.Visible=false end
-                                return
-                            end
-                            task.wait(.1)
-                        end
-                        if icon.Parent then icon.Image="" end
-                    end)
+                    bindIcon(icon,0,strokes[name])
+                elseif name=="Auto Kerja" then
+                    bindIcon(icon,1,strokes[name])
                 end
                 oE[tab.owner].AnchorPoint=Vector2.new(.5,.5)
                 oE[tab.owner].Position=UDim2.new(1,-10,.5,0)
@@ -2420,35 +2465,43 @@ local farmConfig = ...
                     local ink=on and theme.base or theme.text
                     button.BackgroundColor3=on and theme.text or (button.Parent==list and rgb(25,25,28) or theme.base)
                     outlines[name].Color=on and theme.text or theme.border
-                    captions[name].Font=on and i.bold or i.body
+                    captions[name].Font,captions[name].TextSize=i.body,tabSize
                     captions[name].TextColor3=eE[name].locked and theme.muted or ink
                     zE[name].ImageColor3=ink
                     for _,line in ipairs(strokes[name]) do line.BackgroundColor3=ink end
                     button.AutoButtonColor=false
                 end
             end
-            -- Reserve a complete dashboard and the active tab before filling the remaining slots.
-            local function chooseVisible(widths,available,active)
-                local chosen,sizes={},{}
-                local used=0
-                local function add(index,size)
-                    chosen[index],sizes[index]=true,size
-                    used=used+(used>0 and 8 or 0)+size
+            local function fitCaption(tab,onBar,width)
+                local name=tab.tab
+                local caption,icon=captions[name],zE[name]
+                local size=icon.Size.X.Offset
+                local lang=language=="en" and 2 or 1
+                local labels=titles[name]
+                local label=onBar and labels[lang] or nE[name].Text
+                local right=tab.badge and (onBar and 28 or 70) or 14
+                local space=width-right-size-8-9
+                local function measure(value)
+                    local ok,bounds=pcall(function()
+                        return game:GetService("TextService"):GetTextSize(value,tabSize,i.body,Vector2.new(1000,40))
+                    end)
+                    return ok and bounds and bounds.X or #value*8
                 end
-                active=active or 1
-                if active~=1 and available<math.min(widths[1],available)+8+92 then
-                    add(active,math.min(widths[active],available))
-                else
-                    add(1,math.min(widths[1],available))
-                    if active~=1 then add(active,math.min(widths[active],available-used-8)) end
+                local length=math.ceil(measure(label))
+                if onBar and length+3>space and labels[lang+2] then
+                    label=labels[lang+2]
+                    length=math.ceil(measure(label))
                 end
-                for index,size in ipairs(widths) do
-                    if not chosen[index] then
-                        if used+8+size>available then break end
-                        add(index,size)
-                    end
+                local centered=math.floor((width-size-8-length-(tab.badge and 16 or 0))/2)
+                local inset=onBar and math.max(8,math.min(centered,width-size-8-right-length-2)) or 12
+                icon.Position=UDim2.new(0,inset,.5,0)
+                caption.Text=label
+                caption.Position=UDim2.fromOffset(inset+size+8,0)
+                caption.Size=UDim2.new(1,-inset-size-8-right,1,0)
+                if lockBadges[name] then
+                    lockBadges[name].Visible=not onBar
+                    locks[name].Visible=onBar
                 end
-                return chosen,sizes
             end
             function layout.placePreferences()
                 local narrow = layout.mobile
@@ -2461,31 +2514,27 @@ local farmConfig = ...
                 local top=narrow and 48 or 56
                 layout.placePreferences()
                 rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.new(1,0,0,52)
-                local viewport=math.max(1,width-112)
+                local viewport=width-116
                 strip.Position,strip.Size=UDim2.fromOffset(12,0),UDim2.new(1,-112,1,0)
-                local widths,active={},1
+                -- Use equal slots. Keep Dashboard first and promote overflow selections into the last slot.
+                local slots=math.min(#aE,math.max(2,math.floor((viewport+gap)/148)))
+                local pillWidth=math.floor((viewport-(slots-1)*gap)/slots)
+                local active=1
                 for index,tab in ipairs(aE) do
-                    local caption=captions[tab.tab]
-                    caption.Text=nE[tab.tab].Text
-                    local ok,measured=pcall(function()
-                        return game:GetService("TextService"):GetTextSize(caption.Text,14,i.bold,Vector2.new(1000,40)).X
-                    end)
-                    if not ok or type(measured)~="number" or measured<=0 then measured=#caption.Text*8 end
-                    widths[index]=math.max(96,math.ceil(measured)+57+(tab.badge and 54 or 0))
-                    if tab.tab==window.activeTab then active=index end
+                    if tab.tab==window.activeTab then active=index break end
                 end
-                local visible,sizes=chooseVisible(widths,viewport,active)
                 local panelWidth=math.min(width-24,width>=690 and 650 or 350)
                 local columns=width>=690 and 2 or 1
                 local cellWidth=math.floor((panelWidth-28-8*(columns-1))/columns)
-                local x,hidden=0,0
+                local x,hidden=2,0
                 for index,tab in ipairs(aE) do
                     local button=nE[tab.tab]
-                    if visible[index] then
+                    local onBar=index<slots or index==(active>slots and active or slots)
+                    if onBar then
                         button.Parent=strip
-                        button.Size,button.Position=UDim2.fromOffset(sizes[index],40),UDim2.fromOffset(x,6)
+                        button.Size,button.Position=UDim2.fromOffset(pillWidth,40),UDim2.fromOffset(x,6)
                         button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
-                        x=x+sizes[index]+8
+                        x=x+pillWidth+gap
                     else
                         button.Parent=list
                         button.Size=UDim2.fromOffset(cellWidth,40)
@@ -2493,6 +2542,7 @@ local farmConfig = ...
                         button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,8)
                         hidden=hidden+1
                     end
+                    fitCaption(tab,onBar,onBar and pillWidth or cellWidth)
                 end
                 overflowCount=hidden
                 more.Visible=hidden>0
@@ -5317,10 +5367,11 @@ local farmConfig = ...
                     y.tag.Text, y.tag.TextColor3, y.tag.BackgroundColor3
                 local z = 85
                 y.running.Position, y.running.Size = UDim2.fromOffset(294 - z, 0), UDim2.fromOffset(z, 23)
-                local a, n = y.status or window:Translate("Siap"), nil
-                if p and (p.harvestTarget and (p.harvested and p.harvestTarget > 0)) then
+                local idle = not y.kind or y.kind == "off"
+                local a, n = y.status or "", nil
+                if not idle and p and (p.harvestTarget and (p.harvested and p.harvestTarget > 0)) then
                     n = p.harvested / p.harvestTarget
-                elseif y.owner == "build" or y.owner == "clear" then
+                elseif not idle and (y.owner == "build" or y.owner == "clear") then
                     local L = y.owner == "build" and uiResources.buildBar or uiResources.clearBar
                     a = L.left.Text .. ("  " .. L.right.Text)
                     n = L.fill.Size.X and L.fill.Size.X.Scale
@@ -5352,7 +5403,15 @@ local farmConfig = ...
                 y.hudHint.Text = a:gsub("[\r\n]+", " ")
                 y.hudHint.Size = UDim2.fromOffset(n and 211 or 280, 20)
                 y.hudFill.Size = UDim2.fromScale(math.clamp(n or 0, 0, 1), 1)
-                if not n and y.current == "Auto Rotasi" and y.kind == "off" and y.farmData then
+                -- The mini HUD has its own status. Idle dashboard cards only need real progress.
+                if idle then
+                    n = nil
+                    if a == "Siap. Semua fitur OFF." or a == "Siap. Semua fitur dimatikan."
+                        or a == "Siap" or a == "Ready" or a == "OFF" then
+                        a = ""
+                    end
+                end
+                if idle and y.current == "Auto Rotasi" and y.farmData then
                     a = string.format(
                         language == "en" and "%d of %d worlds ready" or "%d dari %d world siap",
                         y.ready or 0,
@@ -5364,7 +5423,7 @@ local farmConfig = ...
                 local m = n and string.format("%.1f%%", n * 100) or ""
                 y.percent.Text = language == "id" and m:gsub("%.", ",") or m
                 y.fill.Parent.Visible = n ~= nil
-                y.progressHint.Visible = n ~= nil or a ~= y.summary.Text
+                y.progressHint.Visible = n ~= nil or (a ~= "" and a ~= y.summary.Text and translate(a) ~= y.summary.Text)
                 y.fill.Size = UDim2.fromScale(math.clamp(n or 0, 0, 1), 1)
             end
             local function dashboardBanner(parent)
@@ -5475,6 +5534,7 @@ local farmConfig = ...
                     y.badge = h(x, UDim2.fromOffset(42, 42), UDim2.fromOffset(17, 16), theme.selected)
                     Z(y.badge, 10)
                     y.featureIcon = H(y.badge, "refresh", 22, 10, 10, theme.accent)
+                    y.workHelmet = y.workIcon(y.badge)
                     y.activity = D(x, "", 71, 14, -222, 23, 18, theme.text, Enum.Font.BuilderSansExtraBold)
                     y.tag = D(x, "", 176, 15, 71, 23, 11, theme.accent, i.bold)
                     y.tag.BackgroundTransparency, y.tag.TextXAlignment = 0, Enum.TextXAlignment.Center
@@ -5525,7 +5585,9 @@ local farmConfig = ...
                 local live = y.kind == "run" or y.kind == "wait"
                 local key, owner, control = y.lastActivity()
                 y.current = (live and NE[y.owner]) or NE[owner] or (uiOptions.rotationLocked and "Auto PnB" or "Auto Rotasi")
-                y.featureIcon.Image = kE[y.current] or kE.Dashboard
+                local work = y.current == "Auto Kerja"
+                y.workHelmet.Visible, y.featureIcon.Visible = work, not work
+                if not work then y.featureIcon.Image = kE[y.current] or kE.Dashboard end
                 local labels = { plant = "Auto Plant", harvest = "Auto Harvest", put = "Auto Put Block" }
                 y.activity.Text = (y.current == NE[owner] and labels[key]) or y.current
                 local a = y.kind or "off"
@@ -5535,6 +5597,7 @@ local farmConfig = ...
                     wait = "Waiting",
                     error = "Error",
                 } or { off = "Siap", run = "Berjalan", wait = "Menunggu", error = "Error" }))[a] or s[a]
+                y.tag.Visible = a ~= "off"
                 y.tag.BackgroundColor3 = a == "run" and theme.run or a == "error" and theme.error or theme.track
                 y.tag.TextColor3 = (a == "run" or a == "error") and theme.base or theme.text
                 y.fill.BackgroundColor3 = a == "run" and theme.run or theme.muted
@@ -6298,14 +6361,14 @@ local farmConfig = ...
                     y.stats[index].TextSize = mobile and 18 or 22
                 end
                 y.sessionCard.Position, y.sessionCard.Size = UDim2.fromOffset(0, top), UDim2.new(1, 0, 0, activity)
-                y.badge.Visible = not mobile
+                y.badge.Visible = true
                 y.badge.Position = UDim2.fromOffset(16, 39)
                 y.activityTitle.Position, y.activityTitle.Size = UDim2.fromOffset(16, 9), UDim2.fromOffset(148, 22)
                 y.tag.Position, y.tag.Size = UDim2.new(mobile and 1 or 0, mobile and -104 or 169, 0, 8), UDim2.fromOffset(88, 24)
-                y.activity.Position = UDim2.fromOffset(mobile and 16 or 68, 36)
-                y.activity.Size = mobile and UDim2.new(1,-32,0,26) or UDim2.fromOffset(281,26)
-                y.summary.Position = UDim2.fromOffset(mobile and 16 or 68, 63)
-                y.summary.Size = mobile and UDim2.new(1,-32,0,20) or UDim2.fromOffset(281,20)
+                y.activity.Position = UDim2.fromOffset(68, 36)
+                y.activity.Size = mobile and UDim2.new(1,-84,0,26) or UDim2.fromOffset(281,26)
+                y.summary.Position = UDim2.fromOffset(68, 63)
+                y.summary.Size = mobile and UDim2.new(1,-84,0,20) or UDim2.fromOffset(281,20)
                 y.progressHint.Position = UDim2.fromOffset(mobile and 16 or 365, mobile and 85 or 33)
                 y.progressHint.Size = UDim2.new(1, mobile and -105 or -616, 0, 21)
                 y.percent.Position = UDim2.new(1, mobile and -16 or -169, 0, mobile and 85 or 33)
