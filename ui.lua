@@ -1,4 +1,4 @@
--- Nexora UI v4.55
+-- Nexora UI v4.56
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -4933,41 +4933,47 @@ local farmConfig = ...
                 local players = game:GetService("Players")
                 local player = players.LocalPlayer
                 local frames, sampledAt, nextXP = 0, os.clock(), 0
-                -- The launcher owns the data. Keep the whole read together so
-                -- the ring cannot use the previous level's target after a reset.
-                local lastPanel
-                local function sampleXP(now)
-                    if not I.readXP or now < nextXP then return end
-                    nextXP = now + .25
-                    local ok, level, current, target, fraction, source = pcall(I.readXP)
-                    if not ok then
-                        I.xpReadError = true
-                        return
-                    end
-                    I.xpReadError = false
-                    -- The game may destroy its profile panel when closed. Keep
-                    -- the last confirmed values until newer data arrives.
-                    if source == "panel" then
-                        lastPanel = {level, current, target}
-                    elseif lastPanel then
-                        if source == "data" or (level and level ~= lastPanel[1])
-                            or (current and current ~= lastPanel[2]) or (target and target ~= lastPanel[3])
-                            or (fraction and math.abs(fraction - lastPanel[2]/lastPanel[3]) > .005) then
-                            lastPanel = nil
-                        else
-                            level, current, target = table.unpack(lastPanel)
-                            source = "saved"
+                -- Subscribe to active numeric fields. Coalesce changes until the
+                -- next frame so level, XP and target are read together.
+                local listeners, used = {}, {}
+                local function invalidate()
+                    nextXP = 0
+                end
+                local function watch(signal)
+                    used[signal] = true
+                    if not listeners[signal] then listeners[signal] = signal:Connect(invalidate) end
+                end
+                local function disconnectUnused()
+                    for signal, link in pairs(listeners) do
+                        if not used[signal] then
+                            link:Disconnect()
+                            listeners[signal] = nil
                         end
                     end
+                end
+                table.insert(window.connections, {Disconnect=function()
+                    table.clear(used)
+                    disconnectUnused()
+                end})
+                local function sampleXP(now)
+                    if not I.readXP or now < nextXP then return end
+                    -- Plain numeric tables and replacement folders have no change signal.
+                    nextXP = now + .25
+                    table.clear(used)
+                    local ok, level, current, target, fraction, source = pcall(I.readXP, watch)
+                    disconnectUnused()
+                    I.xpReadError = not ok
+                    if not ok then level, current, target, fraction, source = nil, nil, nil, nil, nil end
                     if level == I.level and current == I.xp and target == I.xpTarget
                         and fraction == I.xpFraction and source == I.xpSource then return end
                     I.level, I.xp, I.xpTarget = level, current, target
                     I.xpFraction, I.xpSource = fraction, source
                     return true
                 end
+                sampleXP(os.clock())
                 Q(game:GetService("RunService").RenderStepped, function()
                     frames += 1
-                    if y.home and window.activeTab == "Dashboard" and J.Visible and sampleXP(os.clock()) then
+                    if sampleXP(os.clock()) and y.home and y.renderXP then
                         y.renderXP(I.level, I.xp, I.xpTarget, I.xpFraction)
                     end
                 end)
@@ -5673,7 +5679,7 @@ local farmConfig = ...
                     F(label, rgb(64, 103, 133))
                     return label
                 end
-                local level, percent = chip("PlayerLevel",68), chip("XPPercent",54)
+                local level, percent = chip("PlayerLevel",68), chip("XPPercent",68)
                 percent.TextColor3 = cyan
                 local amount = window:Literal(M(parent, "", 14))
                 amount.Name, amount.Font, amount.TextColor3 = "XPAmount", i.bold, cyan
@@ -5696,11 +5702,15 @@ local farmConfig = ...
                     rightClip.Visible, leftClip.Visible = angle > 0, angle > 180
                     first.Rotation, second.Rotation = math.min(angle, 180), math.max(angle, 180)
                     level.Text = "LV. " .. (lv and tostring(lv) or "—")
-                    percent.Text = ratio and string.format("%d%%", math.floor(ratio * 100 + 1e-8)) or "—%"
-                    local cached = y.dashboard.xpSource == "saved"
-                    local suffix = cached and (language == "en" and " · last seen" or " · terakhir") or ""
+                    if ratio then
+                        local hundredths = math.min(ratio < 1 and 9999 or 10000, math.floor(ratio * 10000 + .5))
+                        local text = string.format("%.2f", hundredths / 100):gsub("%.00$", "")
+                        percent.Text = (language == "id" and text:gsub("%.", ",") or text) .. "%"
+                    else
+                        percent.Text = "—%"
+                    end
                     amount.Text = "XP  " .. (current and TE(current) or "—") .. " / "
-                        .. (target and target > 0 and TE(target) or "—") .. suffix
+                        .. (target and target > 0 and TE(target) or "—")
                 end
             end
             local function privatePortrait(parent)
@@ -5772,11 +5782,26 @@ local farmConfig = ...
                     Z(y.whereIcon, 5)
                     y.where = window:Literal(D(y.farm, "", 0, 0, 220, 23, 14, theme.text, i.bold))
                     local g = t(y.farm, "", -52, 40, function()
-                        local sources = language == "en"
-                            and {data="Player data", panel="Game profile", bar="Game bar", saved="Last profile reading"}
-                            or {data="Data pemain", panel="Profil game", bar="Bar game", saved="Profil terakhir"}
-                        local xpStatus = p.xpReadError and (language == "en" and "Read failed" or "Gagal membaca")
-                            or sources[p.xpSource] or (language == "en" and "Waiting for data" or "Menunggu data")
+                        local en = language == "en"
+                        local sources = en and {data="Player data", panel="Game profile", bar="Game bar"}
+                            or {data="Data pemain", panel="Profil game", bar="Bar game"}
+                        local xpStatus = p.xpReadError and (en and "Read failed" or "Gagal membaca")
+                            or sources[p.xpSource] or (en and "Incomplete data" or "Data belum lengkap")
+                        if p.readXP and not (p.level and p.xp and p.xpTarget) then
+                            local trace = {}
+                            local ok, lv, xp, target = pcall(p.readXP, nil, trace)
+                            if ok then
+                                local missing = {}
+                                if not lv then table.insert(missing, "Level") end
+                                if not xp then table.insert(missing, "XP") end
+                                if not target then table.insert(missing, "Target") end
+                                if #missing > 0 then
+                                    xpStatus ..= (en and "\nMissing  ·  " or "\nBelum terbaca  ·  ") .. table.concat(missing, ", ")
+                                    xpStatus ..= (en and "\nXP fields  ·  " or "\nKolom XP  ·  ")
+                                        .. (#trace > 0 and table.concat(trace, ", ") or (en and "None" or "Tidak ada"))
+                                end
+                            end
+                        end
                         window:Notepad(
                             window:Translate("Sesi dan akun"),
                             table.concat({

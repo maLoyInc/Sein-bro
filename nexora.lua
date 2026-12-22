@@ -1,4 +1,4 @@
--- SeinHub v4.55 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.56 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1366,16 +1366,28 @@ return (function(...)
         local function key(name)
             return name:lower():gsub("[_ %-]", "")
         end
+        -- Report only the names and types of progress fields on request.
+        -- Do not include account identifiers, values or unrelated attributes.
+        local function note(trace, name, kind)
+            if not trace or #trace >= 8 or #name > 30 or not name:match("^[a-z]+$") then return end
+            if fields[name] or name:match("^xp") or name:match("xp$") or name:match("level")
+                or name:match("experience") or name:match("^getexp$") then
+                local item = name .. " (" .. kind .. ")"
+                if not table.find(trace, item) then table.insert(trace, item) end
+            end
+        end
         local function put(stats, name, value, group)
             local field = fields[name]
             if group == "xp" then field = field or xpFields[name] end
             if group == "level" and name == "value" then field = "level" end
             if group == "level" and (name == "required" or name == "needed") then field = "target" end
-            if not field or type(value) ~= "number" or value < 0 or value >= math.huge or value % 1 ~= 0 then
-                return
-            end
+            if not field then return end
+            -- Some stat stores serialize integers. Never parse a HUD label or a fraction.
+            if type(value) == "string" and value:match("^%d+$") then value = tonumber(value) end
+            if type(value) ~= "number" or value < 0 or value >= math.huge or value % 1 ~= 0 then return end
             if field == "target" and value == 0 then return end
             stats[field] = stats[field] or value
+            return true
         end
 
         -- Combine split fields only when the snapshots agree. During a level-up
@@ -1401,26 +1413,50 @@ return (function(...)
         local function complete(stats)
             return stats.level and stats.current and stats.target
         end
-        local function readTable(stats, source, group, depth)
+        local function isStatValue(obj)
+            return obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("StringValue")
+        end
+        local function localRecord(store, player)
+            if not player.UserId then return nil end
+            local own = rawget(store, player) or rawget(store, player.UserId)
+                or rawget(store, tostring(player.UserId)) or rawget(store, player.Name)
+            if type(own) == "table" then return own end
+        end
+        local readInstance
+        local function readTable(stats, source, group, depth, ctx)
+            if group == "stats" then source = localRecord(source, ctx.player) or source end
+            local owner = rawget(source, "UserId") or rawget(source, "userId")
+            if owner and tonumber(owner) ~= ctx.player.UserId then return end
             local part = {}
             for name, value in next, source do
                 if type(name) ~= "string" then continue end
-                if type(value) == "number" then
-                    put(part, key(name), value, group)
-                elseif typeof(value) == "Instance" and fields[key(name)]
-                    and (value:IsA("IntValue") or value:IsA("NumberValue")) then
-                    put(part, key(name), value.Value, group)
+                local kind = typeof(value)
+                if not ctx.trace and kind ~= "number" and kind ~= "string" and kind ~= "Instance" then continue end
+                local id = key(name)
+                if ctx.trace then note(ctx.trace, id, kind) end
+                if kind == "number" or kind == "string" then
+                    put(part, id, value, group)
+                elseif kind == "Instance" and (fields[id] or (group == "xp" and xpFields[id]))
+                    and isStatValue(value) then
+                    if put(part, id, value.Value, group) and ctx.watch then ctx.watch(value.Changed) end
                 end
             end
             if not merge(stats, part) or complete(stats) or depth == 0 then return end
             for name, value in next, source do
-                if type(value) == "table" and type(name) == "string" then
-                    local childGroup = groups[key(name)]
-                    if childGroup then
-                        readTable(stats, value, childGroup, depth - 1)
-                        if complete(stats) then return end
+                if type(name) ~= "string" then continue end
+                if type(value) == "table" then
+                    local id = key(name)
+                    if groups[id] then
+                        readTable(stats, value, groups[id], depth - 1, ctx)
+                    elseif id == "players" or id == "profiles" then
+                        -- Never merge a different player's progress from a shared map.
+                        local own = localRecord(value, ctx.player)
+                        if own then readTable(stats, own, "stats", depth - 1, ctx) end
                     end
+                elseif typeof(value) == "Instance" and groups[key(name)] and value:IsA("Folder") then
+                    readInstance(stats, value, groups[key(name)], depth - 1, ctx)
                 end
+                if complete(stats) then return end
             end
         end
         -- Some clients attach numeric state to the native profile or XP bar.
@@ -1430,52 +1466,88 @@ return (function(...)
             profilepanel="stats", playerpanel="stats", profilemenu="stats", myprofile="stats",
             levelbar="xp", experiencebar="xp", expbar="xp", xpprogress="xp",
         }
-        local function readInstance(stats, node, group, depth, panelOwner)
+        function readInstance(stats, node, group, depth, ctx, panel)
             local attributes = node:GetAttributes()
             local owner = attributes.UserId or attributes.PlayerUserId
-            if panelOwner and owner and owner ~= panelOwner.UserId then return end
+            if owner and tonumber(owner) ~= ctx.player.UserId then return end
             local part = {}
             for name, value in pairs(attributes) do
-                put(part, key(name), value, group)
+                local id = key(name)
+                if ctx.trace then note(ctx.trace, id, typeof(value)) end
+                if put(part, id, value, group) and ctx.watch then
+                    ctx.watch(node:GetAttributeChangedSignal(name))
+                end
             end
             local children = node:GetChildren()
             for _, child in ipairs(children) do
-                if child:IsA("IntValue") or child:IsA("NumberValue") then
-                    put(part, key(child.Name), child.Value, group)
+                if isStatValue(child) then
+                    local id = key(child.Name)
+                    if ctx.trace then note(ctx.trace, id, child.ClassName) end
+                    if put(part, id, child.Value, group) and ctx.watch then ctx.watch(child.Changed) end
                 end
             end
             if not merge(stats, part) or complete(stats) or depth == 0 then return end
             for _, child in ipairs(children) do
                 local name = key(child.Name)
-                local kind = groups[name] or (panelOwner and panels[name])
+                local kind = groups[name] or (panel and panels[name])
                 if kind then
-                    readInstance(stats, child, kind, depth - 1, panelOwner)
-                    if complete(stats) then return end
-                elseif panelOwner and group == "xp" and (name == "fill" or name == "progress" or name == "bar")
+                    readInstance(stats, child, kind, depth - 1, ctx, panel)
+                elseif not panel and child:IsA("Folder") and ctx.folders > 0 then
+                    -- Unknown wrappers are common in replicated saves. Only accept
+                    -- a self-contained XP record, never an isolated skill level.
+                    if name:find("skill") or name:find("surg") or name:find("quest")
+                        or name:find("guild") or name:find("item") or name:find("pass") then continue end
+                    ctx.folders -= 1
+                    local nested = {}
+                    readInstance(nested, child, "stats", depth - 1, ctx)
+                    if nested.current and nested.target then merge(stats, nested) end
+                elseif panel and group == "xp" and (name == "fill" or name == "progress" or name == "bar")
                     and child:IsA("GuiObject") and child.Size.X.Offset == 0 then
                     local fraction = child.Size.X.Scale
                     if fraction >= 0 and fraction <= 1 then stats.fraction = fraction end
                 end
+                if complete(stats) then return end
             end
         end
-        function readPlayerXP(bindings, player)
-            -- Follow replacements of the local profile / inventory after joins.
-            -- Stay out of other players, item definitions and world tile arrays.
+
+        local stores = {"PlayerData", "PlayerStats", "Profiles", "Players", "Data", "Stats"}
+        local function readReplica(stats, storage, ctx)
+            local player = ctx.player
+            if not storage or not player.UserId then return end
+            local id = tostring(player.UserId)
+            for _, name in ipairs(stores) do
+                local store = storage:FindFirstChild(name)
+                if store then
+                    local own = store:FindFirstChild(id) or store:FindFirstChild(player.Name)
+                        or store:FindFirstChild("Player_" .. id)
+                    if own then
+                        readInstance(stats, own, "stats", 5, ctx)
+                        if complete(stats) then return end
+                    end
+                end
+            end
+        end
+        function readPlayerXP(bindings, player, storage, watch, trace)
+            local ctx = {player=player, watch=watch, trace=trace, folders=32}
             local stats = {}
-            readTable(stats, bindings, nil, 3)
+            readTable(stats, bindings, nil, 4, ctx)
             for _, name in ipairs({"player", "me", "localPlayer", "character", "hud", "inv", "invUI"}) do
                 if complete(stats) then break end
                 local source = rawget(bindings, name)
-                if type(source) == "table" then readTable(stats, source, nil, 2) end
+                if type(source) == "table" then readTable(stats, source, "stats", 3, ctx) end
             end
-            if not complete(stats) then readInstance(stats, player, nil, 3) end
+            if not complete(stats) then readInstance(stats, player, nil, 5, ctx) end
+            if not complete(stats) then
+                ctx.folders = 32
+                readReplica(stats, storage, ctx)
+            end
             if not complete(stats) and player.Character then
-                readInstance(stats, player.Character, nil, 2)
+                readInstance(stats, player.Character, nil, 2, ctx)
             end
             local world = rawget(bindings, "world")
             if not complete(stats) and type(world) == "table" then
                 local fallback = {}
-                readTable(fallback, world, nil, 2)
+                readTable(fallback, world, nil, 2, ctx)
                 if fallback.current or fallback.target then merge(stats, fallback) end
             end
             local direct = complete(stats)
@@ -1485,7 +1557,7 @@ return (function(...)
                     for _, screen in ipairs(gui:GetChildren()) do
                         local name = key(screen.Name)
                         if panels[name] or name == "profile" then
-                            readInstance(stats, screen, "stats", 5, player)
+                            readInstance(stats, screen, "stats", 5, ctx, true)
                             if complete(stats) then break end
                         end
                     end
@@ -1499,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.55.1", url}) do
+        for _, path in ipairs({url .. "?v=4.56", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1548,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.55")
+    print("[Nexora] Memuat v4.56")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3191,7 +3263,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.55",
+        version = "v4.56",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -25450,8 +25522,9 @@ return (function(...)
                 end)
                 return features.packGems(), I and E or nil, y
             end
-            L.readXP = function()
-                return readPlayerXP(gameBindings, localPlayer)
+            local storage = game:GetService("ReplicatedStorage")
+            L.readXP = function(watch, trace)
+                return readPlayerXP(gameBindings, localPlayer, storage, watch, trace)
             end
             hubUI:BindDashboard(L)
             hubUI:Pair(
@@ -30406,7 +30479,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.55"
+            local L = license.tier .. ":4.56"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return

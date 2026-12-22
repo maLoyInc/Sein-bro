@@ -8,6 +8,7 @@ local function signal()
             callbacks[fn] = true
             return {Disconnect = function() callbacks[fn] = nil end}
         end,
+        Active = function() return next(callbacks) ~= nil end,
         Fire = function(_, ...)
             for fn in pairs(callbacks) do fn(...) end
         end,
@@ -60,6 +61,12 @@ function methods:IsDescendantOf(root)
 end
 function methods:GetAttributes() return self.attributes or {} end
 function methods:GetAttribute(name) return self:GetAttributes()[name] end
+function methods:GetAttributeChangedSignal(name) return self:GetPropertyChangedSignal("@" .. name) end
+function methods:SetAttribute(name,value)
+    self.attributes = self.attributes or {}
+    self.attributes[name] = value
+    self:GetAttributeChangedSignal(name):Fire()
+end
 function methods:GetPropertyChangedSignal(name)
     self.events[name]=self.events[name] or signal()
     return self.events[name]
@@ -98,6 +105,7 @@ function Instance.new(kind)
                 if value then table.insert(value.children,self) end
             end
             props[key]=value
+            if key == "Value" then self.Changed:Fire(value) end
             if self.events[key] then self.events[key]:Fire() end
         end,
     })
@@ -107,7 +115,7 @@ local camera=Instance.new('Camera')
 camera.ViewportSize=Vector2.new(1366,768)
 local workspace = {CurrentCamera=camera}
 local player=Instance.new("Player")
-player.Name, player.attributes = "TestUser", {GameName="PlayerOne"}
+player.Name, player.UserId, player.attributes = "TestUser", 4567, {GameName="PlayerOne"}
 player.WaitForChild=function() return gui end
 gui.Parent=player
 local services={
@@ -120,8 +128,8 @@ local services={
     UserInputService=Instance.new('UserInputService'),TweenService={},RunService=Instance.new('RunService')
 }
 local game={GetService=function(_,name) return assert(services[name], name) end}
-local clock=0
-local os={clock=function() clock+=1 return clock end}
+local clock, tickSize=0, 1
+local os={clock=function() clock+=tickSize return clock end}
 local getcustomasset, writefile, isfile
 local function build(...)
 -- INSERT_UI_MODULE
@@ -136,10 +144,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.55"
+    return "-- Nexora UI v4.56"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.55" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.56" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -153,9 +161,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.55",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.56",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.55.1" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.56" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -166,8 +174,26 @@ local function test(locked, censor)
     profile.device,profile.world=hub:Pair(profile.session,"Perangkat","PC","World","SUNRISE")
     profile.read=function()return 1123,.041 end
     local bindings = {others={level=50, xp=3, xpMax=4}}
-    profile.readXP=function() return readPlayerXP(bindings, player) end
+    local storage=Instance.new("ReplicatedStorage")
+    local function object(parent, kind, name)
+        local node = Instance.new(kind)
+        node.Name, node.Parent = name, parent
+        return node
+    end
+    -- Execute with no game profile, hidden or otherwise. Select only our own
+    -- row, even when another user's record is first in the store.
+    local store = object(storage, "Folder", "PlayerData")
+    local other = object(store, "Folder", "123")
+    other.attributes = {Level=33, XP=100, XPMax=300}
+    local own = object(store, "Folder", tostring(player.UserId))
+    local record = object(own, "Folder", "AccountState")
+    local points = object(record, "IntValue", "XP")
+    points.Value = 4960
+    record.attributes = {Level=8, XPMax=6600}
+    profile.readXP=function(watch,trace) return readPlayerXP(bindings, player, storage, watch, trace) end
     hub:BindDashboard(profile)
+    assert(profile.level==8 and profile.xp==4960 and profile.xpTarget==6600)
+    assert(points.Changed:Active())
     hub:Appearance()
     local privacy=hub:SidebarToggle("Sensor nama",function(on) profile.profile.avatar.Image=on and "" or "mock-avatar" end)
     privacy:Set(true)
@@ -265,6 +291,49 @@ local function test(locked, censor)
             assert(math.abs(left.Rotation - math.max(angle,180)) < 1e-6)
         end
 
+        assert(level.Text=="LV. 8" and percent.Text=="75,15%" and amount.Text=="XP  4.960 / 6.600")
+        check("8", "4.960 / 6.600", "75,15%", 4960/6600*360)
+        -- A signal must refresh on the next frame, even inside the polling window.
+        tickSize = 0
+        points.Value = 5280
+        check("8", "5.280 / 6.600", "80%", 288)
+        record:SetAttribute("Level", 9)
+        record:SetAttribute("XPMax", 7200)
+        points.Value = 0
+        check("9", "0 / 7.200", "0%", 0)
+        record:SetAttribute("XPMax", 7500)
+        check("9", "0 / 7.500", "0%", 0)
+        tickSize = 1
+        own:Destroy()
+        check("—", "— / —", "—%", 0)
+        assert(not points.Changed:Active() and not record:GetAttributeChangedSignal("Level"):Active())
+        bindings.playerData = {[123]={level=40,xp=1,xpNext=400},[player.UserId]={Level=9,XP=10,XPMax=40}}
+        check("9", "10 / 40", "25%", 90)
+        bindings.playerData = {[tostring(player.UserId)]={level="9",xp="20",xpNext="40"}}
+        check("9", "20 / 40", "50%", 180)
+        bindings.playerData = nil
+        bindings.world = {players={[player]={level=10, xp=64, maxXP=80},[123]={level=13,xp=15,maxXP=100}}}
+        check("10", "64 / 80", "80%", 288)
+        bindings.world.players[player] = nil
+        check("—", "— / —", "—%", 0)
+        bindings.world = nil
+        local folder = object(player, "Folder", "SaveSlot")
+        local values = object(folder, "Folder", "AccountProgress")
+        values.attributes = {Level=10, XP=50, XPMax=100}
+        check("10", "50 / 100", "50%", 180)
+        folder:Destroy()
+        local unrelated = object(player, "Folder", "Surgeon")
+        unrelated.attributes = {Level=10, XP=20, XPMax=100}
+        check("—", "— / —", "—%", 0)
+        unrelated:Destroy()
+        local report, original = nil, hub.Notepad
+        hub.Notepad = function(_,title,body) report=body end
+        bindings.someXP = 99123
+        find("SessionInfo").Activated:Fire()
+        assert(report:find("Belum terbaca",1,true) and report:find("somexp (number)",1,true))
+        assert(not report:find("99123",1,true))
+        hub.Notepad, bindings.someXP = original, nil
+
         -- A quest or another profile can show plausible numbers. Ignore text.
         local gameGui, label = Instance.new("ScreenGui"), Instance.new("TextLabel")
         gameGui.Name, gameGui.Parent = "GameGui", gui
@@ -275,7 +344,11 @@ local function test(locked, censor)
         bindings.profile.xp.current = 500
         check("8", "500 / 1.000", "50%", 180)
         bindings.profile.xp.current = 751
-        check("8", "751 / 1.000", "75%", 270.36)
+        check("8", "751 / 1.000", "75,10%", 270.36)
+        hub:SetLanguage("en")
+        hub:UpdateHome()
+        assert(amount.Text == "XP  751 / 1,000" and percent.Text == "75.10%")
+        hub:SetLanguage("id")
         bindings.profile.xp.current = 1000
         check("8", "1.000 / 1.000", "100%", 360)
         bindings.profile = {level=9, xp=0, xpNext=1200}
@@ -309,7 +382,7 @@ local function test(locked, censor)
         stats:Destroy()
         player.Character = Instance.new("Model")
         player.Character.attributes = {Level=8, XP=4960, XPMax=6600, SurgeonLevel=0}
-        check("8", "4.960 / 6.600", "75%", 4960/6600*360)
+        check("8", "4.960 / 6.600", "75,15%", 4960/6600*360)
         player.Character = nil
         local panel, bar, fill = Instance.new("Frame"), Instance.new("Frame"), Instance.new("Frame")
         panel.Name, panel.Parent = "PlayerInfo", gameGui
@@ -318,12 +391,12 @@ local function test(locked, censor)
         fill.Name, fill.Parent, fill.Size = "Fill", bar, UDim2.fromScale(.75, 1)
         check("8", "— / —", "75%", 270)
         bar.attributes = {Current=4960, Max=6600}
-        check("8", "4.960 / 6.600", "75%", 4960/6600*360)
+        check("8", "4.960 / 6.600", "75,15%", 4960/6600*360)
         bar.attributes.Current = 5280
         check("8", "5.280 / 6.600", "80%", 288)
         panel.Parent = nil
-        check("8", "5.280 / 6.600 · terakhir", "80%", 288)
-        assert(profile.xpSource == "saved")
+        check("—", "— / —", "—%", 0)
+        assert(profile.xpSource == nil)
         bindings.level = 9
         check("9", "— / —", "—%", 0)
         bindings.level = nil
@@ -514,8 +587,13 @@ local function test(locked, censor)
     assert(find("SeinHelp"))
     assert(starts == 2 and stops == 1)
     print("PASS launcher preview, numeric XP and ring, farm rows, stock, icons, 14 tabs, two languages, responsive viewports, status, search, privacy, HUD. locked",locked)
+    player:SetAttribute("XP", 5)
+    hub:UpdateHome()
+    local active = player:GetAttributeChangedSignal("XP")
+    assert(active:Active())
     hub:Destroy()
-    assert(not hub.alive)
+    assert(not hub.alive and not active:Active())
+    player:SetAttribute("XP", nil)
 end
 test(false, true)
 test(true, false)
