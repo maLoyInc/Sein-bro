@@ -1,4 +1,4 @@
--- SeinHub v4.70 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.71 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.70", url}) do
+        for _, path in ipairs({url .. "?v=4.71", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.70")
+    print("[Nexora] Memuat v4.71")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3282,7 +3282,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.70",
+        version = "v4.71",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -4669,7 +4669,7 @@ return (function(...)
                 setDropCount(L, math.max(0, math.min(L.n, E - c)))
             end
             if state.mode == "autofarm" and state.auto then
-                state.auto.observation = nil
+                state.auto.observation, state.auto.pickupTargets = nil, nil
             end
             return c
         end
@@ -6835,6 +6835,9 @@ return (function(...)
         end
         if #t > 0 then
             Mo(state.auto, t, m, o, g)
+            if y and state.auto.phase == "collect" and not next(features.rotationPnbTargets(state.auto)) then
+                state.auto.phase = "return"
+            end
         else
             state.auto.phase = "select"
         end
@@ -7110,9 +7113,53 @@ return (function(...)
         return k
     end
 
+    -- Only loose, reachable drops in the configured PnB area can start a pickup.
+    -- Keep the rest of that group eligible after its gem/bonus disappears.
+    function features.rotationPnbTargets(run)
+        if run.pickupTargets then return run.pickupTargets end
+        local targets, trigger = {}, false
+        local whole = run.layout == "world"
+        for _, drop in ipairs(world.dropList()) do
+            local uid, id = drop.uid, drop.id
+            if type(uid) ~= "number" or drop.pending or drop.taking or drop.display or drop.n <= 0 then continue end
+            local x, y = math.floor(drop.x), math.floor(drop.y)
+            if x < 0 or y < 0 or x >= world.w or y >= world.h then continue end
+            if not whole then
+                local within = x == run.x and y == run.y
+                for _, tile in ipairs(run.tiles) do
+                    if x == tile.x and y == tile.y then within = true break end
+                end
+                if not within then continue end
+            end
+            if (whole and run.skip[uid]) or features.pnbDeferred(run, drop) then continue end
+            if not features.rotationLooseDrop(drop) or not rE(x, y, false) then continue end
+            if world.combinerShut and world.combinerShut(x, y) then continue end
+            if id ~= 112 then
+                local room = inventory:room(id)
+                if room <= 0 or (drop.refused and room < drop.n) then continue end
+            end
+            targets[uid] = drop
+            if id ~= run.id and id ~= run.seed then trigger = true end
+        end
+        if not trigger then
+            for uid in pairs(targets) do
+                if not run.pickupGroup or not run.pickupGroup[uid] then targets[uid] = nil end
+            end
+        end
+        run.pickupGroup, run.pickupTargets = targets, targets
+        return targets
+    end
+
     local function Do(L)
-        local y = playerPosition()
+        local y, feet = playerPosition()
         local I, E
+        if state.rotation then
+            for _, drop in pairs(features.rotationPnbTargets(L)) do
+                local distance = math.abs(drop.x - y) + math.abs(drop.y - (feet - 0.5))
+                if not E or distance < E then I, E = drop, distance end
+            end
+            return I
+        end
         local p = Fo(L)
         for c, k in ipairs(p.drops) do
             if
@@ -7192,7 +7239,7 @@ return (function(...)
                         "block",
                         o
                     )))
-                    or (state.rotation and (features.rotationLooseDrop(p) and (p.id == L.seed or p.id == 112)))
+                    or (state.rotation and features.rotationPnbTargets(L)[p.uid])
                 )
                 and (
                     p.n > 0
@@ -8109,7 +8156,7 @@ return (function(...)
     local function qo(L)
         local y = state.auto
         assert(y, "Auto PnB belum siap")
-        y.observation = nil
+        y.observation, y.pickupTargets = nil, nil
         if state.pnbCloseDoor and features.pnbDoorStep(y, L) then
             return
         end
@@ -8316,7 +8363,7 @@ return (function(...)
                 releaseControls()
                 return
             end
-            if features.pnbTileDrop(y, o, true) then
+            if (state.rotation and Do(y)) or (not state.rotation and features.pnbTileDrop(y, o, true)) then
                 y.phase, y.quietSince, y.hitKey = "collect", nil, nil
                 return
             end
@@ -8332,6 +8379,11 @@ return (function(...)
         if y.phase == "return" then
             if Do(y) then
                 y.phase, y.quietSince = "collect", nil
+                return
+            end
+            -- Allow late drops to arrive without starting Collect for seed/block alone.
+            if state.rotation and L - (y.brokeAt or -math.huge) < 0.25 then
+                releaseControls()
                 return
             end
             if So(y, y.x) then
@@ -8711,8 +8763,13 @@ return (function(...)
                     y.phase, y.hitKey = "place", nil
                     return
                 end
-                y.phase, y.quietSince, y.pendingCycle, y.hitKey = "collect", nil, true, nil
                 y.brokeAt = L
+                if state.rotation and not Do(y) then
+                    y.cycles += 1
+                    y.phase, y.hitKey = "return", nil
+                    return
+                end
+                y.phase, y.quietSince, y.pendingCycle, y.hitKey = "collect", nil, true, nil
                 return
             end
             Ao(y, o, 18, L)
@@ -12514,6 +12571,31 @@ return (function(...)
         end
         function features.rotationConfigure(L, I)
             assert(license.rotation(), "Auto Rotasi terkunci; gunakan mode key")
+            -- Reject edits before QE can stop the run or write its checkpoint.
+            if L == "saveWorld" or type(L) == "number" then
+                I = tostring(I or ""):match("^%s*(.-)%s*$"):upper()
+                local save = L == "saveWorld"
+                if not save then assert(c(L, 1, 10), "Nomor world harus 1-10") end
+                if I == (save and n.saveWorld or n.worlds[L] or "") then return end
+                assert(p(I) or (I == "" and not state.rotation), "Nama world: 1-24 huruf/angka, tanpa spasi")
+                if I ~= "" then
+                    assert(save or I ~= n.saveWorld, "World save seed harus berbeda dari daftar world farm")
+                    for index = 1, 10 do
+                        if index ~= L and n.worlds[index] == I then
+                            error(save and "World save seed harus berbeda dari daftar world farm" or "World duplikat: " .. I)
+                        end
+                    end
+                end
+            elseif L == "worlds" then
+                assert(type(I) == "table" and #I <= 10, "Daftar world maksimal 10")
+                local seen = {}
+                for _, name in ipairs(I) do
+                    assert(p(name), "Nama world: 1-24 huruf/angka, tanpa spasi")
+                    assert(not seen[name], "World duplikat: " .. name)
+                    assert(name ~= n.saveWorld, "World save seed harus berbeda dari daftar world farm")
+                    seen[name] = true
+                end
+            end
             if
                 L == "saveSeed"
                 or L == "saveWorld"
@@ -12546,13 +12628,6 @@ return (function(...)
                     assert(L and c(math.floor(L), 1, 50), "Drop tiap pack harus 1-50")
                     n.packDropEvery = math.floor(L)
                 else
-                    I = ((tostring(I or "")):match("^%s*(.-)%s*$")):upper()
-                    assert(I == "" or p(I), "Nama world: 1-24 huruf/angka, tanpa spasi")
-                    if I ~= "" then
-                        for L = 1, 10, 1 do
-                            assert(n.worlds[L] ~= I, "World save seed harus berbeda dari daftar world farm")
-                        end
-                    end
                     n.saveWorld = I
                     if
                         I == ""
@@ -12570,17 +12645,8 @@ return (function(...)
             end
             assert(not state.rotationLoadError, state.rotationLoadError)
             if type(L) == "number" then
-                assert(c(L, 1, 10), "Nomor world harus 1-10")
-                I = ((tostring(I)):match("^%s*(.-)%s*$")):upper()
-                assert(I == "" or p(I), "Nama world: 1-24 huruf/angka, tanpa spasi")
                 n.worlds[L] = I
             elseif L == "worlds" then
-                assert(type(I) == "table" and #I <= 10, "Daftar world maksimal 10")
-                local L = {}
-                for y, I in ipairs(I) do
-                    assert(p(I) and not L[I], "Nama world tidak valid atau duplikat: " .. tostring(I))
-                    L[I] = true
-                end
                 n.worlds = table.clone(I)
                 n.count = math.max(1, math.min(n.count, #I))
             elseif L == "count" then
@@ -12615,6 +12681,22 @@ return (function(...)
                 hubUI:ShowAlert("rotation", features.explain(text, true, true))
             end
             return ok
+        end
+        -- FocusLost can run immediately before Warp or Pick. Keep rejected text
+        -- visible so the button cannot silently act on the previous save world.
+        function features.rotationSaveInput(box, required)
+            local name = box.Text:match("^%s*(.-)%s*$"):upper()
+            if name == "" and required then
+                hubUI:ShowAlert("rotation", features.explain("Isi nama World save seed dahulu", true, true))
+                return false
+            end
+            if not features.tryInput(features.rotationConfigure, "saveWorld", name) then
+                features.rejectedSaveInput = box
+                return false
+            end
+            features.rejectedSaveInput = nil
+            box.Text = n.saveWorld or ""
+            return true
         end
         -- Numbers for the Rotasi stat boxes. Gems and Harvest add up every farm world of this round.
         function features.rotationRunStats(data)
@@ -13113,14 +13195,11 @@ return (function(...)
             if L.layout == "world" and (features.worldPnbHasBlocks and features.worldPnbHasBlocks(L)) then
                 E = true
             end
+            -- Refill stock is independent of Collect. Loose seeds can wait for Plant.
+            if next(features.rotationPnbTargets(L)) then E = true end
             local p = world.dropList()
-            for y, I in ipairs(p) do
-                if
-                    features.rotationBlockDrop(L, I, p)
-                    or (features.rotationLooseDrop(I) and (I.id == L.seed or I.id == 112))
-                then
-                    E = true
-                end
+            for _, drop in ipairs(p) do
+                if features.rotationBlockDrop(L, drop, p) then E = true break end
             end
             releaseControls()
             if h(I, y, E) then
@@ -14149,6 +14228,7 @@ return (function(...)
                 if not y or y.n <= 0 or y.display or y.pending or type(y.uid) ~= "number" then
                     return false
                 end
+                if state.rotation then return features.rotationPnbTargets(L)[y.uid] ~= nil end
                 if y.id ~= L.id and (y.id ~= L.seed and y.id ~= 112) then
                     return false
                 end
@@ -16977,11 +17057,7 @@ return (function(...)
                         "Pilih petak",
                         function()
                             local L, y = pcall(function()
-                                local L = ((tostring(I.Text or "")):match("^%s*(.-)%s*$")):upper()
-                                if L ~= "" and L ~= (E.saveWorld or "") then
-                                    features.rotationConfigure("saveWorld", L)
-                                    I.Text = E.saveWorld or ""
-                                end
+                                if not features.rotationSaveInput(I, true) then return end
                                 local y = E.saveWorld or ""
                                 assert(y ~= "", "Isi nama World save seed dahulu")
                                 assert(
@@ -29318,9 +29394,7 @@ return (function(...)
                         "World save seed",
                         I.saveWorld or "",
                         function(L, y)
-                            features.tryInput(features.rotationConfigure, "saveWorld", L)
-                            y.Text = I.saveWorld or ""
-                            features.rotationRefresh()
+                            if features.rotationSaveInput(y, false) then features.rotationRefresh() end
                         end,
                         y,
                         o,
@@ -29328,11 +29402,7 @@ return (function(...)
                             {
                                 "Warp",
                                 wrapCallback(function()
-                                    local L = ((tostring(W.Text or "")):match("^%s*(.-)%s*$")):upper()
-                                    if L ~= "" and L ~= (I.saveWorld or "") then
-                                        features.rotationConfigure("saveWorld", L)
-                                        W.Text = I.saveWorld or ""
-                                    end
+                                    if not features.rotationSaveInput(W, true) then return end
                                     features.rotationWarpSaveWorld()
                                     hubUI:Notify("Warp ke " .. tostring(I.saveWorld), "rotation")
                                 end),
@@ -29361,11 +29431,7 @@ return (function(...)
                             {
                                 "Pilih petak",
                                 wrapCallback(function()
-                                    local L = ((tostring(W.Text or "")):match("^%s*(.-)%s*$")):upper()
-                                    if L ~= "" and L ~= (I.saveWorld or "") then
-                                        features.rotationConfigure("saveWorld", L)
-                                        W.Text = I.saveWorld or ""
-                                    end
+                                    if not features.rotationSaveInput(W, true) then return end
                                     local y = I.saveWorld or ""
                                     assert(y ~= "", "Isi nama World save seed dahulu")
                                     assert(
@@ -29428,7 +29494,7 @@ return (function(...)
                         RE = true
                         s:Set(I.saveSeed == true, false)
                         RE = false
-                        if userInputService:GetFocusedTextBox() ~= W then
+                        if features.rejectedSaveInput ~= W and userInputService:GetFocusedTextBox() ~= W then
                             W.Text = I.saveWorld or ""
                         end
                         local a = features.rotationSaveSetup and features.rotationSaveSetup()
@@ -30664,7 +30730,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.70"
+            local L = license.tier .. ":4.71"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return

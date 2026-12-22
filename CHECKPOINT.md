@@ -71,6 +71,11 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Hapus shortcut global F8, Right Ctrl, tombol panik beserta pengaturan dan petunjuknya. Esc untuk menutup dialog tetap ada.
 - Tes simulasi dengan `python3 tests/farm_stop.py <path luau>` dan `python3 tests/ui_contract.py --luau <path luau>` lulus memakai Luau WASM. Uji di Roblox masih diperlukan untuk teleport dan persistensi file akun di perangkat.
 
+## v4.71 — Validasi world dan Collect saat Rotasi PnB (belum dicek di Roblox)
+- Nama world salah, duplikat, atau bentrok antara World Farm dan World Save memunculkan alert sebelum ada perubahan sesi, progres, atau catatan resume. Warp dan Pilih petak tidak memakai nama lama saat input ditolak. Perubahan daftar farm yang valid tetap mengikuti aturan reset sebelumnya.
+- Di fase PnB Rotasi, seed dan block farm saja tidak memicu Collect. Gems atau drop lain yang bisa diambil memicu pengambilan semua drop yang tersedia di posisi dan petak PnB, termasuk seed/block yang muncul bersamaan. Mode Seluruh world memakai seluruh world. Storage dan isi ulang stok tetap terpisah.
+- Tes Luau WASM lulus untuk `tests/rotation_input_collect.py`, `tests/farm_stop.py`, `tests/ui_contract.py` dengan simulasi UI, dan kompilasi kedua file Lua. Gerakan dan waktu munculnya drop di server asli belum diuji.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.
