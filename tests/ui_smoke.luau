@@ -146,10 +146,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.75"
+    return "-- Nexora UI v4.76"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.75" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.76" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -163,9 +163,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved, checkWorld = {}, true
-    local hub=factory({rotationLocked=locked,version="v4.75",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.76",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return checkWorld end})
-    assert(requests[1] == uiURL .. "?v=4.75" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.76" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -537,7 +537,7 @@ local function test(locked, censor)
         assert(not toast:FindFirstChild("AlertTitle") and not toast:FindFirstChild("AlertSolution"))
         assert(toast.AlertReason.Text=="World" and toast.AlertTask.Text=="Auto Drop")
         local accent, background = toast.AlertAccent, toast.BackgroundColor3
-        assert(accent.Size.Y.Scale==1 and accent.Size.X.Offset==6 and accent.Position.X.Offset==10)
+        assert(accent.Size.Y.Scale==1 and accent.Size.X.Offset==4 and accent.Position.X.Offset==7)
         local expected = {error={255,45,45},warn={255,150,40},success={39,220,113},info={243,243,243}}
         for level,rgb in pairs(expected) do
             hub:SetProblem("move",{level=level,owner="rotation",title=level,reason="R"})
@@ -931,10 +931,23 @@ local function test(locked, censor)
         hub:Notify("Cek stok","build")
         newerTimer.fn()
         assert(toast.Visible and not root:FindFirstChild("AlertPrevious",true).Visible)
-        camera.ViewportSize=Vector2.new(320,568)
-        assert(toast.Size.X.Offset<=296)
-        camera.ViewportSize=Vector2.new(1366,768)
-        assert(toast.Size.X.Offset==448)
+        hub:Notify("12 bawah · 15 atas | butuh 1775 Dirt | punya 115","build")
+        local previous = root:FindFirstChild("AlertPrevious",true)
+        for _,screen in ipairs({{320,568},{390,844},{568,320},{844,390},{768,1024},{1366,768},{1920,1080},{3840,2160}}) do
+            camera.ViewportSize=Vector2.new(screen[1],screen[2])
+            local width = screen[1]==320 and 240 or 264
+            assert(toast.Visible and previous.Visible)
+            assert(toast.Size.X.Offset==width and previous.Size.X.Offset==width)
+            assert(previous.Size.Y.Offset==50 and toast.Size.Y.Offset>50 and toast.Size.Y.Offset<=82)
+            assert(toast.AlertReason.TextSize==13 and toast.AlertTask.TextSize==14)
+            assert(toast.AlertReason.Size.X.Offset==width-41)
+            assert(previous.Position.Y.Offset==toast.Position.Y.Offset-toast.Size.Y.Offset-6)
+            assert(-previous.Position.Y.Offset+previous.Size.Y.Offset<=screen[2])
+        end
+        root.AbsoluteSize=Vector2.new(320,120)
+        assert(toast.Size.X.Offset==240 and toast.Visible and not previous.Visible)
+        root.AbsoluteSize=Vector2.new()
+        assert(previous.Visible and toast.Size.X.Offset==264)
         hub:Notify("","build")
         assert(not toast.Visible)
         hub:SelectTab("Growscan")

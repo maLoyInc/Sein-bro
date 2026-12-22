@@ -104,6 +104,12 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Pesan setup dan kendala sesi memakai features.shortRules dan features.rules[].short. Aturan khusus dibatasi per menu. Detail penting seperti nama world duplikat, koordinat, batas input dan jumlah stok tetap tampil. Data laporan Discord tetap terpisah dari tampilan kartu.
 - Kompilasi Luau WASM dan tes ui_contract.py, farm_stop.py, rotation_input_collect.py serta rotation_warp.py lulus. Simulasi UI mencakup 14 menu, ID/EN, layar sempit, warna, timer, penutupan manual dan pesan bertumpuk.
 
+## v4.76 — Ukuran alert lintas perangkat (belum diuji langsung di Roblox)
+
+- Kartu alert memakai lebar maksimal 264 px atau 75% area layar jika lebih sempit. Teks menu 14 px dan isi 13 px tetap konsisten saat ukuran window berubah. Tinggi kartu mengikuti isi dari 50 hingga 82 px.
+- Jarak antarkartu 6 px. Jika area terlalu pendek, hanya alert terbaru yang terlihat. Warna, timer dan ketuk untuk menutup tetap sama.
+- Kompilasi Luau WASM serta tes UI, Stop, Collect dan perpindahan world lulus. Tes alert mencakup delapan ukuran layar dari 320×568 hingga 3840×2160, rotasi layar dan area tampilan terbatas.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

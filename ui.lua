@@ -1,4 +1,4 @@
--- Nexora UI v4.75
+-- Nexora UI v4.76
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -3868,26 +3868,29 @@ local farmConfig = ...
                 end
                 uiResources.redrawAlerts()
             end
+            -- Cards live outside the window scale. Keep text and touch targets
+            -- consistent in screen pixels, wrapping the message on narrow screens.
+            local textLeft, rightPad, bodyTop, margin, gap = 31, 10, 24, 10, 6
             local function createCard(index)
                 local frame = h(l, UDim2.new(), UDim2.new(), rgb(14, 14, 15))
                 frame.Name = index == 1 and "AlertToast" or "AlertPrevious"
                 frame.AnchorPoint, frame.ZIndex = Vector2.new(1, 1), 40
-                Z(frame, 15)
+                Z(frame, 10)
                 F(frame, rgb(48, 48, 50)).Transparency = 0.3
-                local bar = h(frame, UDim2.new(0, 6, 1, -20), UDim2.fromOffset(10, 10), white)
+                local bar = h(frame, UDim2.new(0, 4, 1, -14), UDim2.fromOffset(7, 7), white)
                 bar.Name = "AlertAccent"
-                Z(bar, 3)
+                Z(bar, 2)
                 local function label(name, x, top, size, color)
                     local node = window:Literal(M(frame, "", size))
                     node.Name, node.Position = name, UDim2.fromOffset(x, top)
                     node.TextColor3, node.Font = color, i.bold
-                    node.Size = UDim2.new(1, -x-16, 0, 20)
+                    node.Size = UDim2.new(1, -x-rightPad, 0, 16)
                     return node
                 end
-                local mark = label("AlertMark", 26, 15, 16, white)
-                mark.Size, mark.TextXAlignment = UDim2.fromOffset(18, 20), Enum.TextXAlignment.Center
-                local name = label("AlertTask", 51, 15, 16, white)
-                local body = label("AlertReason", 51, 41, 14, rgb(215, 215, 218))
+                local mark = label("AlertMark", 14, 7, 14, white)
+                mark.Size, mark.TextXAlignment = UDim2.fromOffset(14, 16), Enum.TextXAlignment.Center
+                local name = label("AlertTask", textLeft, 7, 14, white)
+                local body = label("AlertReason", textLeft, bodyTop, 13, rgb(215, 215, 218))
                 body.TextWrapped, body.TextYAlignment = true, Enum.TextYAlignment.Top
                 body.TextTruncate = Enum.TextTruncate.AtEnd
                 local close = P(frame, "")
@@ -3898,7 +3901,11 @@ local farmConfig = ...
             end
             function uiResources.redrawAlerts()
                 local size = u.ViewportSize
-                local width, bottom = math.min(448, math.max(140, size.X - 24)), 14
+                local bounds = l.AbsoluteSize
+                local screenWidth = bounds.X > 0 and math.min(bounds.X, size.X) or size.X
+                local screenHeight = bounds.Y > 0 and math.min(bounds.Y, size.Y) or size.Y
+                local width = math.min(264, math.floor(screenWidth * 0.75))
+                local bodyWidth, bottom = width - textLeft - rightPad, margin
                 for index, item in ipairs(active) do
                     local view = cards[index] or createCard(index)
                     cards[index] = view
@@ -3907,16 +3914,19 @@ local farmConfig = ...
                     view.mark.Text = (item.level == "error" or item.level == "warn") and "!" or "»"
                     view.bar.BackgroundColor3 = colours[item.level] or white
                     view.body.Text = translate(item.text)
-                    local height = math.clamp(math.ceil(uiResources.measure(view.body, width - 67).Y) + 3, 20, 56)
-                    view.body.Size = UDim2.new(1, -67, 0, height)
-                    view.frame.Size = UDim2.fromOffset(width, height + 57)
-                    view.frame.Position = UDim2.new(1, -12, 1, -bottom)
-                    view.frame.Visible = index == 1 or bottom + height + 57 <= size.Y
-                    bottom += height + 67
+                    local measured = uiResources.measure(view.body, bodyWidth)
+                    local bodyHeight = math.clamp(math.ceil(measured.Y) + 2, 18, 50)
+                    local height = bodyTop + bodyHeight + 8
+                    view.body.Size = UDim2.fromOffset(bodyWidth, bodyHeight)
+                    view.frame.Size = UDim2.fromOffset(width, height)
+                    view.frame.Position = UDim2.new(1, -margin, 1, -bottom)
+                    view.frame.Visible = index == 1 or bottom + height + margin <= screenHeight
+                    bottom += height + gap
                 end
                 for index = #active + 1, #cards do cards[index].frame.Visible = false end
             end
             Q(u:GetPropertyChangedSignal("ViewportSize"), uiResources.redrawAlerts)
+            Q(l:GetPropertyChangedSignal("AbsoluteSize"), uiResources.redrawAlerts)
             function window.SetProblem(L, y, I)
                 if not I then
                     if lastProblem then uiResources.dismissAlerts("problem") end
