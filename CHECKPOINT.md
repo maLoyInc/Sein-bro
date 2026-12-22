@@ -40,6 +40,10 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Teks singkat (judul + satu baris) khusus Rotasi dan Plant/Harvest: `features.shortRules` di nexora.lua. Terjemahan EN di ui.lua.
 - Pesan setup (misalnya "Isi nama World 1") sekarang kuning, bukan error tak terduga.
 
+## v4.65: alert hilang sendiri (belum dicek di game)
+- Merah 8 detik, kuning 6 detik, hijau 4 detik; tombol X tetap ada.
+- Masalah yang sama dan terjadi lagi muncul lagi (`serial` diisi saat fitur berhenti).
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

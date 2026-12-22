@@ -30,7 +30,9 @@ local ColorSequence = {new = function(a,b) return {a,b} end}
 local NumberSequence = {new = function(points) return points end}
 local NumberSequenceKeypoint = {new = function(time,value) return {Time=time,Value=value} end}
 local pending = {}
+local timers = {}
 local task = {spawn=function(f) f() end,delay=function(seconds,fn)
+    table.insert(timers, {seconds=seconds, fn=fn})
     if seconds==2 then table.insert(pending,fn) end
 end}
 local signals = {}
@@ -144,10 +146,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.64"
+    return "-- Nexora UI v4.65"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.64" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.65" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -161,9 +163,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.64",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.65",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.64" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.65" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -503,6 +505,23 @@ local function test(locked, censor)
         local count = 0
         for _ in pairs(colours) do count += 1 end
         assert(count == 3, "Red, yellow and green titles")
+        for level, seconds in pairs({error=8, warn=6, success=4}) do
+            local problem = {level=level, title="Timer " .. level, reason="R", serial=1}
+            hub:SetProblem("move", problem)
+            local timer = timers[#timers]
+            assert(toast.Visible and timer.seconds == seconds, level)
+            timer.fn()
+            assert(not toast.Visible, "Alert hides by itself")
+            hub:SetProblem("move", problem)
+            assert(not toast.Visible, "Same occurrence stays hidden")
+            problem.serial = 2
+            hub:SetProblem("move", problem)
+            assert(toast.Visible, "A repeat of the problem shows again")
+            local old = timers[#timers]
+            hub:SetProblem("move", {level=level, title="Newer " .. level, reason="R"})
+            old.fn()
+            assert(toast.Visible, "An old timer must not hide a newer alert")
+        end
     end
     hub:SetProblem("move",nil)
     hub:SetBuildProgress({lower=2,lowerTotal=5,upper=3,upperTotal=5,ratio=.5,remaining=5,dirt=48})

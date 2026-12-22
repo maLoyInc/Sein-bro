@@ -1,4 +1,4 @@
--- Nexora UI v4.64
+-- Nexora UI v4.65
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -3723,6 +3723,7 @@ local farmConfig = ...
                         I.title or "",
                         I.reason or "",
                         I.solution or "",
+                        tostring(I.serial or ""),
                     }, "|")
                 or ""
             if E == hE then
@@ -3791,6 +3792,14 @@ local farmConfig = ...
             alert.solution.Visible = I.solution ~= nil
             alert.solution.Text = I.solution and words(I.solution) or ""
             alert.place()
+            -- Hide by itself; a newer alert cancels this timer.
+            alert.id = (alert.id or 0) + 1
+            local id = alert.id
+            task.delay(I.level == "error" and 8 or I.level == "success" and 4 or 6, function()
+                if window.alive and alert.id == id then
+                    alert.card.Visible, alert.close.Visible = false, false
+                end
+            end)
         end
         function window.SetClearProgress(L, y, I)
             do
