@@ -97,6 +97,13 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Sembilan halaman membaca nilai sesi lewat hubUI.ReadSession di nexora.lua. Di ui.lua, uiResources.mountStats menggunakan empat kolom dan beralih ke dua kolom saat lebar konten di bawah 570. Peringatan gagal simpan tetap terbaca. Pola statistik halaman sebelumnya tetap di uiResources.runStats.
 - Kompilasi kedua file Lua lewat Luau WASM dan simulasi ui_contract.py, farm_stop.py, rotation_input_collect.py serta rotation_warp.py lulus. Tes UI mencakup ID/EN, akses terkunci dan terbuka, perubahan ukuran layar, pilihan aksi, Stop Spam saat jeda dan Scan saat Auto Drop aktif.
 
+## v4.75 — Alert ringkas di semua menu (belum diuji di Roblox)
+
+- Menggantikan tampilan alert v4.64–4.68. Notify, ShowAlert dan SetProblem berbagi kartu gelap di kanan bawah. Hanya nama menu dan pesan singkat yang tampil. Judul masalah, paragraf solusi, notifikasi bawah dan salinan di halaman dihapus.
+- Bar vertikal di kiri menunjukkan jenis pesan. Merah untuk error (8 detik), oranye untuk peringatan (6 detik), hijau untuk sukses dan putih untuk info (4 detik). Ketuk kartu untuk menutup. Maksimal dua pesan, yang terbaru di bawah. Timer lama tidak menutup pesan baru.
+- Pesan setup dan kendala sesi memakai features.shortRules dan features.rules[].short. Aturan khusus dibatasi per menu. Detail penting seperti nama world duplikat, koordinat, batas input dan jumlah stok tetap tampil. Data laporan Discord tetap terpisah dari tampilan kartu.
+- Kompilasi Luau WASM dan tes ui_contract.py, farm_stop.py, rotation_input_collect.py serta rotation_warp.py lulus. Simulasi UI mencakup 14 menu, ID/EN, layar sempit, warna, timer, penutupan manual dan pesan bertumpuk.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

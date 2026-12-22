@@ -1,4 +1,4 @@
--- Nexora UI v4.74
+-- Nexora UI v4.75
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -24,6 +24,74 @@ local farmConfig = ...
         local tabKeys = {}
         for key, name in pairs(displayNames) do tabKeys[name] = key end
         local translations = {
+            ["Sesi mancing gagal disimpan"] = "Could not save fishing session",
+            ["Sesi dilanjutkan."] = "Session resumed.",
+            ["Malpractice · ±%d mnt. Pakai Train-E."] = "Malpractice · ~%d min. Use Train-E.",
+            ["Bait habis."] = "Out of bait.",
+            ["%d world ditambahkan (%d dilewati)"] = "Worlds added: %d (%d skipped)",
+            ["Cek ruang tas dan akses petak asal."] = "Check bag space and source tile access.",
+            ["Isi world asal dan tujuan."] = "Enter both worlds.",
+            ["Pilih petak Pack di Storage."] = "Select a Pack tile in Storage.",
+            ["Pilih 1–50 pack."] = "Select 1–50 packs.",
+            ["Pembelian belum terkonfirmasi."] = "Purchase not confirmed.",
+            ["Pilih block untuk Put Block."] = "Select a block for Put Block.",
+            ["Isi nama world."] = "Enter a world name.",
+            ["Pilih pijakan di darat."] = "Choose a spot on land.",
+            ["Pilih pijakan di samping air."] = "Choose a spot next to water.",
+            ["Pilih bait di tas."] = "Select bait from your bag.",
+            ["Pilih block dulu."] = "Select a block first.",
+            ["Stop fitur aktif dulu."] = "Stop the active feature first.",
+            ["Gagal masuk world. Coba lagi."] = "Could not join the world. Try again.",
+            ["Nama world 1–24 huruf atau angka."] = "World name must be 1–24 letters or digits.",
+            ["Selesai. Tidak ada target lagi."] = "Done. No targets left.",
+            ["Pilih Plant atau Harvest."] = "Select Plant or Harvest.",
+            ["Terkunci. Pakai mode key."] = "Locked. Use key mode.",
+            ["Masuk world dulu."] = "Enter a world first.",
+            ["Tas penuh. Kosongkan sebagian."] = "Bag full. Free up space.",
+            ["Tersangkut. Geser karakter sedikit."] = "Stuck. Move slightly.",
+            ["World duplikat: %s"] = "Duplicate world: %s",
+            ["Isi nama World %d"] = "Enter the name of world %d",
+            ["%s: petak Seed belum diatur"] = "%s: select a Seed tile",
+            ["%s: petak Block belum diatur"] = "%s: select a Block tile",
+            ["%s: posisi PnB belum disimpan"] = "%s: save the PnB position",
+            ["Pilih platform. Cek jumlahnya di Lihat rute."] = "Choose a platform. View the route for quantities.",
+            ["Lantai lama akan diganti dengan %s."] = "Existing floors will be replaced with %s.",
+            ["Posisi PnB disimpan · (%d,%d) · %s"] = "PnB position saved · (%d,%d) · %s",
+            ["Posisi dihapus. PnB mulai dari sini."] = "Position cleared. PnB starts here.",
+            ["Putaran baru siap. Riwayat tetap ada."] = "New round ready. History kept.",
+            ["Daftar world dikosongkan."] = "World list cleared.",
+            ["%d world ditambahkan"] = "Worlds added: %d",
+            ["%s · %d block berizin · %d HL/SL dilewati"] = "%s · %d accessible blocks · %d HL/SL skipped",
+            ["Tool kurang · %s"] = "Missing tools · %s",
+            ["Stop Spam sebelum ganti posisi."] = "Stop Spam before moving.",
+            ["Isi pesan dulu."] = "Enter a message first.",
+            ["File direset. Arsip disimpan."] = "File reset. Archive saved.",
+            ["File akun rusak. Reset lewat Config."] = "Account file damaged. Reset in Config.",
+            ["Masuk kembali ke %s"] = "Rejoining %s",
+            ["Stop gagal disimpan. Cek file akun."] = "Stop not saved. Check the account file.",
+            ["Fuel Pack habis. Harvest tetap jalan."] = "Fuel Pack empty. Harvest continues.",
+            ["%d tumpukan %s di %s dilewati."] = "Skipped %d stacks of %s in %s.",
+            ["Auto Recycle tidak tersedia."] = "Auto Recycle unavailable.",
+            ["Toko tidak tersedia."] = "Shop unavailable.",
+            ["Tas penuh. Drop %d pack ke %s."] = "Bag full. Dropping %d packs in %s.",
+            ["Kosongkan tas untuk %s"] = "Make room for %s",
+            ["Pembelian dijeda. %s"] = "Purchase paused. %s",
+            ["buka jalur ke Storage %s."] = "Clear the path to Storage %s.",
+            ["Gagal masuk %s. Tekan Mulai lagi."] = "Could not join %s. Press Start again.",
+            ["Lanjut di %s"] = "Resuming in %s",
+            ["Petak asal di %s belum dipilih"] = "Choose a source tile in %s",
+            ["Petak tujuan di %s belum dipilih"] = "Choose a destination tile in %s",
+            ["Pilih door di %s."] = "Select a door in %s.",
+            ["Gagal lanjut otomatis. Tekan Mulai."] = "Auto-resume failed. Press Start.",
+            ["Pemain masuk · %s"] = "Player joined · %s",
+            ["Dijeda · %s masuk %s"] = "Paused · %s joined %s",
+            ["Dihentikan · %s masuk"] = "Stopped · %s joined",
+            ["Timer %d menit habis. Semua fitur berhenti."] = "%d min timer ended. All features stopped.",
+            ["%d world selesai."] = "%d worlds complete.",
+            ["%s · %d FG · %d BG · %d Dirt (disarankan 8)"] = "%s · %d FG · %d BG · %d Dirt (8 recommended)",
+            ["Masuk %s dan pilih petak asal."] = "Enter %s and select the source tile.",
+            ["%d bawah · %d atas | butuh %d %s | punya %d"] = "%d lower · %d upper | need %d %s | have %d",
+            ["%d bawah · %d atas | butuh %d %s | punya %d | butuh %d %s (stok %d)"] = "%d lower · %d upper | need %d %s | have %d | need %d %s (%d available)",
             ["Pilih block yang akan dipasang."] = "Choose a block to place.",
             ["Gali lantai bawah"] = "Dig lower floors",
             ["Siapkan lantai atas"] = "Prepare upper floor",
@@ -1372,6 +1440,7 @@ local farmConfig = ...
                 uiResources.layout.updateHeader()
             end
             if uiResources.layout.placeTabs then uiResources.layout.placeTabs() end
+            if uiResources.redrawAlerts then uiResources.redrawAlerts() end
         end
         local function R(L, y, I)
             local E = Instance.new(L)
@@ -2516,38 +2585,6 @@ local farmConfig = ...
                     L, 11, uiResources.regular, 2
                 o.detail.LineHeight, o.detail.TextYAlignment = 1.1, Enum.TextYAlignment.Top
             end
-            o.problem = R("Frame", m, {
-                Size = UDim2.new(1, 0, 0, 0),
-                AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundColor3 = theme.warnBg,
-                BorderSizePixel = 0,
-                LayoutOrder = 6,
-                Visible = false,
-            })
-            Z(o.problem, 6)
-            o.problemEdge = F(o.problem, theme.warning)
-            o.problemEdge.Transparency = 0.55
-            R("UIPadding", o.problem, {
-                PaddingTop = UDim.new(0, 10),
-                PaddingBottom = UDim.new(0, 10),
-                PaddingLeft = UDim.new(0, 12),
-                PaddingRight = UDim.new(0, 12),
-            })
-            R("UIListLayout", o.problem, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
-            o.problemTitle = U(o.problem, "", 1, false)
-            o.problemTitle.Font = i.bold
-            o.problemReason = U(o.problem, "", 2, false)
-            o.problemSolution = U(o.problem, "", 3, false)
-            o.problemSolution.Font = i.bold
-            o.info = U(m, "", 7, false)
-            o.info.BackgroundTransparency, o.info.BackgroundColor3, o.info.Visible = 0, theme.track, false
-            Z(o.info, 6)
-            R("UIPadding", o.info, {
-                PaddingTop = UDim.new(0, 8),
-                PaddingBottom = UDim.new(0, 8),
-                PaddingLeft = UDim.new(0, 10),
-                PaddingRight = UDim.new(0, 10),
-            })
             o.statusCard = m
             o.statusStroke = xE[m]
             m.Visible = o.stateRow ~= nil
@@ -2601,6 +2638,7 @@ local farmConfig = ...
                 ["Auto Spam"] = {"Spam", "Spam"},
                 Misc = {"Config", "Config"},
             }
+            uiResources.tabTitles = titles
             local more=P(rail,"")
             more.Name="MoreTabs"
             more.Position,more.Size=UDim2.new(1,-48,0,6),UDim2.fromOffset(40,40)
@@ -2792,11 +2830,6 @@ local farmConfig = ...
                 layout.placePreferences()
                 local listed=(layout.side or 0)>0
                 preferences.Visible=not listed
-                if layout.footerStatus then
-                    local x=(layout.side or 0)+18
-                    layout.footerStatus.Position=UDim2.new(0,x,1,-35)
-                    layout.footerStatus.Size=UDim2.new(1,b and -x-252 or -x-18,0,35)
-                end
                 if listed then
                     placeSidebar()
                     return
@@ -2861,10 +2894,6 @@ local farmConfig = ...
                 "Memeriksa progres farm...", "Progres belum dihitung"
             uiResources.clearBar.note.Text = "Tekan Cek world atau nyalakan Clear World."
         end
-        local bE = M(J, "Siap", 12, true)
-        bE.Position, bE.Size = UDim2.new(0, 18, 1, -35), UDim2.new(1, -36, 0, 35)
-        bE.TextTruncate = Enum.TextTruncate.AtEnd
-        uiResources.layout.footerStatus = bE
         local KE = P(l, "")
         KE.Name, KE.Position, KE.Size, KE.Visible =
             "Restore", UDim2.new(0, 14, 1, -64), UDim2.fromOffset(280, 36), false
@@ -2920,12 +2949,13 @@ local farmConfig = ...
                 y = "Auto Plant/Harvest"
             end
             if eE[y] and eE[y].locked then
-                L:Notify(y .. " terkunci. Gunakan mode key untuk membukanya.")
+                L:Notify("Terkunci. Pakai mode key.", gE[y])
                 return
             end
             if not eE[y] then return end
             local I = L.activeTab
             L.activeTab = y
+            L.activeOwner = gE[y]
             L.selectedTab = displayNames[y] or y
             for L, E in pairs(eE) do
                 local p = L == y
@@ -3612,7 +3642,7 @@ local farmConfig = ...
         for L, y in ipairs(aE) do
             Q(nE[y.tab].Activated, function()
                 if y.locked then
-                    window:Notify(y.tab .. " terkunci. Gunakan mode key untuk membukanya.")
+                    window:Notify("Terkunci. Pakai mode key.", gE[y.tab])
                     return
                 end
                 window:SelectTab(y.tab)
@@ -3643,21 +3673,31 @@ local farmConfig = ...
             uiResources.layout.constrain = L.constrain
         end
         function window.Notify(L, y, I)
-            local failure = y:match("^Gagal: (.*)$") or y:match("^Berhenti karena error: (.*)$")
-            if failure then
-                window:ShowAlert(I, { level = "error", title = "Gagal", reason = failure })
-                y = ""
+            local owner = I or L.activeOwner
+            if y == "" then
+                uiResources.dismissAlerts("notice", owner)
+                return
             end
-            bE.Text = y ~= "" and y or "Siap"
-            if uiResources.layout.mounted then
-                uiResources.layout.toast(y)
+            local text = tostring(y)
+            local low = text:lower()
+            local level = "info"
+            if low:find("gagal", 1, true) or low:find("karena error", 1, true)
+                or low:find("tidak bisa disimpan", 1, true) or low:find("file akun rusak", 1, true) then
+                level = "error"
+            elseif low:find("peringatan", 1, true) or low:find("terkunci", 1, true)
+                or low:find("belum", 1, true) or low:find("penuh", 1, true)
+                or low:find("habis", 1, true) or low:find("dijeda", 1, true)
+                or low:find("tidak ", 1, true) or low:find("dahulu", 1, true)
+                or low:find("dihentikan", 1, true) or low:find("kurang", 1, true)
+                or low:find("sudah ada", 1, true) or low:find("dulu", 1, true)
+                or low:match("^pilih ") or low:match("^batas ") or low:match("^stop ") then
+                level = "warn"
+            elseif low:find("disimpan", 1, true) or low:find("dipulihkan", 1, true)
+                or low:find("selesai", 1, true) or low:find("ditambahkan", 1, true)
+                or low:find("dilanjutkan", 1, true) or low:find("diperbarui", 1, true) then
+                level = "success"
             end
-            I = I or gE[L.activeTab]
-            for L, E in pairs(mE) do
-                if y == "" or L == I then
-                    E.info.Text, E.info.Visible = y, y ~= ""
-                end
-            end
+            window:ShowAlert(owner, { level = level, reason = text, source = "notice" })
         end
         function x(L)
             local y = L.action
@@ -3805,110 +3845,127 @@ local farmConfig = ...
                 uiResources.layout.rememberActivity(p)
             end
         end
-        local hE
-        function window.SetProblem(L, y, I)
-            local E = I
-                    and table.concat({
-                        tostring(y),
-                        I.level or "",
-                        I.title or "",
-                        I.reason or "",
-                        I.solution or "",
-                        tostring(I.serial or ""),
-                    }, "|")
-                or ""
-            if E == hE then
-                return
-            end
-            hE = E
-            -- One alert in the screen's bottom-right corner instead of a card inside each page.
-            for _, page in pairs(mE) do
-                page.problem.Visible = false
-            end
-            window:ShowAlert(y, I)
-        end
-        -- Draws the corner alert. A one-off (bad input) calls this without changing feature status.
-        function window.ShowAlert(L, y, I)
-            local alert = uiResources.alert
-            if not alert then
-                alert = {}
-                uiResources.alert = alert
-                local card = h(l, UDim2.fromOffset(280, 0), UDim2.new(1, -16, 1, -16), Color3.fromRGB(0, 0, 0))
-                card.Name, card.AnchorPoint, card.ZIndex = "AlertToast", Vector2.new(1, 1), 40
-                card.AutomaticSize = Enum.AutomaticSize.Y
-                Z(card, 12)
-                alert.card, alert.edge = card, F(card, theme.border)
-                R("UIPadding", card, {
-                    PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 14),
-                    PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16),
-                })
-                R("UIListLayout", card, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
-                local function line(name, order, size, font, colour)
-                    local label = M(card, "", size)
-                    label.Name, label.LayoutOrder, label.Font, label.TextColor3 = name, order, font, colour
-                    label.Size, label.AutomaticSize = UDim2.new(1, 0, 0, 0), Enum.AutomaticSize.Y
-                    label.TextWrapped, label.TextTruncate = true, Enum.TextTruncate.None
-                    return label
+        -- Two reusable cards. Timers track messages, not slots, so moving a card
+        -- up or dismissing a previous notice cannot hide a newer one.
+        do
+            local active, cards = {}, {}
+            local white = rgb(243, 243, 243)
+            local colours = { error = rgb(255, 45, 45), warn = rgb(255, 150, 40), success = rgb(39, 220, 113) }
+            local lastProblem
+            local function dismiss(item)
+                local index = table.find(active, item)
+                if index then
+                    table.remove(active, index)
+                    uiResources.redrawAlerts()
                 end
-                local white = Color3.fromRGB(255, 255, 255)
-                alert.accent = h(card, UDim2.fromOffset(28, 3), UDim2.new(), white)
-                alert.accent.Name, alert.accent.LayoutOrder = "AlertAccent", 0
-                Z(alert.accent, 2)
-                alert.task = line("AlertTask", 1, 12, i.bold, white)
-                alert.title = line("AlertTitle", 2, 15, Enum.Font.BuilderSansExtraBold, white)
-                alert.reason = line("AlertReason", 3, 13, i.body, white)
-                alert.solution = line("AlertSolution", 4, 13, i.body, white)
-                alert.task.Size = UDim2.new(1, -28, 0, 0)
-                local close = P(l, "")
-                close.Name, close.ZIndex, close.BackgroundTransparency = "AlertClose", 41, 1
-                close.AnchorPoint, close.Size = Vector2.new(1, 0), UDim2.fromOffset(28, 28)
-                uiResources.centerIcon(close, uiResources.icons.x, 14)
-                alert.close = close
-                local function place()
-                    close.Position = UDim2.new(1, -20, 1, -16 - card.AbsoluteSize.Y + 8)
+            end
+            function uiResources.dismissAlerts(source, owner)
+                for n = #active, 1, -1 do
+                    local item = active[n]
+                    if item.source == source and (not owner or item.owner == owner) then
+                        table.remove(active, n)
+                    end
                 end
-                Q(card:GetPropertyChangedSignal("AbsoluteSize"), place)
-                Q(close.Activated, function()
-                    card.Visible, close.Visible = false, false
+                uiResources.redrawAlerts()
+            end
+            local function createCard(index)
+                local frame = h(l, UDim2.new(), UDim2.new(), rgb(14, 14, 15))
+                frame.Name = index == 1 and "AlertToast" or "AlertPrevious"
+                frame.AnchorPoint, frame.ZIndex = Vector2.new(1, 1), 40
+                Z(frame, 15)
+                F(frame, rgb(48, 48, 50)).Transparency = 0.3
+                local bar = h(frame, UDim2.new(0, 6, 1, -20), UDim2.fromOffset(10, 10), white)
+                bar.Name = "AlertAccent"
+                Z(bar, 3)
+                local function label(name, x, top, size, color)
+                    local node = window:Literal(M(frame, "", size))
+                    node.Name, node.Position = name, UDim2.fromOffset(x, top)
+                    node.TextColor3, node.Font = color, i.bold
+                    node.Size = UDim2.new(1, -x-16, 0, 20)
+                    return node
+                end
+                local mark = label("AlertMark", 26, 15, 16, white)
+                mark.Size, mark.TextXAlignment = UDim2.fromOffset(18, 20), Enum.TextXAlignment.Center
+                local name = label("AlertTask", 51, 15, 16, white)
+                local body = label("AlertReason", 51, 41, 14, rgb(215, 215, 218))
+                body.TextWrapped, body.TextYAlignment = true, Enum.TextYAlignment.Top
+                body.TextTruncate = Enum.TextTruncate.AtEnd
+                local close = P(frame, "")
+                close.Name, close.ZIndex, close.BackgroundTransparency = "AlertClose", 3, 1
+                close.Size, close.AutoButtonColor = UDim2.fromScale(1, 1), false
+                Q(close.Activated, function() dismiss(active[index]) end)
+                return { frame=frame, bar=bar, mark=mark, name=name, body=body }
+            end
+            function uiResources.redrawAlerts()
+                local size = u.ViewportSize
+                local width, bottom = math.min(448, math.max(140, size.X - 24)), 14
+                for index, item in ipairs(active) do
+                    local view = cards[index] or createCard(index)
+                    cards[index] = view
+                    local titles = uiResources.tabTitles[NE[item.owner]]
+                    view.name.Text = titles and titles[language == "en" and 2 or 1] or "Nexora"
+                    view.mark.Text = (item.level == "error" or item.level == "warn") and "!" or "»"
+                    view.bar.BackgroundColor3 = colours[item.level] or white
+                    view.body.Text = translate(item.text)
+                    local height = math.clamp(math.ceil(uiResources.measure(view.body, width - 67).Y) + 3, 20, 56)
+                    view.body.Size = UDim2.new(1, -67, 0, height)
+                    view.frame.Size = UDim2.fromOffset(width, height + 57)
+                    view.frame.Position = UDim2.new(1, -12, 1, -bottom)
+                    view.frame.Visible = index == 1 or bottom + height + 57 <= size.Y
+                    bottom += height + 67
+                end
+                for index = #active + 1, #cards do cards[index].frame.Visible = false end
+            end
+            Q(u:GetPropertyChangedSignal("ViewportSize"), uiResources.redrawAlerts)
+            function window.SetProblem(L, y, I)
+                if not I then
+                    if lastProblem then uiResources.dismissAlerts("problem") end
+                    lastProblem = nil
+                    return
+                end
+                local key = table.concat({ I.owner or y or "", I.level or "", I.title or "",
+                    I.reason or "", tostring(I.serial or "") }, "|")
+                if key == lastProblem then return end
+                lastProblem = key
+                uiResources.dismissAlerts("problem")
+                local entry = table.clone(I)
+                entry.source = "problem"
+                L:ShowAlert(y, entry)
+            end
+            function window.ShowAlert(L, y, I)
+                if not I then
+                    uiResources.dismissAlerts("input", y)
+                    return
+                end
+                local text = tostring(I.reason or I.title or "")
+                text = text:gsub("^Berhenti karena error: ", ""):gsub("^Gagal: ", "")
+                    :gsub("^Peringatan: ", ""):gsub("^%[.-%]:%d+: ", "")
+                    :gsub("Penyimpanan", "Storage"):gsub("%s+", " "):match("^%s*(.-)%s*$")
+                if text == "" then return end
+                -- Keep the first sentence of verbose server replies. Do not split
+                -- item names, decimal amounts or short instructions.
+                if #text > 95 then
+                    text = text:match("^(.-[%.%!%?])%s") or text
+                end
+                local owner = I.owner or y or L.activeOwner
+                local item = {
+                    text = text,
+                    owner = owner == "kerja-chain" and "kerja" or owner == "clear-chain" and "clear" or owner,
+                    level = I.level or "info",
+                    source = I.source or "input",
+                }
+                for n = #active, 1, -1 do
+                    local prev = active[n]
+                    if prev.owner == item.owner and prev.text == item.text then table.remove(active, n) end
+                end
+                table.insert(active, 1, item)
+                if #active > 2 then table.remove(active) end
+                uiResources.redrawAlerts()
+                local seconds = item.level == "error" and 8 or item.level == "warn" and 6 or 4
+                task.delay(seconds, function()
+                    if window.alive then dismiss(item) end
                 end)
-                alert.place = place
             end
-            local shown = I ~= nil
-            alert.card.Visible, alert.close.Visible = shown, shown
-            if not shown then
-                return
-            end
-            local function words(text)
-                return (window:Translate((tostring(text):gsub("Penyimpanan", "Storage"))))
-            end
-            local colour = I.level == "error" and Color3.fromRGB(255, 20, 20)
-                or I.level == "success" and Color3.fromRGB(0, 235, 90)
-                or Color3.fromRGB(255, 120, 0)
-            alert.title.TextColor3, alert.accent.BackgroundColor3, alert.edge.Color = colour, colour, colour
-            alert.edge.Transparency = 0.55
-            local owner = I.owner or y
-            alert.task.Text = (owner and (displayNames[NE[owner]] or NE[owner])) or "Nexora"
-            alert.title.Text = words(I.title or "Masalah")
-            alert.reason.Text = words(I.reason or "-")
-            alert.solution.Visible = I.solution ~= nil
-            alert.solution.Text = I.solution and words(I.solution) or ""
-            -- Fit the card to its longest line, within readable limits.
-            local widest = 0
-            for _, label in ipairs({ alert.task, alert.title, alert.reason, alert.solution }) do
-                if label.Visible then
-                    widest = math.max(widest, uiResources.measure(label).X + (label == alert.task and 28 or 0))
-                end
-            end
-            alert.card.Size = UDim2.fromOffset(math.clamp(math.ceil(widest) + 34, 240, 320), 0)
-            alert.place()
-            -- Hide by itself; a newer alert cancels this timer.
-            alert.id = (alert.id or 0) + 1
-            local id = alert.id
-            task.delay(I.level == "error" and 8 or I.level == "success" and 4 or 6, function()
-                if window.alive and alert.id == id then
-                    alert.card.Visible, alert.close.Visible = false, false
-                end
-            end)
         end
         function window.SetClearProgress(L, y, I)
             do
@@ -5500,18 +5557,6 @@ local farmConfig = ...
                 local globe = uiResources.icon(y.language, uiResources.icons.globe, 16)
                 globe.Position = UDim2.fromOffset(-16, 10)
             end
-            function y.toast(L)
-                y.toastId = (y.toastId or 0) + 1
-                local I = y.toastId
-                bE.Visible = L ~= ""
-                if bE.Visible then
-                    task.delay(4, function()
-                        if window.alive and (y.mounted and y.toastId == I) then
-                            bE.Visible = false
-                        end
-                    end)
-                end
-            end
             local function gE()
                 o(fE, { Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = I, ZIndex = 8 })
                 o(y.rule, { Position = UDim2.fromOffset(0, 55), ZIndex = 9 })
@@ -5527,15 +5572,6 @@ local farmConfig = ...
                 o(IE, { Position = UDim2.new(1, -87, 0, 13), BackgroundTransparency = 1 })
                 o(EE, { Position = UDim2.new(1, -129, 0, 13), BackgroundTransparency = 1 })
                 o(y.bottom, { Visible = false })
-                o(bE, {
-                    Visible = false,
-                    BackgroundTransparency = 0,
-                    BackgroundColor3 = theme.track,
-                    ZIndex = 12,
-                    Position = UDim2.new(0, 16, 1, -47),
-                    Size = UDim2.new(1, -32, 0, 34),
-                    TextXAlignment = Enum.TextXAlignment.Center,
-                })
                 if y.exit then
                     o(y.exit, { Visible = false })
                 end

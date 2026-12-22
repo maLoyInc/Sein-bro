@@ -1,4 +1,4 @@
--- SeinHub v4.74 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.75 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.74", url}) do
+        for _, path in ipairs({url .. "?v=4.75", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.74")
+    print("[Nexora] Memuat v4.75")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3295,7 +3295,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.74",
+        version = "v4.75",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -8943,7 +8943,7 @@ return (function(...)
                     I.fuelWarned = true
                     if hubUI and hubUI.Notify then
                         hubUI:Notify(
-                            "Fuel Pack habis; Auto Harvest lanjut pakai Tractor tanpa Fuel Pack.",
+                            "Fuel Pack habis. Harvest tetap jalan.",
                             "plant"
                         )
                     end
@@ -12701,7 +12701,7 @@ return (function(...)
             local ok, err = pcall(action, ...)
             if not ok then
                 local text = (tostring(err):gsub("^.-:%d+: ", ""))
-                hubUI:ShowAlert("rotation", features.explain(text, true, true))
+                hubUI:ShowAlert("rotation", features.explain(text, true, true, "rotation"))
             end
             return ok
         end
@@ -12710,7 +12710,7 @@ return (function(...)
         function features.rotationSaveInput(box, required)
             local name = box.Text:match("^%s*(.-)%s*$"):upper()
             if name == "" and required then
-                hubUI:ShowAlert("rotation", features.explain("Isi nama World save seed dahulu", true, true))
+                hubUI:ShowAlert("rotation", features.explain("Isi nama World save seed dahulu", true, true, "rotation"))
                 return false
             end
             if not features.tryInput(features.rotationConfigure, "saveWorld", name) then
@@ -13399,7 +13399,7 @@ return (function(...)
             if #c > 0 and (hubUI and hubUI.Notify) then
                 hubUI:Notify(
                     string.format(
-                        "Rotasi: %d tumpukan sisa %s di %s tidak terjangkau, dilewati",
+                        "%d tumpukan %s di %s dilewati.",
                         #c,
                         E,
                         world.name
@@ -16161,7 +16161,7 @@ return (function(...)
                         T = y + 30
                         if hubUI and hubUI.Notify then
                             hubUI:Notify(
-                                "Auto Recycle tidak tersedia: binding onRecycle game berubah",
+                                "Auto Recycle tidak tersedia.",
                                 p == "rotation" and "rotation" or "autofarm"
                             )
                         end
@@ -16855,7 +16855,7 @@ return (function(...)
                     if a > 0 and n > 0 then
                         if hubUI and hubUI.Notify then
                             hubUI:Notify(
-                                string.format("Auto Buy Pack: tas penuh; drop %d pack ke %s", a, k.saveWorld),
+                                string.format("Tas penuh. Drop %d pack ke %s.", a, k.saveWorld),
                                 "rotation"
                             )
                         end
@@ -16865,7 +16865,7 @@ return (function(...)
                     x = E + 10
                     if E >= r and (hubUI and hubUI.Notify) then
                         r = E + 30
-                        hubUI:Notify("Auto Buy Pack menunggu ruang tas untuk " .. e.name, "rotation")
+                        hubUI:Notify("Kosongkan tas untuk " .. e.name, "rotation")
                     end
                     return false
                 end
@@ -16878,7 +16878,7 @@ return (function(...)
                     x = E + 30
                     if E >= W and (hubUI and hubUI.Notify) then
                         W = E + 30
-                        hubUI:Notify("Auto Buy Pack tidak tersedia: binding toko game berubah", "rotation")
+                        hubUI:Notify("Toko tidak tersedia.", "rotation")
                     end
                     return false
                 end
@@ -16987,7 +16987,7 @@ return (function(...)
                             if state.alive ~= false and (hubUI and (hubUI.Notify and z >= T)) then
                                 T = z + 180
                                 hubUI:Notify(
-                                    "Auto Buy Pack ditahan: " .. (L ~= "" and L or "batas beli tercapai"),
+                                    "Pembelian dijeda. " .. (L ~= "" and L or "batas beli tercapai"),
                                     "rotation"
                                 )
                             end
@@ -20075,7 +20075,7 @@ return (function(...)
                         table.insert(L, string.format("(%d,%d)", y[I].x, y[I].y))
                     end
                     c.walkWarning = string.format(
-                        "Peringatan: petak simpan %s%s belum bisa dicapai dari pintu, jadi jalannya tidak dijaga. Buka jalan ke petak itu, lalu nyalakan lagi.",
+                        "Peringatan: buka jalur ke Storage %s%s.",
                         table.concat(L, ", "),
                         #y > 3 and " dll." or ""
                     )
@@ -22139,7 +22139,7 @@ return (function(...)
                 e()
                 QE(string.format("%s selesai: semua %d world selesai dikerjakan", y, L))
                 if hubUI and hubUI.Notify then
-                    hubUI:Notify(state.message, "kerja")
+                    hubUI:Notify(string.format("%d world selesai.", L), "kerja")
                 end
                 return true
             end
@@ -22406,8 +22406,23 @@ return (function(...)
             local y, I = pcall(L, ...)
             setthreadidentity(threadIdentity)
             if not y then
-                QE("Gagal: " .. formatNumber(I), false, true)
-                hubUI:Notify("Gagal: " .. formatNumber(I), state.owner)
+                local text = "Gagal: " .. formatNumber(I)
+                QE(text, false, true)
+                -- Setup errors belong to the menu that issued the command, even
+                -- when state.owner still refers to the previous session.
+                local owner = hubUI.activeOwner
+                if owner and owner ~= "dashboard" and owner ~= state.owner and not state.pendingFarmResume and state.explain then
+                    local problem = state.explain(text, true, true, owner)
+                    if problem then
+                        problem.serial = state.problemSerial
+                        state.lastProblem = problem
+                    end
+                end
+                if state.lastProblem then
+                    hubUI:SetProblem(state.owner, state.lastProblem)
+                else
+                    hubUI:Notify("Gagal: " .. formatNumber(I), state.owner)
+                end
             end
         end
     end
@@ -22555,7 +22570,7 @@ return (function(...)
             UE = 0
             if L == 4 then
                 notify(
-                    "Dirt + platform: setiap lantai (bawah dan atas) langsung dibangun dengan platform di ujung baris dan kolom paling pinggir terbuka untuk turun, tanpa tangga. Pilih Jenis platform dan bawa secukupnya (Lihat rute menghitungnya)."
+                    "Pilih platform. Cek jumlahnya di Lihat rute."
                 )
             end
         end
@@ -22637,9 +22652,8 @@ return (function(...)
             p0(L)
             notify(
                 string.format(
-                    "Block bangunan: %s. Lantai dari block lain akan dibongkar dan diganti saat Build berjalan. Saat stok habis, skrip menanam %s dulu.",
-                    state.buildName,
-                    itemDefinitions[state.buildSeed].name
+                    "Lantai lama akan diganti dengan %s.",
+                    state.buildName
                 )
             )
         end)
@@ -22659,15 +22673,12 @@ return (function(...)
             local y, c = planLowerFarm(world.w, CE(), L.y, world.h, state.farmSpacing)
             local k = n(y, tileAt, YE, WE) and 0 or VE(y)
             local z = string.format(
-                "Rute: %d koridor bawah + %d lantai atas (%s dulu). Perbaikan bawah butuh %d %s (stok %d %s, %d Seed). Build lanjut otomatis dari progres tersimpan.",
+                "%d bawah · %d atas | butuh %d %s | punya %d",
                 c,
                 math.floor((L.y - (state.farmSpacing == 3 and 1 or 0)) / state.farmSpacing),
-                state.buildOrder == "top" and "atas" or "bawah",
                 k,
                 state.buildName,
-                inventory:count(state.buildBlock),
-                state.buildName,
-                inventory:count(state.buildSeed)
+                inventory:count(state.buildBlock)
             )
             if farmConfig.platformDesign() then
                 local I, E = 0, {}
@@ -22688,7 +22699,7 @@ return (function(...)
                 end
                 local k = state.buildPlatform
                 z ..= string.format(
-                    " Ujung platform: butuh %d %s (stok %d).",
+                    " | butuh %d %s (stok %d)",
                     I,
                     k and (itemDefinitions[k] and itemDefinitions[k].name) or "platform",
                     k and inventory:count(k) or 0
@@ -23563,14 +23574,14 @@ return (function(...)
             "Simpan tempat ini",
             wrapCallback(function()
                 local L, y = features.pnbSaveHere()
-                notify(string.format("Tempat PnB disimpan di (%d,%d) · world %s", L, y, world.name))
+                notify(string.format("Posisi PnB disimpan · (%d,%d) · %s", L, y, world.name))
             end),
         },
         {
             "Hapus tempat",
             wrapCallback(function()
                 features.pnbClearSpot()
-                notify("Tempat PnB dihapus; Auto PnB mulai dari posisi berdiri")
+                notify("Posisi dihapus. PnB mulai dari sini.")
             end),
         },
     })
@@ -24030,7 +24041,7 @@ return (function(...)
                     L.unlocked = nil
                     features.clearChainSave()
                     features.clearChainRefresh()
-                    hubUI:Notify("Putaran baru siap. Total dan daftar world selesai tetap disimpan.", "clear")
+                    hubUI:Notify("Putaran baru siap. Riwayat tetap ada.", "clear")
                 end),
                 false,
                 "Clear World"
@@ -24047,14 +24058,9 @@ return (function(...)
             state.clearPreview = { world = world.name, stats = y, total = E }
             hubUI:Notify(
                 string.format(
-                    "Cek world %s: %d block depan + %d background perlu dihancurkan. Dilindungi %d, tanpa izin %d. Dirt untuk pijakan: %d%s.",
-                    world.name,
-                    y.fg,
-                    y.bg,
-                    y.protected,
-                    y.denied,
-                    inventory:count(2),
-                    inventory:count(2) < 8 and " (sarankan minimal 8)" or ""
+                    "%s · %d FG · %d BG · %d Dirt%s",
+                    world.name, y.fg, y.bg, inventory:count(2),
+                    inventory:count(2) < 8 and " (disarankan 8)" or ""
                 ),
                 "clear"
             )
@@ -24252,9 +24258,8 @@ return (function(...)
                         local y = L.skipped > 0 and string.format(" (%d dilewati)", L.skipped) or ""
                         hubUI:Notify(
                             string.format(
-                                "Ditambahkan %d world: %s%s",
+                                "%d world ditambahkan%s",
                                 #L.added,
-                                table.concat(L.added, ", "),
                                 y
                             ),
                             "kerja"
@@ -24265,7 +24270,7 @@ return (function(...)
                     "Kosongkan",
                     wrapCallback(function()
                         features.kerjaWorldClear()
-                        hubUI:Notify("Daftar world Auto Kerja dikosongkan", "kerja")
+                        hubUI:Notify("Daftar world dikosongkan.", "kerja")
                     end),
                 },
             })
@@ -24389,7 +24394,7 @@ return (function(...)
                     local L = features.kerjaScan(nil)
                     hubUI:Notify(
                         string.format(
-                            "Cek kotak %s: %d block berizin · %d HL/SL dikecualikan.",
+                            "%s · %d block berizin · %d HL/SL dilewati",
                             world.name,
                             #L,
                             #features.kerjaExclusions()
@@ -24568,7 +24573,7 @@ return (function(...)
                         local L = features.moveEstimate(y.loops, inWorld())
                         if not L.inSource and y.source ~= "" then
                             hubUI:Notify(
-                                "Masuk " .. (y.source .. " & pilih petak asal untuk estimasi isi petak.")
+                                "Masuk " .. (y.source .. " dan pilih petak asal.")
                             )
                         end
                     end),
@@ -25226,13 +25231,14 @@ return (function(...)
                         local L = features.surgStockSummary()
                         if #L.missing > 0 then
                             hubUI:Notify(
-                                "Tool kosong (" .. (#L.missing .. ("): " .. table.concat(L.missing, ", "))),
+                                "Tool kurang · " .. table.concat(L.missing, ", ", 1, math.min(2, #L.missing))
+                                    .. (#L.missing > 2 and " +" .. (#L.missing - 2) or ""),
                                 "surg"
                             )
                         else
                             hubUI:Notify(
                                 string.format(
-                                    "Semua 13 tool ada (min %d) · Surg-E %d · Train-E %d",
+                                    "13/13 tool (min %d) · Surg-E %d · Train-E %d",
                                     L.minTool,
                                     L.surge,
                                     L.traine
@@ -26734,7 +26740,7 @@ return (function(...)
                 end
                 local function cE(L)
                     if state.spamToggle.Value then
-                        hubUI:Notify("Matikan Auto Spam sebelum mengubah posisi")
+                        hubUI:Notify("Stop Spam sebelum ganti posisi.")
                         pE()
                         return
                     end
@@ -26745,7 +26751,7 @@ return (function(...)
                 local function kE(L)
                     setthreadidentity(threadIdentity)
                     if state.spamToggle.Value then
-                        hubUI:Notify("Matikan Auto Spam sebelum mengubah posisi")
+                        hubUI:Notify("Stop Spam sebelum ganti posisi.")
                         return
                     end
                     local y = 0
@@ -26757,7 +26763,7 @@ return (function(...)
                         table.remove(q, u)
                     else
                         if not inWorld() or features.worldPicker() then
-                            hubUI:Notify("Masuk world dahulu")
+                            hubUI:Notify("Masuk world dahulu", "spam")
                             return
                         end
                         local L, I = playerPosition()
@@ -26969,7 +26975,7 @@ return (function(...)
                     if state.spamText:gsub("%s", "") ~= "" then
                         return true
                     end
-                    hubUI:Notify("Isi kalimat Auto Spam dahulu")
+                    hubUI:Notify("Isi pesan dulu.")
                     return false
                 end
                 function hubUI.SpamPaused()
@@ -27317,6 +27323,9 @@ return (function(...)
             end
             return true
         end
+        local function visitorNames(players)
+            return players[1] .. (#players > 1 and " +" .. (#players - 1) or "")
+        end
         function features.visitorStep(L, y, I)
             local E = state.playerAlert
             if E ~= "pause" and state.visitorPaused then
@@ -27382,9 +27391,9 @@ return (function(...)
                             y.stopSerial = state.stopSerial
                             state.owner = y.owner or state.owner
                             state.visitorPaused = y
-                            hubUI:Notify("Auto dijeda: ada " .. (I .. (" di " .. tostring(world.name))))
+                            hubUI:Notify("Dijeda · " .. visitorNames(a) .. " masuk " .. world.name, y.owner or "spam")
                         elseif L.primed and #z > 0 then
-                            hubUI:Notify("Pemain masuk world: " .. table.concat(z, ", "))
+                            hubUI:Notify("Pemain masuk · " .. visitorNames(z), "misc")
                         end
                     else
                         y.clearSince = nil
@@ -27392,7 +27401,7 @@ return (function(...)
                         state.message =
                             string.format("Menunggu %d pemain pergi (%s) · jeda %s", #a, I, y.label)
                         if L.primed and #z > 0 then
-                            hubUI:Notify("Pemain lain masuk world: " .. table.concat(z, ", "))
+                            hubUI:Notify("Pemain masuk · " .. visitorNames(z), "misc")
                         end
                     end
                 elseif y then
@@ -27410,7 +27419,7 @@ return (function(...)
                         local L, E = features.visitorResume(y)
                         if state.manualStopId ~= stopId then return end
                         if L then
-                            hubUI:Notify("Lanjut otomatis: " .. y.label)
+                            hubUI:Notify("Sesi dilanjutkan.", y.owner or "spam")
                         else
                             y.resumeTries = (y.resumeTries or 0) + 1
                             if y.resumeTries < 3 then
@@ -27420,7 +27429,7 @@ return (function(...)
                                 state.message =
                                     string.format("Menunggu lanjut %s (coba %d/3)", y.label, y.resumeTries + 1)
                             else
-                                hubUI:Notify("Gagal lanjut otomatis " .. (y.label .. (": " .. tostring(E))))
+                                hubUI:Notify("Gagal lanjut otomatis. Tekan Mulai.", y.owner or "spam")
                             end
                         end
                     end
@@ -27430,7 +27439,8 @@ return (function(...)
             end
             if L.primed and #z > 0 then
                 local L = "Pemain masuk world: " .. table.concat(z, ", ")
-                if E == "stop" and (state.mode or (state.spamToggle and state.spamToggle.Value)) then
+                local stopped = E == "stop" and (state.mode or (state.spamToggle and state.spamToggle.Value))
+                if stopped then
                     L = L .. "; semua fitur dihentikan"
                     QE(L)
                     if state.spamToggle and state.spamToggle.Value then
@@ -27439,7 +27449,8 @@ return (function(...)
                         end)
                     end
                 end
-                hubUI:Notify(L)
+                hubUI:Notify(stopped and ("Dihentikan · " .. visitorNames(z) .. " masuk")
+                    or ("Pemain masuk · " .. visitorNames(z)), "misc")
             end
             L.primed = true
         end
@@ -27459,7 +27470,7 @@ return (function(...)
                             state.stopAfter
                         )
                         QE(L)
-                        hubUI:Notify(L)
+                        hubUI:Notify(string.format("Timer %d menit habis. Semua fitur berhenti.", state.stopAfter), "misc")
                     end
                     local E = type(gameBindings.others) == "table" and gameBindings.others.list
                     if state.playerAlert == "off" or type(E) ~= "function" or not inWorld() then
@@ -27533,7 +27544,7 @@ return (function(...)
                         elseif p == "restored" then
                             hubUI:Notify("File akun dipulihkan dari cadangan", "misc")
                         else
-                            hubUI:Notify("File akun rusak direset (arsip disimpan ke .corrupt.json)", "misc")
+                            hubUI:Notify("File direset. Arsip disimpan.", "misc")
                         end
                     end,
                 },
@@ -29799,7 +29810,6 @@ return (function(...)
             short = "Atur ulang posisi PnB.",
             "Tempat PnB yang disimpan tidak bisa dipakai (lantainya hilang, terhalang, atau jalannya tertutup).",
             "Berdiri di tempat baru lalu tekan Simpan tempat PnB, atau tekan Hapus tempat PnB.",
-            scene = true,
         },
         {
             { "menu drop" },
@@ -29824,7 +29834,6 @@ return (function(...)
             short = "Ada lava di jalan.",
             "Ada Lava di jalur atau pijakan.",
             "Bawa Dirt di inventory (dipakai untuk menutup Lava). Bila tetap diam, ganti Lava itu dengan block biasa secara manual.",
-            scene = true,
         },
         {
             { "dirt untuk pijakan", "menunggu dirt", "block pijakan habis", "dirt tambalan habis" },
@@ -29903,21 +29912,18 @@ return (function(...)
             short = "Game tidak merespons. Coba lagi.",
             "Game/server tidak merespons aksi (lag, block tidak bisa dipecah/ditaruh di situ, atau terhalang).",
             "Coba pukul/taruh block itu manual untuk memastikan bisa; tunggu lag reda lalu nyalakan lagi.",
-            scene = true,
         },
         {
             { "luar jangkauan" },
             short = "Dekatkan karakter.",
             "Target terlalu jauh dari karakter.",
             "Dekatkan karakter ke area kerja, lalu nyalakan lagi.",
-            scene = true,
         },
         {
             { "tanaman", "matang" },
             short = "Tunggu pohonnya matang.",
             "Ada pohon yang belum matang di jalur atau target.",
             "Tunggu pohon matang, atau break pohon itu manual bila ingin lanjut sekarang.",
-            scene = true,
         },
         {
             {
@@ -29938,7 +29944,6 @@ return (function(...)
             short = "Buka jalannya, lalu tekan Mulai.",
             "Jalan menuju tujuan tertutup atau tidak bisa dilewati (block penghalang, lubang/celah, atau tumpukan item).",
             "Buka jalannya secara manual (break block penghalang atau isi lubang dengan block), lalu nyalakan lagi.",
-            scene = true,
         },
         {
             { "mendarat" },
@@ -29958,84 +29963,31 @@ return (function(...)
         "melanjutkan pekerjaan",
         "selesai",
     }
-    function features.sceneHint()
-        local L, y, I = pcall(playerPosition)
-        if not L or type(y) ~= "number" then
-            return nil
-        end
-        local E, p = math.floor(y), math.floor(I - 0.475)
-        local function c(L)
-            return itemDefinitions[L] and itemDefinitions[L].name or ("item " .. tostring(L))
-        end
-        local function k(L)
-            return L ~= nil
-                and (
-                    L ~= 0
-                    and (
-                        itemDefinitions[L] ~= nil
-                        and ((itemDefinitions[L].solid and not itemDefinitions[L].entrance) or isHazard(L))
-                    )
-                )
-        end
-        for L, y in ipairs(state.lastDir and { state.lastDir, -state.lastDir } or { 1, -1 }) do
-            local I, z = y > 0 and "kanan" or "kiri", E + y
-            local a = tileAt("fg", z, p)
-            if k(a) then
-                return string.format("Di %s karakter ada %s di (%d,%d) yang menghalangi jalan.", I, c(a), z, p),
-                    string.format(
-                        "Break %s di (%d,%d) secara manual, lalu skrip bisa jalan normal lagi (nyalakan lagi bila sudah berhenti).",
-                        c(a),
-                        z,
-                        p
-                    )
-            end
-            if a ~= nil and not rE(z, p, false) then
-                return string.format("Tile di %s karakter (%d,%d) terkunci (tidak punya izin edit).", I, z, p),
-                    "Minta akses ke pemilik lock atau pindah ke area yang bisa diedit."
-            end
-            local n = tileAt("fg", z, p + 1)
-            if n ~= nil and (n ~= 0 and isHazard(n)) then
-                return string.format("Pijakan di %s karakter (%d,%d) adalah %s.", I, z, p + 1, c(n)),
-                    string.format("Ganti %s di (%d,%d) dengan Dirt/block biasa secara manual.", c(n), z, p + 1)
-            end
-            if n == 0 then
-                local L = 0
-                while L < 4 and tileAt("fg", z, (p + 2) + L) == 0 do
-                    L += 1
-                end
-                if L >= 3 then
-                    return string.format("Di %s karakter ada lubang dalam mulai (%d,%d).", I, z, p + 1),
-                        string.format(
-                            "Isi lubang di (%d,%d) dengan block atau buat tangga secara manual.",
-                            z,
-                            p + 1
-                        )
-                end
-            end
-            if state.lastDir then
-                break
-            end
-        end
-        local z = tileAt("fg", E, p - 1)
-        if k(z) then
-            return string.format(
-                "Di atas kepala karakter ada %s di (%d,%d) sehingga tidak bisa melompat.",
-                c(z),
-                E,
-                p - 1
-            ),
-                string.format("Break %s di (%d,%d) secara manual.", c(z), E, p - 1)
-        end
-        return nil
-    end
-
-    -- Short alerts for Rotasi and Plant/Harvest: a colored title and one line of advice.
-    -- { text to find, owner (false = any of the two), level, title (false = keep the message), advice }
+    -- Match within the current feature. Shared terms like "pilih pack" or
+    -- "daftar world" must not label another menu's notification as Rotasi.
+    -- { phrase, owner (false = shared), severity, summary, short message }
     features.shortRules = {
-        { "selesai: tidak ada", "plant", "success", "Selesai", "Sudah tidak ada yang bisa dikerjakan." },
+        { "petak asal tidak bisa diambil", "move", "error", false, "Cek ruang tas dan akses petak asal." },
+        { "isi world asal dan world tujuan", "move", "warn", false, "Isi world asal dan tujuan." },
+        { "pilih petak penyimpanan pack", "pack", "warn", false, "Pilih petak Pack di Storage." },
+        { "pilih pack", "pack", "warn", false, "Pilih pack dulu." },
+        { "jumlah pack tidak valid", "pack", "warn", false, "Pilih 1–50 pack." },
+        { "pembelian belum terkonfirmasi", "pack", "error", false, "Pembelian belum terkonfirmasi." },
+        { "pilih block untuk dipasang", "kerja", "warn", false, "Pilih block untuk Put Block." },
+        { "isi nama world dahulu", "kerja", "warn", false, "Isi nama world." },
+        { "bait habis", "fishing", "warn", false, "Bait habis." },
+        { "pilih pijakan di darat", "fishing", "warn", false, "Pilih pijakan di darat." },
+        { "tidak ada air dalam", "fishing", "warn", false, "Pilih pijakan di samping air." },
+        { "pilih bait", "fishing", "warn", false, "Pilih bait di tas." },
+        { "pilih seed", "plant", "warn", false, "Pilih Seed dulu." },
+        { "pilih block", "autofarm", "warn", false, "Pilih block dulu." },
+        { "hentikan fitur aktif", false, "warn", false, "Stop fitur aktif dulu." },
+        { "gagal masuk world", false, "error", false, "Gagal masuk world. Coba lagi." },
+        { "nama world hanya huruf", false, "warn", false, "Nama world 1–24 huruf atau angka." },
+        { "selesai: tidak ada", "plant", "success", "Selesai", "Selesai. Tidak ada target lagi." },
         { "tractor/harvester tidak ada", false, "error", "Tractor tidak ada", "Bawa Tractor, atau ganti Mode Harvest." },
         { "fuel pack habis", false, "error", "Fuel Pack habis", "Tambah Fuel Pack, atau ganti Mode Harvest." },
-        { "aktifkan auto plant atau", "plant", "warn", "Belum ada pilihan", "Nyalakan Auto Plant atau Auto Harvest." },
+        { "aktifkan auto plant atau", "plant", "warn", "Belum ada pilihan", "Pilih Plant atau Harvest." },
         { "tidak ada petak kosong yang bisa", "plant", "error", "Petak tidak bisa dicapai", "Buka jalannya, lalu tekan Mulai." },
         { "matang tetapi tidak ada jalur", "plant", "error", "Pohon tidak bisa dicapai", "Buka jalannya, lalu tekan Mulai." },
         { "isi nama world save", "rotation", "warn", "World Save belum diisi", "Isi World Save." },
@@ -30055,47 +30007,51 @@ return (function(...)
         { "pilih pack", "rotation", "warn", "Pack belum dipilih", "Pilih pack dulu." },
         { "nyalakan auto rejoin", "rotation", "warn", "Auto rejoin mati", "Nyalakan Auto rejoin di menu Config." },
         { "antrean auto rejoin", "rotation", "error", "Auto rejoin belum siap", "Jalankan ulang skripnya." },
-        { "gagal masuk world", "rotation", "error", "Gagal masuk world", "Masuk sendiri, lalu tekan Mulai." },
         { "gagal tiga kali", "rotation", "error", "Gagal pindah world", "Pindah sendiri, lalu tekan Mulai." },
         { "command /warp", "rotation", "error", "Gagal pindah world", "Pindah sendiri, lalu tekan Mulai." },
         { "masuk world farm dulu", "rotation", "warn", "Belum di world farm", "Masuk ke world farm dulu." },
-        { "daftar world", "rotation", "warn", false, "Maksimal 10 world." },
-        { "nama world", "rotation", "warn", "Nama world salah", "Pakai 1-24 huruf atau angka, tanpa spasi." },
+        { "daftar world sudah penuh", "rotation", "warn", false, "Maksimal 10 world." },
+        { "nama world", "rotation", "warn", "Nama world salah", "Nama world 1–24 huruf atau angka." },
         { "jumlah world", "rotation", "warn", false, "Pilih 1 sampai 10 world." },
         { "tunggu menu selesai", "rotation", "warn", "Menu belum siap", "Tunggu sebentar, lalu tekan Mulai." },
-        { "rotasi terkunci", "rotation", "warn", "Rotasi terkunci", "Butuh mode key." },
+        { "rotasi terkunci", false, "warn", "Rotasi terkunci", "Terkunci. Pakai mode key." },
         { "menunggu harvest tuntas", "rotation", "warn", false, "Ada pohon yang belum bisa diambil." },
         { "menunggu plant tuntas", "rotation", "warn", false, "Ada petak yang belum bisa di-Plant." },
         { "menunggu pnb tuntas", "rotation", "warn", false, "Ada hasil yang belum terambil." },
-        { "masuk world", false, "warn", false, "Masuk world, lalu tekan Mulai." },
-        { "pilih seed", false, "warn", "Seed belum dipilih", "Pilih Seed dulu." },
-        { "inventory", false, "warn", "Tas penuh", "Kosongkan sebagian isi tas." },
-        { "jalur", false, "error", "Jalan tertutup", "Buka jalannya, lalu tekan Mulai." },
+        { "masuk world dahulu", false, "warn", false, "Masuk world dulu." },
+        { "inventory penuh", false, "warn", "Tas penuh", "Tas penuh. Kosongkan sebagian." },
     }
-    function features.shortAlert(text)
+    function features.shortAlert(text, source)
         local low = string.lower(text)
-        local current = (state.owner == "rotation" or state.owner == "plant") and state.owner or nil
-        if string.find(low, "^auto plant") or string.find(low, "^auto harvest") then
+        local current = source or state.owner
+        if not source and (string.find(low, "^auto plant") or string.find(low, "^auto harvest")) then
             current = "plant"
-        elseif string.find(low, "^rotasi") or string.find(low, "auto rotasi", 1, true) then
+        elseif not source and (string.find(low, "^rotasi") or string.find(low, "auto rotasi", 1, true)) then
             current = "rotation"
         end
-        -- The title already sits under the feature name.
+        -- Keep useful names and coordinates when a rule includes a dynamic target.
         local title = text:gsub("^Rotasi berhenti: ", ""):gsub("^Rotasi: ", "")
             :gsub("^Auto [%a &]- berhenti: ", ""):gsub(" di tab Auto Rotasi", ""):gsub(" sebelum melanjutkan", "")
         for _, rule in ipairs(features.shortRules) do
-            local owner = rule[2] or current
-            if owner and string.find(low, rule[1], 1, true) then
-                return { owner = owner, level = rule[3], title = rule[4] or title, reason = rule[5] }
+            if (not rule[2] or rule[2] == current) and low:find(rule[1], 1, true) then
+                local message = rule[5]
+                if rule[1] == "world duplikat" then
+                    message = title
+                elseif rule[1] == "isi nama world" and title:match("%d+$") then
+                    message = title
+                elseif rule[1] == "belum diatur di tab" or rule[1] == "belum disimpan di tab" then
+                    message = title:gsub("^World ", "")
+                end
+                return { owner = current, level = rule[3], title = rule[4] or title, reason = message }
             end
         end
         return nil, current, title
     end
 
-    function features.explain(L, y, I)
+    function features.explain(L, y, I, source)
         local E = string.gsub(string.gsub(tostring(L or ""), "^Gagal: ", ""), "^Berhenti karena error: ", "")
         local p = string.lower(E)
-        local short, owner, title = features.shortAlert(E)
+        local short, owner, title = features.shortAlert(E, source)
         if short then
             short.summary, short.action = short.title, short.reason
             return short
@@ -30103,25 +30059,12 @@ return (function(...)
         for L, c in ipairs(features.rules) do
             for L, k in ipairs(c[1]) do
                 if string.find(p, k, 1, true) then
-                    local L, p
-                    if c.scene then
-                        L, p = features.sceneHint()
-                    end
-                    if owner then
-                        return {
-                            owner = owner,
-                            level = (y or I) and "error" or "warn",
-                            title = title,
-                            reason = c.short or c[2],
-                            summary = c[2],
-                            action = c[3],
-                        }
-                    end
+                    -- The compact alert and the detailed Discord report have different audiences.
                     return {
+                        owner = owner,
                         level = (y or I) and "error" or "warn",
-                        title = E,
-                        reason = L and (c[2] .. (" " .. L)) or c[2],
-                        solution = p or c[3],
+                        title = title,
+                        reason = c.short,
                         summary = c[2],
                         action = c[3],
                     }
@@ -30136,20 +30079,16 @@ return (function(...)
         if not y then
             return nil
         end
-        if owner then
-            return {
-                owner = owner,
-                level = "error",
-                title = title,
-                reason = "Coba Mulai lagi. Kalau berulang, lapor pembuat skrip.",
-            }
+        -- Unclassified game errors often carry the only useful detail (item, world or tile).
+        local reason = title:gsub("^Auto Surg: ", ""):gsub("^Auto Drop: ", ""):gsub("%s*;.*$", "")
+        local door = title:match("^Door di ([%w_]+) belum dipilih")
+        if door then reason = "Pilih door di " .. door .. "." end
+        local wait = title:match("^Sedang Malpractice %(sisa ±(%d+) mnt%)")
+        if wait then reason = "Malpractice · ±" .. wait .. " mnt. Pakai Train-E." end
+        if reason == "" or reason:match("attempt to ") or reason:find("stack traceback", 1, true) then
+            reason = "Jalankan ulang skripnya."
         end
-        return {
-            level = "error",
-            title = E,
-            reason = "Skrip berhenti karena kondisi yang tidak terduga.",
-            solution = "Muat ulang versi skrip terbaru. Jika error terulang, kirim teks error ini ke pembuat skrip.",
-        }
+        return { owner = owner, level = "error", title = title, reason = reason }
     end
     state.explain = features.explain
     function features.liveProblem(L)
@@ -30165,26 +30104,13 @@ return (function(...)
         if not p or not c or math.abs(I - c.x) > 0.08 or math.abs(E - c.y) > 0.08 then
             state.watch = p and { x = I, y = E, since = L } or nil
         elseif L - c.since > 3 then
-            if state.owner == "rotation" or state.owner == "plant" then
-                return {
-                    owner = state.owner,
-                    level = "warn",
-                    title = "Karakter tertahan",
-                    reason = "Geser karakter sedikit.",
-                    summary = "Karakter tidak bergerak saat fitur berjalan.",
-                    action = "Geser karakter sedikit.",
-                }
-            end
-            local L, y = features.sceneHint()
             return {
+                owner = state.owner,
                 level = "warn",
-                title = "Karakter tertahan dan tidak bergerak",
-                reason = L
-                    or "Tombol jalan ditekan tetapi posisi karakter tidak berubah (tersangkut di sudut, lag, atau menu game terbuka).",
-                solution = y
-                    or "Tutup menu game atau geser karakter sedikit secara manual. Bila tetap diam, tekan Stop lalu nyalakan lagi.",
+                title = "Karakter tertahan",
+                reason = "Tersangkut. Geser karakter sedikit.",
                 summary = "Karakter tidak bergerak saat fitur berjalan.",
-                action = "Tutup menu game atau geser karakter sedikit secara manual.",
+                action = "Geser karakter sedikit.",
             }
         end
         if state.message ~= state.messageSeen then
@@ -30855,10 +30781,7 @@ return (function(...)
                         tries = 0,
                     })
                 then
-                    hubUI:Notify(
-                        hubUI:GetLanguage() == "en" and "Could not save fishing session"
-                            or "Sesi mancing gagal disimpan"
-                    )
+                    hubUI:Notify("Sesi mancing gagal disimpan", "fishing")
                 end
             end
         end
@@ -30934,7 +30857,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.74"
+            local L = license.tier .. ":4.75"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return
@@ -31052,7 +30975,7 @@ return (function(...)
             if record and (record.mode == "plant" or record.mode == "rotation") and not record.stopped then
                 record.stopped = true
                 if not I(record) then
-                    hubUI:Notify("Gagal menyimpan Stop. Periksa penyimpanan akun.")
+                    hubUI:Notify("Stop gagal disimpan. Cek file akun.", "misc")
                 end
             end
         end
@@ -31306,8 +31229,8 @@ return (function(...)
                     local function readyToResume()
                         return inWorld() and (world.name == I or y.mode == "rotation")
                     end
-                    state.message = "Pindah server terdeteksi · masuk lagi ke " .. I
-                    hubUI:Notify(state.message)
+                    state.message = "Masuk kembali ke " .. I
+                    hubUI:Notify(state.message, y.mode)
                     local E, p, c = os.clock() + 90, os.clock() + 3, 0
                     while state.alive ~= false and os.clock() < E do
                         if state.mode or state.stopSerial ~= L then
@@ -31334,7 +31257,7 @@ return (function(...)
                     if state.mode or not readyToResume() then
                         state.pendingFarmResume = nil
                         if not state.mode then
-                            hubUI:Notify("Gagal masuk lagi ke " .. (I .. "; nyalakan fitur secara manual"))
+                            hubUI:Notify("Gagal masuk " .. I .. ". Tekan Mulai lagi.", y.mode)
                         end
                         return
                     end
@@ -31426,8 +31349,9 @@ return (function(...)
                     if state.pendingFarmResume == y then state.pendingFarmResume = nil end
                     if not state.mode and state.stopSerial ~= L then return end
                     hubUI:Notify(
-                        state.mode and ("Lanjut otomatis di " .. (I .. " setelah pindah server"))
-                            or "Fitur tidak bisa dilanjutkan otomatis"
+                        state.mode and ("Lanjut di " .. I)
+                            or "Fitur tidak bisa dilanjutkan otomatis",
+                        y.mode
                     )
                 end)
             end
@@ -31438,9 +31362,9 @@ return (function(...)
     farmConfig.startup = false
     hubUI:Reveal()
     if state.account and state.account.recovered then
-        hubUI:Notify("File akun rusak dipulihkan otomatis dari cadangan")
+        hubUI:Notify("File akun dipulihkan dari cadangan", "misc")
     elseif state.account and not (state.account.status()).ok then
-        hubUI:Notify("File akun rusak · buka Config > Penyimpanan akun untuk reset aman")
+        hubUI:Notify("File akun rusak. Reset lewat Config.", "misc")
     end
     state.startDiscordStatus(statusCode)
     print("[Nexora] UI siap · " .. (tostring(hubUI.version) .. " · Semua fitur OFF"))

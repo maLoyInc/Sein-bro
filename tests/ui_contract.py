@@ -99,6 +99,7 @@ def smoke(executable: str, source: str) -> None:
     launcher = (ROOT / "nexora.lua").read_text(encoding="utf-8")
     # Use the launcher's real session data and Kerja dispatch with the mocked widgets.
     for marker, start, end in [
+        ("-- INSERT_ALERTS", "    features.rules = {", "    function features.clockText("),
         ("-- INSERT_SPAM", "                function hubUI.SpamPaused()", "                state.spamToggle = hubUI:Toggle("),
         ("-- INSERT_SESSION", "    function hubUI.ReadSession(", "    local function Y0()"),
         ("-- INSERT_KERJA", "            local action\n            action = hubUI:Dropdown(\"Aksi kerja\"", "            state.kerjaToggle = hubUI:Toggle("),

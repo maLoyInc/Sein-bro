@@ -146,10 +146,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.74"
+    return "-- Nexora UI v4.75"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.74" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.75" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -163,9 +163,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved, checkWorld = {}, true
-    local hub=factory({rotationLocked=locked,version="v4.74",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.75",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return checkWorld end})
-    assert(requests[1] == uiURL .. "?v=4.74" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.75" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -534,18 +534,18 @@ local function test(locked, censor)
     hub:SetProblem("move",{level="error",title="Test",reason="World",solution="Select"})
     do
         local toast = assert(root:FindFirstChild("AlertToast", true))
-        local title = toast:FindFirstChild("AlertTitle")
-        local background, colours = toast.BackgroundColor3, {}
-        for _, level in ipairs({"error","warn","success"}) do
+        assert(not toast:FindFirstChild("AlertTitle") and not toast:FindFirstChild("AlertSolution"))
+        assert(toast.AlertReason.Text=="World" and toast.AlertTask.Text=="Auto Drop")
+        local accent, background = toast.AlertAccent, toast.BackgroundColor3
+        assert(accent.Size.Y.Scale==1 and accent.Size.X.Offset==6 and accent.Position.X.Offset==10)
+        local expected = {error={255,45,45},warn={255,150,40},success={39,220,113},info={243,243,243}}
+        for level,rgb in pairs(expected) do
             hub:SetProblem("move",{level=level,owner="rotation",title=level,reason="R"})
-            assert(toast.BackgroundColor3 == background, "Only the title carries the level colour")
-            assert(toast:FindFirstChild("AlertTask").Text:find("Rotasi") or toast:FindFirstChild("AlertTask").Text:find("Rotation"))
-            assert(not toast:FindFirstChild("AlertSolution").Visible)
-            colours[title.TextColor3] = true
+            assert(toast.BackgroundColor3 == background and toast.AlertTask.Text=="Rotasi")
+            assert(toast.AlertReason.Text=="R" and toast.AlertTask.TextColor3.R==toast.AlertTask.TextColor3.G)
+            local color = accent.BackgroundColor3
+            assert(color.R==rgb[1]/255 and color.G==rgb[2]/255 and color.B==rgb[3]/255)
         end
-        local count = 0
-        for _ in pairs(colours) do count += 1 end
-        assert(count == 3, "Red, yellow and green titles")
         for level, seconds in pairs({error=8, warn=6, success=4}) do
             local problem = {level=level, title="Timer " .. level, reason="R", serial=1}
             hub:SetProblem("move", problem)
@@ -879,6 +879,72 @@ local function test(locked, censor)
         assert(grid.Stat4.Size.X.Scale==0.25 and grid.Stat1.Size.X.Scale==0.5)
         print("PASS: nine session headers, stats, Kerja selection, Spam alongside Auto Drop and Growscan.")
     end
+    -- Exercise the launcher's actual classifier and the UI for every owner.
+    do
+        local features = {}
+        local function playerPosition() return 10,10 end
+        -- INSERT_ALERTS
+        local toast = root:FindFirstChild("AlertToast",true)
+        for _,case in ipairs({
+            {"dashboard","Profile","Masuk world dahulu","Masuk world dulu."},
+            {"rotation","Rotasi","World duplikat: FARM1","World duplikat: FARM1"},
+            {"plant","Plant/Harvest","Aktifkan Auto Plant atau Auto Harvest dulu","Pilih Plant atau Harvest."},
+            {"autofarm","P&B","Pilih block untuk Auto PnB","Pilih block dulu."},
+            {"build","Dirt Farm","Menunggu Dirt untuk pijakan","Dirt habis. Tambah Dirt di tas."},
+            {"clear","Clear World","Jalur tertutup","Buka jalannya, lalu tekan Mulai."},
+            {"kerja","Kerja","Isi nama world dahulu (pisah spasi atau koma)","Isi nama world."},
+            {"pack","Auto Buy Pack","Pilih pack","Pilih pack dulu."},
+            {"move","Auto Drop","Petak asal di FARM1 belum dipilih","Petak asal di FARM1 belum dipilih"},
+            {"fishing","Fishing","Pilih pijakan di darat dulu.","Pilih pijakan di darat."},
+            {"surg","Surgery","Tidak ada operasi aktif.","Tidak ada operasi aktif."},
+            {"spam","Spam","Channel chat world belum siap","Channel chat world belum siap"},
+            {"growscan","Growscan","Masuk world dahulu","Masuk world dulu."},
+            {"misc","Config","File akun rusak","File akun rusak. Buka menu Config."},
+        }) do
+            state.owner = case[1]
+            local problem = assert(features.explain("Gagal: "..case[3],true,true))
+            hub:SetProblem(case[1],problem)
+            assert(toast.Visible and toast.AlertTask.Text==case[2],toast.AlertTask.Text)
+            assert(toast.AlertReason.Text==case[4],toast.AlertReason.Text)
+            hub:SetProblem(case[1],nil)
+        end
+        for _,rule in ipairs(features.rules) do
+            assert(rule.short and #rule.short<=65, rule.short)
+        end
+        for _,rule in ipairs(features.shortRules) do assert(#rule[5]<=65, rule[5]) end
+        local full = features.explain("Daftar world sudah penuh (10)",true,true,"rotation")
+        assert(full.reason=="Maksimal 10 world.")
+        local tile = features.explain("World ABC: petak Seed belum diatur di tab Auto Rotasi",true,true,"rotation")
+        assert(tile.reason=="ABC: petak Seed belum diatur",tile.reason)
+        local issue = features.explain("Nama world: 1-24 huruf/angka, tanpa spasi",true,true,"rotation")
+        hub:ShowAlert("rotation",issue)
+        assert(toast.AlertTask.Text=="Rotasi" and toast.AlertReason.Text:find("1–24",1,true))
+        hub:SetLanguage("en")
+        assert(toast.AlertReason.Text=="World name must be 1–24 letters or digits.",toast.AlertReason.Text)
+        hub:SetLanguage("id")
+        local oldTimer=timers[#timers]
+        hub:Notify("Cek stok","build")
+        assert(toast.AlertMark.Text=="»" and toast.AlertTask.Text=="Dirt Farm")
+        local newerTimer=timers[#timers]
+        oldTimer.fn()
+        assert(toast.Visible and toast.AlertReason.Text=="Cek stok")
+        hub:Notify("Cek stok","build")
+        newerTimer.fn()
+        assert(toast.Visible and not root:FindFirstChild("AlertPrevious",true).Visible)
+        camera.ViewportSize=Vector2.new(320,568)
+        assert(toast.Size.X.Offset<=296)
+        camera.ViewportSize=Vector2.new(1366,768)
+        assert(toast.Size.X.Offset==448)
+        hub:Notify("","build")
+        assert(not toast.Visible)
+        hub:SelectTab("Growscan")
+        hub:Notify("Tekan Scan dahulu")
+        assert(toast.AlertTask.Text=="Growscan")
+        hub:Notify("")
+        assert(not toast.Visible)
+        state.owner = nil
+        print("PASS: compact alerts for 14 menus, colours, stacking, dismiss, timers and language change.")
+    end
     -- A failure shows only in the corner alert: no red header, chip, text box or sidebar dot.
     do
         local message = "Gagal: Nama world: 1-24 huruf/angka, tanpa spasi"
@@ -889,17 +955,24 @@ local function test(locked, censor)
         local toast = root:FindFirstChild("AlertToast", true)
         assert(toast.Visible and toast:FindFirstChild("AlertReason").Text:find("1-24", 1, true))
         local bg = toast.BackgroundColor3
-        assert(bg.R == 0 and bg.G == 0 and bg.B == 0)
+        assert(bg.R < 0.1 and bg.G < 0.1 and bg.B < 0.1)
         for _, obj in ipairs(frame:GetDescendants()) do
             if obj:IsA("TextLabel") and obj.Visible then
                 assert(not obj.Text:find("Gagal", 1, true) and obj.Text ~= "ERROR", obj.Text)
             end
         end
         hub:ShowAlert("rotation", {level="warn", title="Nama world salah", reason="R"})
-        local orange = toast:FindFirstChild("AlertTitle").TextColor3
-        assert(orange.R == 1 and orange.G == 120/255 and orange.B == 0)
-        local white = toast:FindFirstChild("AlertTask").TextColor3
-        assert(white.R == 1 and white.G == 1 and white.B == 1)
+        assert(toast.AlertMark.Text=="!" and toast.AlertAccent.BackgroundColor3.G==150/255)
+        local previous = root:FindFirstChild("AlertPrevious",true)
+        assert(previous.Visible and previous.AlertTask.Text=="P&B")
+        assert(previous.Position.Y.Offset < toast.Position.Y.Offset - toast.Size.Y.Offset)
+        assert(previous.AlertReason.Text:find("1-24",1,true))
+        hub:SetProblem("rotation",nil)
+        assert(toast.Visible, "Clearing a session problem must not clear one-off notices")
+        toast.AlertClose.Activated:Fire()
+        assert(toast.AlertTask.Text=="P&B" and not previous.Visible)
+        toast.AlertClose.Activated:Fire()
+        assert(not toast.Visible)
         hub:SetStatus("Siap","","off",nil)
         os.clock = real
     end
