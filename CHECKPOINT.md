@@ -35,6 +35,11 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Teks Rotasi pakai Plant/Harvest dan "Gerakan Storage".
 - Resume setelah pindah server / jeda pemain tidak diubah (melanjutkan rotasi yang sudah dimulai). Tombol Mulai di Profile juga masih bisa memulai aktivitas terakhir.
 
+## v4.64: alert Rotasi dan Plant/Harvest (belum dicek di game)
+- Kartu alert netral; hanya judul yang berwarna: merah error, kuning perlu diatur/menunggu, hijau selesai. Warna ini berlaku untuk semua fitur.
+- Teks singkat (judul + satu baris) khusus Rotasi dan Plant/Harvest: `features.shortRules` di nexora.lua. Terjemahan EN di ui.lua.
+- Pesan setup (misalnya "Isi nama World 1") sekarang kuning, bukan error tak terduga.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

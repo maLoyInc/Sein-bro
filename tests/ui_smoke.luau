@@ -144,10 +144,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.63"
+    return "-- Nexora UI v4.64"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.63" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.64" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -161,9 +161,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.63",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.64",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.63" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.64" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -489,6 +489,21 @@ local function test(locked, censor)
     assert(stops == 1)
     hub:SetStatus("Siap","","off",nil)
     hub:SetProblem("move",{level="error",title="Test",reason="World",solution="Select"})
+    do
+        local toast = assert(root:FindFirstChild("AlertToast", true))
+        local title = toast:FindFirstChild("AlertTitle")
+        local background, colours = toast.BackgroundColor3, {}
+        for _, level in ipairs({"error","warn","success"}) do
+            hub:SetProblem("move",{level=level,owner="rotation",title=level,reason="R"})
+            assert(toast.BackgroundColor3 == background, "Only the title carries the level colour")
+            assert(toast:FindFirstChild("AlertTask").Text:find("Rotasi") or toast:FindFirstChild("AlertTask").Text:find("Rotation"))
+            assert(not toast:FindFirstChild("AlertSolution").Visible)
+            colours[title.TextColor3] = true
+        end
+        local count = 0
+        for _ in pairs(colours) do count += 1 end
+        assert(count == 3, "Red, yellow and green titles")
+    end
     hub:SetProblem("move",nil)
     hub:SetBuildProgress({lower=2,lowerTotal=5,upper=3,upperTotal=5,ratio=.5,remaining=5,dirt=48})
     hub:SetClearProgress(.25, "Progres 25% · 2/8 · 6 tersisa")

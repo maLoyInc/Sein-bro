@@ -1,4 +1,4 @@
--- SeinHub v4.63 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.64 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.63", url}) do
+        for _, path in ipairs({url .. "?v=4.64", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.63")
+    print("[Nexora] Memuat v4.64")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3263,7 +3263,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.63",
+        version = "v4.64",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -12706,6 +12706,10 @@ return (function(...)
             return tostring(L or "harvest")
         end
         function features.startRotation()
+            -- A failed check is reported under this feature, even on the first press.
+            if not state.mode then
+                state.owner = "rotation"
+            end
             assert(license.rotation(), "Auto Rotasi terkunci; gunakan mode key")
             assert(not state.rotationLoadError, state.rotationLoadError)
             assert(inWorld(), "Masuk world dahulu")
@@ -29030,6 +29034,9 @@ return (function(...)
             end
         end
         hubUI.OnPlantStart = wrapCallback(function()
+            if not state.mode then
+                state.owner = "plant"
+            end
             assert(state.plantWant or state.harvestWant, "Aktifkan Auto Plant atau Auto Harvest dulu")
             features.plantRun()
         end)
@@ -29812,15 +29819,86 @@ return (function(...)
         return nil
     end
 
+    -- Short alerts for Rotasi and Plant/Harvest: a colored title and one line of advice.
+    -- { text to find, owner (false = any of the two), level, title (false = keep the message), advice }
+    features.shortRules = {
+        { "selesai: tidak ada", "plant", "success", "Selesai", "Tidak ada lagi yang bisa dikerjakan." },
+        { "tractor/harvester tidak ada", false, "error", "Tractor tidak ada", "Bawa Tractor atau ubah Mode Harvest." },
+        { "fuel pack habis", false, "error", "Fuel Pack habis", "Isi Fuel Pack atau ubah Mode Harvest." },
+        { "aktifkan auto plant atau", "plant", "warn", "Belum ada pilihan", "Aktifkan Auto Plant atau Auto Harvest." },
+        { "tidak ada petak kosong yang bisa", "plant", "error", "Petak tidak terjangkau", "Buka jalannya, lalu tekan Mulai." },
+        { "matang tetapi tidak ada jalur", "plant", "error", "Pohon tidak terjangkau", "Buka jalannya, lalu tekan Mulai." },
+        { "isi nama world save", "rotation", "warn", "World save belum diisi", "Isi di kartu World save." },
+        { "isi nama world", "rotation", "warn", false, "Isi di kartu World farm." },
+        { "world duplikat", "rotation", "warn", false, "Hapus nama yang dobel." },
+        { "harus berbeda dari daftar", "rotation", "warn", "World save bentrok", "Pakai world di luar daftar farm." },
+        { "gagal drop", "rotation", "error", "Gagal simpan di world save", "Cek petaknya, lalu tekan Mulai." },
+        { "penuh atau tidak terjangkau", "rotation", "error", "Petak Seed bermasalah", "Kosongkan atau buka jalannya." },
+        { "tidak ada sisi drop aman", "rotation", "error", "Petak drop tidak aman", "Pilih petak lain di world save." },
+        { "petak save pack", "rotation", "warn", "Petak pack belum dipilih", "Pilih di kartu World save." },
+        { "petak simpan seed belum", "rotation", "warn", "Petak save seed belum dipilih", "Pilih di kartu World save." },
+        { "belum diatur di tab", "rotation", "warn", false, "Atur di daftar World farm." },
+        { "belum disimpan di tab", "rotation", "warn", false, "Atur di daftar World farm." },
+        { "simpan posisi pnb", "rotation", "warn", "Posisi PnB belum disimpan", "Atur di daftar World farm." },
+        { "pilih block / seed", "rotation", "warn", "Block/Seed belum dipilih", "Pilih di Pengaturan farm." },
+        { "pilih pack", "rotation", "warn", "Pack belum dipilih", "Pilih di kartu World save." },
+        { "nyalakan auto rejoin", "rotation", "warn", "Auto rejoin mati", "Nyalakan di Config." },
+        { "antrean auto rejoin", "rotation", "error", "Auto rejoin belum siap", "Mulai ulang executor." },
+        { "gagal masuk world", "rotation", "error", "Gagal masuk world", "Coba warp manual, lalu tekan Mulai." },
+        { "gagal tiga kali", "rotation", "error", "Warp gagal", "Coba warp manual, lalu tekan Mulai." },
+        { "masuk world farm dulu", "rotation", "warn", "Di luar world farm", "Warp ke world farm dulu." },
+        { "menunggu harvest tuntas", "rotation", "warn", false, "Cek pohon yang tidak terjangkau." },
+        { "menunggu plant tuntas", "rotation", "warn", false, "Cek petak yang tidak terjangkau." },
+        { "menunggu pnb tuntas", "rotation", "warn", false, "Cek drop yang tidak terambil." },
+        { "masuk world", false, "warn", false, "Masuk world, lalu tekan Mulai." },
+        { "pilih seed", false, "warn", "Seed belum dipilih", "Pilih Seed dulu." },
+        { "inventory", false, "warn", "Inventory penuh", "Kosongkan sebagian tas." },
+        { "jalur", false, "error", "Jalan tertutup", "Buka jalannya, lalu tekan Mulai." },
+    }
+    function features.shortAlert(text)
+        local low = string.lower(text)
+        local current = (state.owner == "rotation" or state.owner == "plant") and state.owner or nil
+        if string.find(low, "^auto plant") or string.find(low, "^auto harvest") then
+            current = "plant"
+        elseif string.find(low, "^rotasi") or string.find(low, "auto rotasi", 1, true) then
+            current = "rotation"
+        end
+        -- The title already sits under the feature name.
+        local title = text:gsub("^Rotasi berhenti: ", ""):gsub("^Rotasi: ", "")
+            :gsub("^Auto [%a &]- berhenti: ", ""):gsub(" di tab Auto Rotasi", ""):gsub(" sebelum melanjutkan", "")
+        for _, rule in ipairs(features.shortRules) do
+            local owner = rule[2] or current
+            if owner and string.find(low, rule[1], 1, true) then
+                return { owner = owner, level = rule[3], title = rule[4] or title, reason = rule[5] }
+            end
+        end
+        return nil, current, title
+    end
+
     function features.explain(L, y, I)
         local E = string.gsub(string.gsub(tostring(L or ""), "^Gagal: ", ""), "^Berhenti karena error: ", "")
         local p = string.lower(E)
+        local short, owner, title = features.shortAlert(E)
+        if short then
+            short.summary, short.action = short.title, short.reason
+            return short
+        end
         for L, c in ipairs(features.rules) do
             for L, k in ipairs(c[1]) do
                 if string.find(p, k, 1, true) then
                     local L, p
                     if c.scene then
                         L, p = features.sceneHint()
+                    end
+                    if owner then
+                        return {
+                            owner = owner,
+                            level = (y or I) and "error" or "warn",
+                            title = title,
+                            reason = c[2],
+                            summary = c[2],
+                            action = c[3],
+                        }
                     end
                     return {
                         level = (y or I) and "error" or "warn",
@@ -29840,6 +29918,14 @@ return (function(...)
         end
         if not y then
             return nil
+        end
+        if owner then
+            return {
+                owner = owner,
+                level = "error",
+                title = title,
+                reason = "Coba Mulai lagi. Kalau berulang, lapor pembuat skrip.",
+            }
         end
         return {
             level = "error",
@@ -29862,6 +29948,16 @@ return (function(...)
         if not p or not c or math.abs(I - c.x) > 0.08 or math.abs(E - c.y) > 0.08 then
             state.watch = p and { x = I, y = E, since = L } or nil
         elseif L - c.since > 3 then
+            if state.owner == "rotation" or state.owner == "plant" then
+                return {
+                    owner = state.owner,
+                    level = "warn",
+                    title = "Karakter tertahan",
+                    reason = "Geser karakter sedikit.",
+                    summary = "Karakter tidak bergerak saat fitur berjalan.",
+                    action = "Geser karakter sedikit.",
+                }
+            end
             local L, y = features.sceneHint()
             return {
                 level = "warn",
@@ -29880,7 +29976,7 @@ return (function(...)
         if L - (state.messageSince or L) > 8 and string.find(state.message or "", "Menunggu", 1, true) then
             local L = features.explain(state.message)
             if L then
-                L.title = "Menunggu lama: " .. state.message
+                L.title = L.owner and "Menunggu terlalu lama" or ("Menunggu lama: " .. state.message)
                 return L
             end
         end
@@ -30500,7 +30596,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.63"
+            local L = license.tier .. ":4.64"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return

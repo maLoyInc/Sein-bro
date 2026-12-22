@@ -1,4 +1,4 @@
--- Nexora UI v4.63
+-- Nexora UI v4.64
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -464,6 +464,58 @@ local farmConfig = ...
             ["Penyimpanan Save Seed"] = "Seed storage",
             ["Seed tersimpan"] = "Seeds stored",
             ["Waktu"] = "Time",
+            ["Aktifkan Auto Plant atau Auto Harvest."] = "Turn on Auto Plant or Auto Harvest.",
+            ["Atur di daftar World farm."] = "Set it in the World farm list.",
+            ["Auto rejoin belum siap"] = "Auto rejoin not ready",
+            ["Auto rejoin mati"] = "Auto rejoin is off",
+            ["Bawa Tractor atau ubah Mode Harvest."] = "Carry a Tractor or change Harvest mode.",
+            ["Block/Seed belum dipilih"] = "No Block/Seed selected",
+            ["Buka jalannya, lalu tekan Mulai."] = "Clear the way, then press Start.",
+            ["Cek drop yang tidak terambil."] = "Check for uncollected drops.",
+            ["Cek petak yang tidak terjangkau."] = "Check for unreachable tiles.",
+            ["Cek petaknya, lalu tekan Mulai."] = "Check the tiles, then press Start.",
+            ["Cek pohon yang tidak terjangkau."] = "Check for unreachable trees.",
+            ["Coba Mulai lagi. Kalau berulang, lapor pembuat skrip."] = "Press Start again. If it repeats, tell the author.",
+            ["Coba warp manual, lalu tekan Mulai."] = "Warp manually, then press Start.",
+            ["Di luar world farm"] = "Outside a farm world",
+            ["Fuel Pack habis"] = "Out of Fuel Packs",
+            ["Gagal masuk world"] = "Could not enter world",
+            ["Gagal simpan di world save"] = "Could not store in world save",
+            ["Geser karakter sedikit."] = "Nudge your character.",
+            ["Hapus nama yang dobel."] = "Remove the duplicate name.",
+            ["Inventory penuh"] = "Inventory full",
+            ["Isi Fuel Pack atau ubah Mode Harvest."] = "Restock Fuel Packs or change Harvest mode.",
+            ["Isi di kartu World farm."] = "Fill it in on the World farm card.",
+            ["Isi di kartu World save."] = "Fill it in on the World save card.",
+            ["Jalan tertutup"] = "Path blocked",
+            ["Karakter tertahan"] = "Character stuck",
+            ["Kosongkan atau buka jalannya."] = "Empty it or clear the way.",
+            ["Kosongkan sebagian tas."] = "Free some bag space.",
+            ["Masuk world, lalu tekan Mulai."] = "Enter a world, then press Start.",
+            ["Menunggu terlalu lama"] = "Waiting too long",
+            ["Mulai ulang executor."] = "Restart the executor.",
+            ["Nyalakan di Config."] = "Turn it on in Config.",
+            ["Pack belum dipilih"] = "No pack selected",
+            ["Pakai world di luar daftar farm."] = "Use a world outside the farm list.",
+            ["Petak Seed bermasalah"] = "Seed tile problem",
+            ["Petak drop tidak aman"] = "Unsafe drop tile",
+            ["Petak pack belum dipilih"] = "Pack tile not selected",
+            ["Petak save seed belum dipilih"] = "Seed tile not selected",
+            ["Petak tidak terjangkau"] = "Tiles unreachable",
+            ["Pilih Seed dulu."] = "Select a Seed first.",
+            ["Pilih di Pengaturan farm."] = "Select it in Farm settings.",
+            ["Pilih di kartu World save."] = "Select it on the World save card.",
+            ["Pilih petak lain di world save."] = "Pick another tile in world save.",
+            ["Pohon tidak terjangkau"] = "Trees unreachable",
+            ["Posisi PnB belum disimpan"] = "PnB spot not saved",
+            ["Seed belum dipilih"] = "No Seed selected",
+            ["Selesai"] = "Done",
+            ["Tidak ada lagi yang bisa dikerjakan."] = "Nothing left to work on.",
+            ["Tractor tidak ada"] = "No Tractor",
+            ["Warp gagal"] = "Warp failed",
+            ["Warp ke world farm dulu."] = "Warp to a farm world first.",
+            ["World save belum diisi"] = "World save is empty",
+            ["World save bentrok"] = "World save conflict",
             ["Item pack disimpan"] = "Pack items stored",
             ["ambil sisa seed"] = "Collect remaining seeds",
             ["simpan seed -> %s"] = "Store seeds in %s",
@@ -3685,11 +3737,11 @@ local farmConfig = ...
             if not alert then
                 alert = {}
                 uiResources.alert = alert
-                local card = h(l, UDim2.fromOffset(340, 0), UDim2.new(1, -16, 1, -16), theme.warnBg)
+                local card = h(l, UDim2.fromOffset(300, 0), UDim2.new(1, -16, 1, -16), theme.track)
                 card.Name, card.AnchorPoint, card.ZIndex = "AlertToast", Vector2.new(1, 1), 40
                 card.AutomaticSize = Enum.AutomaticSize.Y
                 Z(card, 10)
-                alert.card, alert.edge = card, F(card, theme.warning)
+                alert.card, alert.edge = card, F(card, theme.border)
                 R("UIPadding", card, {
                     PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12),
                     PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12),
@@ -3705,7 +3757,7 @@ local farmConfig = ...
                 alert.task = line("AlertTask", 1, 12, i.bold, theme.muted)
                 alert.title = line("AlertTitle", 2, 15, i.bold, theme.warning)
                 alert.reason = line("AlertReason", 3, 13, i.body, theme.text)
-                alert.solution = line("AlertSolution", 4, 13, i.bold, theme.text)
+                alert.solution = line("AlertSolution", 4, 13, i.body, theme.muted)
                 alert.task.Size = UDim2.new(1, -28, 0, 0)
                 local close = P(l, "")
                 close.Name, close.ZIndex, close.BackgroundTransparency = "AlertClose", 41, 1
@@ -3726,14 +3778,14 @@ local farmConfig = ...
             if not shown then
                 return
             end
-            local bad = I.level == "error"
             local function words(text)
                 return (window:Translate((tostring(text):gsub("Penyimpanan", "Storage"))))
             end
-            alert.card.BackgroundColor3 = bad and theme.errorBg or theme.warnBg
-            alert.edge.Color = bad and theme.error or theme.warning
-            alert.title.TextColor3 = alert.edge.Color
-            alert.task.Text = (y and (displayNames[NE[y]] or NE[y])) or "Nexora"
+            alert.title.TextColor3 = I.level == "error" and theme.error
+                or I.level == "success" and theme.run
+                or theme.warning
+            local owner = I.owner or y
+            alert.task.Text = (owner and (displayNames[NE[owner]] or NE[owner])) or "Nexora"
             alert.title.Text = words(I.title or "Masalah")
             alert.reason.Text = words(I.reason or "-")
             alert.solution.Visible = I.solution ~= nil
