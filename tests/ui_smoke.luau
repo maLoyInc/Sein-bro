@@ -146,10 +146,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.73"
+    return "-- Nexora UI v4.74"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.73" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.74" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -162,10 +162,10 @@ local function test(locked, censor)
     getcustomasset = locked and function(path) return "mock://"..path end or nil
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
-    local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.73",language="id",hudState={lastActivity="move",censorNames=censor},
-        save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.73" and requests[2] == uiURL)
+    local saved, checkWorld = {}, true
+    local hub=factory({rotationLocked=locked,version="v4.74",language="id",hudState={lastActivity="move",censorNames=censor},
+        save=function(key,value)saved[key]=value end,canCheck=function()return checkWorld end})
+    assert(requests[1] == uiURL .. "?v=4.74" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -243,21 +243,41 @@ local function test(locked, censor)
     local from=hub:Card("Daftar world","Auto Move","right")
     local loop=hub:Card("Batas loop","Auto Move","right")
     hub:Input("Loop","0",noop,"Auto Move",loop)
-    local infoRow
+    local infoRow, doors = nil, {}
     for _,key in ipairs({"Asal","Tujuan"}) do
         hub:Input(key,"WORLD",noop,"Auto Move",from,{{"Warp",noop,hub.icons.send}})
         local _, _, _, row = hub:Info(from,"Petak "..key:lower(),"ready",{icon=hub.icons.locate},{{"Pilih petak",noop,hub.icons.locate}})
         infoRow = row
-        hub:Info(from,"Door "..key:lower(),"ready",{icon=hub.icons.flag},{{"Pilih door",noop,hub.icons.locate}})
+        local _,_,_,door = hub:Info(from,"Door "..key:lower(),"ready",{icon=hub.icons.flag},{{"Pilih door",noop,hub.icons.locate}})
+        table.insert(doors,door)
     end
-    hub:Toggle("Door to door",noop,"Auto Move",from,"Door setting")
+    local doorMode = hub:Toggle("Door to door",noop,"Auto Move",from,"Door setting")
     local tabs={"Profile","Auto Rotasi","Build Dirt Farm","Auto PnB","Auto Plant/Harvest","Clear World","Auto Kerja","Auto Buy Pack","Auto Drop","Auto Fishing","Auto Surg","Growscan","Auto Spam","Config"}
-    local starts, stops = 0, 0
+    local starts, stops, scans, puts = 0, 0, 0, 0
+    local state = {actions=9, buildName="Dirt", buildBlock=2, buildSeed=3, spamEvery=2, spamSent=7}
+    local hubUI, phaseLabels = hub, {upper="Bangun lantai atas"}
+    local inventory, itemDefinitions = {count=function(_,id) return id+10 end}, {[2]={name="Dirt"}}
+    local function QE() state.visitorPaused = nil end
+    -- INSERT_SPAM
+    -- INSERT_SESSION
+    -- INSERT_KERJA
+    local putCard = hub:Card("Auto Put Block","Auto Kerja","right")
+    state.kerjaPutToggle = hub:Toggle("Auto Put Block",function() puts += 1 end,"Auto Kerja",putCard)
+    local cost = hub:Card("Biaya pembelian","Auto Buy Pack","right")
+    local price = hub:Info(cost,"Total gems","200")
+    hub:Dropdown("Pilih bait",{},nil,noop,"Auto Fishing")
+    hub:Toggle("Auto pasang robot",noop,"Auto Surg")
+    hub:Button("Cek world (tanpa mulai)",function() checkWorld=false end,false,"Clear World")
+    hub:Card("Next World","Clear World","right")
+    local results, status
     for _,tab in ipairs(tabs) do
         if tab~="Profile" and tab~="Config" and tab~="Growscan" and tab~="Auto Spam" then
             local key = tab == "Auto Drop" and "Auto Move" or tab
-            hub:Button("Stop", function() stops += 1 end, true, key)
-            hub:Toggle(key, function() starts += 1 end, key)
+            if tab ~= "Auto Buy Pack" then hub:Button("Stop", function() stops += 1 end, true, key) end
+            local control = hub:Toggle(key, function(on)
+                if on then starts += 1 else stops += 1 end
+            end, key)
+            if tab == "Auto Kerja" then state.kerjaToggle = control end
         end
     end
     for _,name in ipairs({"Pilih Block / Seed","Mode panen","Mode PnB"}) do
@@ -268,7 +288,25 @@ local function test(locked, censor)
         hub:Dropdown(name,{{value=1,label="Dirt"}},1,noop,"Auto PnB")
     end
     for _,pair in ipairs({{"Auto Kerja","HL pengecualian"},{"Auto Fishing","Tempat memancing"},{"Growscan","Scan world"},{"Growscan","Hasil scan"},{"Auto Surg","Petak & stok"},{"Auto Spam","Auto Spam"},{"Auto Spam","Daftar pesan"},{"Auto Spam","Status"},{"Auto Spam","Auto Colour"},{"Auto Spam","Template pesan"}}) do
-        hub:Card(pair[2],pair[1],"left")
+        local card = hub:Card(pair[2],pair[1],"left")
+        if pair[2]=="Auto Spam" then
+            state.spamToggle = hub:Toggle("Auto Spam",noop,"Auto Spam",card)
+        elseif pair[2]=="Daftar pesan" then
+            hub:Info(card,"Pratinjau berikutnya","Test")
+        elseif pair[2]=="Status" then
+            status = card
+            hub:Info(card,"Status","OFF",nil,{{"Kirim sekali",noop}})
+            hub:Info(card,"Terkirim","0")
+            hub:Info(card,"Terakhir","-")
+        elseif pair[2]=="Scan world" then
+            hub:Info(card,"Terakhir scan","Belum scan",nil,{{"Scan",function()
+                scans += 1
+                hub.scanReport = {world="SCAN1",rows=3,total=11,stats={tree=6,treeRipe=4,treeGrowing=2,
+                    treeUnknown=0,floating=1,display=2,fg=13,bg=10}}
+            end},{"Lihat list",noop}})
+        elseif pair[2]=="Hasil scan" then
+            results = card
+        end
     end
     hub:Reveal()
     assert(hub.selectedTab=="Profile" and frame.Visible)
@@ -725,6 +763,121 @@ local function test(locked, censor)
         hub:SetStatus("Siap","","off",nil)
         os.clock = real
         hub:SetLanguage("id")
+    end
+    -- Shared headers, page-specific data and independent Spam/Scan actions.
+    do
+        local real, clock = os.clock, os.clock() + 2000
+        os.clock = function() clock += 1 return clock end
+        local function session(page)
+            local card = find(page .. "Page").FeatureContent.Session
+            assert(card.Visible and card:FindFirstChild("SessionIcon",true) and card:FindFirstChild("SessionState",true),page)
+            return card
+        end
+        local function values(card)
+            local grid, out = card.RunStats, {}
+            if not grid.Visible then return "" end
+            for _,cell in ipairs(grid:GetChildren()) do
+                if cell.Visible then table.insert(out, cell.StatValue.Text) end
+            end
+            return table.concat(out,",")
+        end
+        hub:SetStatus("Siap","","off",nil)
+        assert(not cost.Visible and price:IsDescendantOf(find("BuyPackPage")) and not price:IsDescendantOf(cost))
+        assert(not putCard.Visible and not state.kerjaPutToggle.row.Visible and not state.kerjaToggle.row.Visible)
+        local work = session("AutoKerja")
+        local before = starts
+        assert(not doors[1].Visible and not doors[2].Visible)
+        doorMode:Set(true)
+        assert(doors[1].Visible and doors[2].Visible and doors[1].Parent ~= doors[2].Parent)
+        doorMode:Set(false)
+        buttonText(action.row,"Put Block").Activated:Fire()
+        assert(putCard.Visible and puts==0 and starts==before)
+        buttonText(work,"Mulai").Activated:Fire()
+        assert(puts==0 and starts==before, "Missing block must not start Break")
+        state.kerjaPutBlock = 2
+        buttonText(work,"Mulai").Activated:Fire()
+        assert(puts==1 and starts==before)
+        state.kerja = {put=2}
+        buttonText(action.row,"Break").Activated:Fire()
+        assert(putCard.Visible and action.Value == "put")
+        state.kerja = nil
+        buttonText(action.row,"Break").Activated:Fire()
+        assert(not putCard.Visible)
+        local clear = session("ClearWorld")
+        for _,child in ipairs(clear:GetDescendants()) do
+            if child:IsA("TextButton") and child.Text:find("Cek") then child.Activated:Fire() end
+        end
+        assert(not checkWorld and starts==before)
+        state.workflow = {phase="upper",level=2}
+        state.clear = {stats={fg=10,bg=8,protected=1,denied=2},cleared=20,collected=7,stashed=5,lootRemaining=0}
+        state.kerja = {remaining=12,broken=30}
+        state.packRun = {saveWorld="SAVE",packTotalBought=2,limit=4,savedPackItems=6,price=200}
+        state.move, state.moveData = true,{source="A",dest="B",phase="drop",trips=2,loops=0,moved=100}
+        state.fishing, state.fishingData = {bait=2,spot={x=1,y=3}},{casts=8,full=5}
+        state.surg, state.surgData = {done=3,wins=2,losses=1},{loops=10}
+        for _,lang in ipairs({"id","en"}) do
+            hub:SetLanguage(lang)
+            local start = lang=="id" and "Mulai" or "Start"
+            for _,case in ipairs({
+                {"Build","build","9,00:01,12,13"}, {"ClearWorld","clear","10,8,1,2,20,7,5,0,12,9,00:01"},
+                {"AutoKerja","kerja","12,30,9,00:01"}, {"BuyPack","pack","SAVE,2/4,6,400,2,00:01"},
+                {"AutoDrop","move","A,B,Drop,2/∞,100,00:01"}, {"AutoFishing","fishing","Dirt,12,1, 3,8,5,00:01"},
+                {"AutoSurg","surg","3/10,2,1,00:01"},
+            }) do
+                local card = session(case[1])
+                hub:SetStatus("Siap","","off",nil)
+                assert(values(card)=="",case[1])
+                local n, m = starts, stops
+                local button = buttonText(card,start)
+                assert(button.Visible,case[1])
+                button.Activated:Fire()
+                assert(starts==n+1,case[1])
+                state.mode = case[2]
+                hub:SetStatus("Test", "Aksi: X | Selesai: 3/10\nServer: OK","run",case[2],"00:01")
+                assert(values(card):find(case[3],1,true),case[1].." "..values(card))
+                if case[2]=="surg" then
+                    local _,note=hub.ReadSession("surg","","Aksi: X | Selesai: 3/10\nServer: OK")
+                    assert(note=="Aksi: X\nServer: OK",note)
+                end
+                buttonText(card,"Stop").Activated:Fire()
+                assert(stops==m+1,case[1])
+                state.mode = nil
+            end
+            hub:SetStatus("Siap","","off",nil)
+            local spam, scan = session("AutoSpam"), session("Growscan")
+            assert(not status.Visible and not state.spamToggle.row.Visible)
+            local oldStops = stops
+            buttonText(spam,start).Activated:Fire()
+            hub:SetStatus("Test","World","run","move","00:01")
+            assert(values(spam)=="7,2 s,OFF" and values(session("AutoDrop"))~="")
+            buttonText(spam,"Stop").Activated:Fire()
+            assert(not state.spamToggle.Value and stops==oldStops)
+            if scans==0 then assert(not results.Visible) end
+            buttonText(scan,"Scan").Activated:Fire()
+            hub:SetStatus("Test","World","run","move","00:01")
+            assert(results.Visible and values(scan)=="SCAN1,3,11,6,4,2,0,1,2,13,10",values(scan))
+            assert(values(spam)=="" and values(session("AutoDrop"))~="")
+            hub:SetStatus("Test","Peringatan: progres gagal disimpan ke disk","run","move","00:01")
+            assert(values(session("AutoDrop"))=="")
+        end
+        assert(scans==2)
+        state.visitorPaused = {kind="move", label="Auto Drop + Auto Spam", spam=true}
+        hub:SetStatus("Paused","Waiting","wait","move")
+        buttonText(session("AutoSpam"),"Stop").Activated:Fire()
+        assert(state.visitorPaused.kind=="move" and not state.visitorPaused.spam)
+        state.visitorPaused = {label="Auto Spam", spam=true}
+        hub:SetStatus("Paused","Waiting","wait","spam")
+        buttonText(session("AutoSpam"),"Stop").Activated:Fire()
+        assert(state.visitorPaused==nil)
+        hub:SetLanguage("id")
+        hub:SetStatus("Siap","","off",nil)
+        os.clock = real
+        local grid = session("Growscan").RunStats
+        camera.ViewportSize=Vector2.new(375,812)
+        assert(grid.Stat4.Size.X.Scale==0.5 and grid.Stat1.Size.X.Scale==1)
+        camera.ViewportSize=Vector2.new(1366,768)
+        assert(grid.Stat4.Size.X.Scale==0.25 and grid.Stat1.Size.X.Scale==0.5)
+        print("PASS: nine session headers, stats, Kerja selection, Spam alongside Auto Drop and Growscan.")
     end
     -- A failure shows only in the corner alert: no red header, chip, text box or sidebar dot.
     do

@@ -1,4 +1,4 @@
--- Nexora UI v4.73
+-- Nexora UI v4.74
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -24,6 +24,31 @@ local farmConfig = ...
         local tabKeys = {}
         for key, name in pairs(displayNames) do tabKeys[name] = key end
         local translations = {
+            ["Pilih block yang akan dipasang."] = "Choose a block to place.",
+            ["Gali lantai bawah"] = "Dig lower floors",
+            ["Siapkan lantai atas"] = "Prepare upper floor",
+            ["Bangun lantai atas"] = "Build upper floor",
+            ["Cari material Dirt"] = "Find Dirt materials",
+            ["Menunggu material"] = "Waiting for materials",
+            ["Kembali ke titik kerja"] = "Return to work area",
+            ["Menunggu jalur"] = "Waiting for a path",
+            ["Respawn penutup"] = "Final respawn",
+            ["Pengecualian berubah. Tekan Mulai lagi."] = "Exclusions changed. Press Start again.",
+            ["Pola kerja berubah. Tekan Mulai lagi."] = "Pattern changed. Press Start again.",
+            ["Block berubah. Tekan Mulai lagi."] = "Block changed. Press Start again.",
+            ["Siapkan 13 tool bedah, termasuk minimal satu tiap jenis untuk Train-E. Pilih Surg-E, Train-E, atau Otomatis untuk memprioritaskan Surg-E.\nUntuk memasang robot dari tas, pilih petak operasi dan aktifkan Auto pasang robot. Tanpa petak, Surgery mencari robot yang sudah terpasang.\nAtur jeda, Loop dan tindakan jika tool habis. Tekan Mulai. Kalau sesi dijeda, lengkapi tool lalu tekan Mulai lagi atau pilih Menyerah."] = "Bring all 13 surgical tools, including one of each for Train-E. Choose Surg-E, Train-E or Auto to prioritize Surg-E.\nTo place robots from your bag, select an operation tile and enable automatic placement. Without a tile, Surgery looks for placed robots.\nSet the delay, loop limit and action for missing tools. Press Start. If paused, restock and press Start again or give up.",
+            ["Isi world asal dan tujuan. Di tiap world, tekan Pilih petak untuk menandai lokasi item atau Display Box.\nKalau memakai Door to door, pilih door di kedua world. Atur Loop atau isi 0 untuk lanjut sampai stok habis atau tujuan penuh.\nTekan Mulai. Item sejenis di tas ikut dipindah. Aktifkan Auto rejoin di Config untuk pindah server."] = "Enter the source and destination worlds. In each world, select tiles for items or Display Boxes.\nFor Door to door, select a door in each world. Set the loop limit or use 0 to continue until the source is empty or the destination is full.\nPress Start. Matching items in your bag are also moved. Enable Auto rejoin in Config for server changes.",
+            ["Aksi kerja"] = "Action",
+            ["Pengaturan farm dan bahan"] = "Farm and materials",
+            ["Target dan progres"] = "Targets and progress",
+            ["Rute dan loop"] = "Route and loops",
+            ["Posisi dan bait"] = "Position and bait",
+            ["Robot dan operasi"] = "Robot and surgery",
+            ["Pesan dan interval"] = "Messages and interval",
+            ["Pengaturan scan"] = "Scan settings",
+            ["Scan selesai"] = "Scan complete",
+            ["Satu pesan per baris."] = "One message per line.",
+            ["Pilih mode lalu tekan Scan."] = "Choose a mode and press Scan.",
             ["Estimasi drop"] = "Drop estimate",
             ["Gems putaran ini"] = "Gems this round",
             ["Block di tas"] = "Blocks held",
@@ -170,7 +195,7 @@ local farmConfig = ...
             ["Tidak ada jalur ke posisi tersimpan"] = "No route to saved position",
             ["World berubah, Auto Spam dihentikan"] = "World changed, Auto Spam stopped",
             ["Biaya pembelian"] = "Purchase cost",
-            ["Pilih pack dan petak penyimpanan."] = "Choose a pack and storage tiles.",
+            ["Pilih pack dan petak Storage."] = "Choose a pack and storage tiles.",
             ["Beli satu pack dengan gems, simpan hasilnya, lalu ulangi sampai target."] = "Buy one pack with gems, store its contents and repeat up to the limit.",
             ["Masuk world save, pilih pack dan jumlah. Tekan Pilih petak, ketuk Display Box atau petak kosong, lalu Selesai. Tekan Mulai untuk membeli."] = "Enter the storage world and select a pack and quantity. Select Pick tiles, tap a Display Box or empty tile, then Done. Press Start to buy.",
             ["Jumlah pack"] = "Pack count",
@@ -252,8 +277,8 @@ local farmConfig = ...
             ["Belum ada hasil"] = "No results yet",
             ["Tekan Scan di kartu Scan world"] = "Press Scan in the Scan world card",
             ["Isi semua petak kosong di kotak HL berizin dengan block pilihan."] = "Fills every empty tile in the allowed HL boxes with the chosen block.",
-            ["Masuk world.\nPilih Mode scan (Semua, Seed ditanam, Terpasang FG/BG, Melayang, atau Display Box).\nTekan Scan untuk menghitung seluruh pohon/seed tertanam (termasuk jumlah matang & tumbuh), block/background terpasang, item melayang (Gems), dan isi Display Box.\nPakai Filter item untuk mencari nama/ID tertentu, atau tekan Lihat list untuk tabel lengkap per kategori."] = "Enter a world.\nChoose a Scan mode (All, Planted seeds, Placed FG/BG, Floating, or Display Box).\nPress Scan to count planted seeds/trees (with ripe & growing counts), placed blocks/backgrounds, floating items (Gems), and Display Box contents.\nUse Filter item to search by name/ID, or press View list for the full grouped table.",
-            ["Isi satu pesan per baris. Pesan dikirim berurutan.\nSimpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\nPilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain."] = "Enter one message per line. Messages are sent in order.\nSave a copy to create a template. Changes are saved to the active template.\nChoose a position and interval. Auto Colour cycles through colour codes. Stop with the switch.\n\nSave here locks your position in this world. Enable Auto rejoin in Config to return after rejoining. Clear the position to run alongside other features.",
+            ["Masuk world, pilih mode, lalu tekan Scan. Ringkasan pohon, drop, Display Box, FG dan BG mencakup seluruh world.\nFilter item membatasi daftar dan total hasil. Gunakan Lihat list untuk membuka tabel lengkap."] = "Enter a world, choose a mode and press Scan. Trees, drops, Display Boxes, FG and BG are totals for the whole world.\nThe item filter narrows the list and filtered total. Open the list for the full table.",
+            ["Isi satu pesan per baris. Pesan dikirim berurutan. Perubahan disimpan ke template aktif.\nAtur interval dan Auto Colour. Pakai Kirim sekali untuk satu pesan, atau tekan Mulai untuk mengulang. Tekan Stop untuk berhenti.\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain."] = "Enter one message per line. Messages are sent in order. Changes are saved to the active template.\nSet the interval and Auto Colour. Send once sends one message. Press Start to repeat and Stop to finish.\nSave here locks your position in this world. Enable Auto rejoin in Config to return after rejoining. Clear the position to run alongside other features.",
             ["Rotasi farm"] = "Farm rotation",
             Rotasi = "Rotation",
             Profil = "Profile",
@@ -738,9 +763,9 @@ local farmConfig = ...
             Kembali = "Back",
             Menutup = "Closing",
             ["OFF. Isi daftar world, pilih Seed dan jumlah world."] = "OFF. Add worlds, select a Seed and world count.",
-            ["OFF. Nyalakan Auto Kerja untuk mulai."] = "OFF. Enable Auto Work to start.",
-            ["OFF. Nyalakan Build untuk mulai."] = "OFF. Enable Build to start.",
-            ["OFF. Nyalakan Clear World untuk mulai."] = "OFF. Enable Clear World to start.",
+            ["Pilih Break atau Put Block."] = "Choose Break or Put Block.",
+            ["Siapkan bahan dan rute farm."] = "Prepare the materials and farm route.",
+            ["Periksa target sebelum mulai."] = "Check targets before starting.",
             ["OFF. Pilih Seed lalu nyalakan Auto Plant."] = "OFF. Select a Seed and enable Auto Plant.",
             ["OFF. Pilih block lalu nyalakan Auto PnB."] = "OFF. Select a block and enable Auto PnB.",
             ["Auto PnB selesai · stok Block habis"] = "Auto PnB complete · Block stock exhausted",
@@ -1006,11 +1031,11 @@ local farmConfig = ...
             ["Berdiri di lantai utuh (atau simpan Tempat PnB).\nPilih block dan mode PnB.\nKosongkan petak target sesuai mode: 2 di kiri, 2 di kanan, atau 3 di atas kepala.\nPilih Peran akun (Break only untuk akun kedua di petak yang sama).\nNyalakan Auto PnB."] = "Stand on a solid floor (or save a PnB position).\nSelect a block and PnB mode.\nClear the target tiles for that mode: 2 on the left, 2 on the right, or 2 above.\nChoose the account role (Break only for a second account on the same tile).\nEnable Auto PnB. It stops when Block stock is exhausted.",
             ["Pilih Seed tanaman.\nAtur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\nNyalakan Auto Plant, Auto Harvest, atau keduanya."] = "Select a crop Seed.\nConfigure Seed/Block Storage: click Select tiles, then tap world tiles.\nEnable Auto Plant, Auto Harvest, or both.\nChoose Storage movement: Automatic, Respawn, or Walk only. The same choice applies to Auto PnB and Auto Rotation.",
             ["Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode Harvest, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop untuk berhenti dan Mulai untuk melanjutkan."] = "Open Farm settings. Select a block or seed from your backpack, a harvest mode and a PnB mode.\nAdd up to 10 farm worlds and set the number of active worlds.\nSet seed and block storage tiles and the PnB position in each world.\nPress Start. Press Stop to pause and Start to resume.",
-            ["Pilih desain farm, mulai dari bawah/atas, dan block bangunan (desain Dirt + platform: pilih juga Jenis platform).\n(Opsional) atur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\n(Opsional) tekan Lihat rute Dirt Farm.\nNyalakan Build Dirt Farm.\n\nProgres tersimpan otomatis dan bisa dilanjutkan setelah relog."] = "Select a farm design, starting direction and building block (for Dirt + platform, also select a platform type).\nOptionally configure Seed/Block Storage: click Select tiles, then tap world tiles.\nOptionally click View Dirt Farm route.\nEnable Build Dirt Farm.\n\nProgress is saved automatically and can resume after rejoining.",
-            ["Masuk world yang bisa diedit.\nBawa Dirt untuk pijakan sementara.\nAtur Penyimpanan: tekan Pilih petak, lalu ketuk petak di world.\nTekan Cek world, lalu nyalakan Clear World.\n\nNyalakan lagi setelah berhenti untuk lanjut. Aktifkan Next World untuk meneruskan putaran; penyimpanan disiapkan dekat pintu tiap world."] = "Enter a world you can edit.\nCarry Dirt for temporary footholds.\nConfigure Storage: click Select tiles, then tap world tiles.\nClick Check world, then enable Clear World.\n\nRestart after stopping to resume. Enable Next World to continue the round; storage is prepared near each world entrance.",
-            ["Masuk world kerja dan berdiri di jalur antar kotak.\nDi HL pengecualian tekan Pilih HL, ketuk HL/SL akses masuk yang harus dilewati, lalu Selesai. Pilihan tersimpan per world.\nPilih Mode kerja: Teratur menyapu per baris; Acak maju sedikit melewati kolom block lalu mundur sambil break, diselingi gerak biasa. Dua tile atas-bawah memakai pola gerak yang sama selama lantainya aman. Keduanya menyelesaikan baris saat ini sebelum pindah.\nPastikan area kerja mengizinkan akunmu untuk break, lalu nyalakan Auto Kerja.\n\nTanpa pengecualian, semua area HL/SL berizin dikerjakan. Setelah selesai, Auto Kerja menunggu block baru."] = "Enter the work world and stand in a path between boxes.\nUnder Excluded HL, click Select HL, tap the HL/SL areas to skip, then Done. Selections are saved per world.\nChoose Ordered for row sweeps, or Random to step past block columns then break while backing up. Upper/lower tiles share movement while the floor is safe. Both modes finish the current row before moving on.\nCheck native break permissions, then enable Auto Work.\n\nWithout exclusions, all permitted HL/SL areas are processed. Once finished, Auto Work waits for new blocks.",
+            ["Pilih desain, arah mulai, dan block bangunan. Pilih jenis platform kalau desainnya memakai platform.\nAtur Storage untuk Seed dan Block bila perlu. Cek estimasi bahan lewat Lihat rute.\nTekan Mulai untuk membangun atau melanjutkan progres. Tekan Stop untuk berhenti."] = "Choose a design, starting direction and building block. Select a platform type if the design uses platforms.\nSet up Seed and Block Storage if needed. View the route to check material estimates.\nPress Start to build or resume progress. Press Stop to finish.",
+            ["Bawa Dirt untuk pijakan dan pilih petak Storage di world yang bisa diedit.\nTekan Cek world untuk memeriksa target. Tekan Mulai untuk membersihkan world.\nAktifkan Next World jika ingin lanjut ke world berikutnya. Storage disiapkan dekat pintu tiap world."] = "Bring Dirt for footholds and choose Storage tiles in a world you can edit.\nPress Check to inspect the targets. Press Start to clear the world.\nEnable Next World to continue. Storage is set up near the entrance to each world.",
+            ["Pilih Break untuk memecah block atau Put Block untuk mengisi petak kosong. Untuk Put Block, pilih block dan atur petak stok bila perlu.\nPilih pola Teratur atau Acak. Tandai HL/SL yang perlu dilewati lewat Pilih petak. Pengecualian disimpan per world.\nTekan Cek kotak untuk memeriksa izin Break. Atur Multi world jika diperlukan, lalu tekan Mulai."] = "Choose Break to break blocks or Put Block to fill empty tiles. For Put Block, choose a block and optional stock tiles.\nSelect Ordered or Random. Use Select tiles to mark HL/SL areas to skip. Exclusions are saved per world.\nCheck the area for Break permissions. Configure Multi world if needed, then press Start.",
             ["Nyalakan opsi yang diperlukan; pilihan tersimpan.\nPemain lain: pilih tindakan dan aktifkan kategori pemicunya. Kategori OFF diabaikan. Jeda berakhir setelah semua pemain yang dipantau pergi.\nTimer berhenti dihitung sejak sebuah fitur dinyalakan; 0 = mati."] = "Enable the options you need; choices are saved.\nOther players: choose an action and enable the roles that trigger it. Disabled roles are ignored. Pauses end once all monitored players leave.\nThe stop timer starts when a feature starts; 0 disables it.",
-            ["Membangun farm bertingkat dari block pilihan (bawaan Dirt): gali lantai bawah sampai bedrock, lalu bangun lantai atas. Saat block habis, skrip tanam/panen Seed block itu dulu lalu lanjut."] = "Build a farm using your selected block (Dirt by default): dig lower floors to bedrock, then build upper floors. When Blocks run out, plant/harvest their Seeds before continuing.",
+            ["Membangun farm bertingkat dari block pilihan (bawaan Dirt): gali lantai bawah sampai bedrock, lalu bangun lantai atas. Saat block habis, skrip menjalankan Plant/Harvest untuk Seed block itu dulu lalu lanjut."] = "Build a farm using your selected block (Dirt by default): dig lower floors to bedrock, then build upper floors. When Blocks run out, plant/harvest their Seeds before continuing.",
             ["Menghancurkan semua block depan + background dari baris teratas ke bawah sambil berjalan; Lava di pijakan ditambal Dirt. Tidak menyentuh bedrock, pintu, lock, block khusus dan area tanpa izin."] = "Break foreground and background blocks from top to bottom while walking. Cover Lava footholds with Dirt. Bedrock, doors, locks, special blocks, and areas without permission are preserved.",
             ["Memecahkan block depan dan background dalam area HL/SL yang mengizinkan break, termasuk Vent. Tandai HL akses masuk sebagai pengecualian agar seluruh areanya dilewati. Lock tetap dilindungi."] = "Break foreground/background blocks in HL/SL areas with native break permission, including Vent. Exclude entrance HL areas to skip their coverage. Locks stay protected.",
             ["Tampilkan jalur Dirt Farm di world"] = "Show the Dirt Farm route in the world",
@@ -1164,6 +1189,8 @@ local farmConfig = ...
         local o = 0
         local function translate(L)
             if L == "Auto buy pack" then return "Auto Buy Pack" end
+            if L == "Gerakan penyimpanan" then return language == "en" and "Storage movement" or "Gerakan Storage" end
+            if L == "Seed per tanam" then return language == "en" and "Seeds per Plant" or "Seed per Plant" end
             if L:find("Isi World save di langkah 1 dahulu", 1, true) == 1 then
                 L = L:gsub("^Isi World save di langkah 1 dahulu", "Isi nama world save dahulu")
             end
@@ -1890,9 +1917,9 @@ local farmConfig = ...
                 owner = "build",
                 settings = "Pengaturan",
                 tools = "Alat",
-                off = "OFF. Nyalakan Build untuk mulai.",
-                about = "Membangun farm bertingkat dari block pilihan (bawaan Dirt): gali lantai bawah sampai bedrock, lalu bangun lantai atas. Saat block habis, skrip tanam/panen Seed block itu dulu lalu lanjut.",
-                howto = "Pilih desain farm, mulai dari bawah/atas, dan block bangunan (desain Dirt + platform: pilih juga Jenis platform).\n(Opsional) atur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\n(Opsional) tekan Lihat rute Dirt Farm.\nNyalakan Build Dirt Farm.\n\nProgres tersimpan otomatis dan bisa dilanjutkan setelah relog.",
+                off = "Siapkan bahan dan rute farm.",
+                about = "Membangun farm bertingkat dari block pilihan (bawaan Dirt): gali lantai bawah sampai bedrock, lalu bangun lantai atas. Saat block habis, skrip menjalankan Plant/Harvest untuk Seed block itu dulu lalu lanjut.",
+                howto = "Pilih desain, arah mulai, dan block bangunan. Pilih jenis platform kalau desainnya memakai platform.\nAtur Storage untuk Seed dan Block bila perlu. Cek estimasi bahan lewat Lihat rute.\nTekan Mulai untuk membangun atau melanjutkan progres. Tekan Stop untuk berhenti.",
             },
             {
                 tab = "Auto PnB",
@@ -1920,9 +1947,9 @@ local farmConfig = ...
                 owner = "clear",
                 settings = "Pengaturan",
                 tools = "Alat",
-                off = "OFF. Nyalakan Clear World untuk mulai.",
+                off = "Periksa target sebelum mulai.",
                 about = "Menghancurkan semua block depan + background dari baris teratas ke bawah sambil berjalan; Lava di pijakan ditambal Dirt. Tidak menyentuh bedrock, pintu, lock, block khusus dan area tanpa izin.",
-                howto = "Masuk world yang bisa diedit.\nBawa Dirt untuk pijakan sementara.\nAtur Penyimpanan: tekan Pilih petak, lalu ketuk petak di world.\nTekan Cek world, lalu nyalakan Clear World.\n\nNyalakan lagi setelah berhenti untuk lanjut. Aktifkan Next World untuk meneruskan putaran; penyimpanan disiapkan dekat pintu tiap world.",
+                howto = "Bawa Dirt untuk pijakan dan pilih petak Storage di world yang bisa diedit.\nTekan Cek world untuk memeriksa target. Tekan Mulai untuk membersihkan world.\nAktifkan Next World jika ingin lanjut ke world berikutnya. Storage disiapkan dekat pintu tiap world.",
             },
             {
                 tab = "Auto Kerja",
@@ -1930,9 +1957,9 @@ local farmConfig = ...
                 owner = "kerja",
                 settings = "Target",
                 tools = "Alat",
-                off = "OFF. Nyalakan Auto Kerja untuk mulai.",
+                off = "Pilih Break atau Put Block.",
                 about = "Memecahkan block depan dan background dalam area HL/SL yang mengizinkan break, termasuk Vent. Tandai HL akses masuk sebagai pengecualian agar seluruh areanya dilewati. Lock tetap dilindungi.",
-                howto = "Masuk world kerja dan berdiri di jalur antar kotak.\nDi HL pengecualian tekan Pilih HL, ketuk HL/SL akses masuk yang harus dilewati, lalu Selesai. Pilihan tersimpan per world.\nPilih Mode kerja: Teratur menyapu per baris; Acak maju sedikit melewati kolom block lalu mundur sambil break, diselingi gerak biasa. Dua tile atas-bawah memakai pola gerak yang sama selama lantainya aman. Keduanya menyelesaikan baris saat ini sebelum pindah.\nPastikan area kerja mengizinkan akunmu untuk break, lalu nyalakan Auto Kerja.\n\nTanpa pengecualian, semua area HL/SL berizin dikerjakan. Setelah selesai, Auto Kerja menunggu block baru.",
+                howto = "Pilih Break untuk memecah block atau Put Block untuk mengisi petak kosong. Untuk Put Block, pilih block dan atur petak stok bila perlu.\nPilih pola Teratur atau Acak. Tandai HL/SL yang perlu dilewati lewat Pilih petak. Pengecualian disimpan per world.\nTekan Cek kotak untuk memeriksa izin Break. Atur Multi world jika diperlukan, lalu tekan Mulai.",
             },
             {
                 tab = "Auto Buy Pack",
@@ -1942,7 +1969,7 @@ local farmConfig = ...
                 tools = "Penyimpanan",
                 badge = uiOptions.rotationLocked and "LOCKED" or nil,
                 locked = uiOptions.rotationLocked,
-                off = "Pilih pack dan petak penyimpanan.",
+                off = "Pilih pack dan petak Storage.",
                 about = "Beli satu pack dengan gems, simpan hasilnya, lalu ulangi sampai target.",
                 howto = "Masuk world save, pilih pack dan jumlah. Tekan Pilih petak, ketuk Display Box atau petak kosong, lalu Selesai. Tekan Mulai untuk membeli.",
             },
@@ -1952,9 +1979,9 @@ local farmConfig = ...
                 owner = "move",
                 settings = "Pengaturan",
                 tools = "Alat",
-                off = "OFF. Isi world asal/tujuan, pilih petaknya, lalu nyalakan Auto Drop.",
+                off = "Pilih petak asal dan tujuan.",
                 about = "Memindahkan item dari petak asal di world asal ke petak tujuan di world tujuan lewat /warp atau door, bolak-balik sesuai batas loop (0 = sampai petak asal kosong).",
-                howto = "Isi nama world Asal dan Tujuan.\nMasuk world asal, tekan Pilih petak pada baris Asal, ketuk petak berisi item (atau Display Box), Selesai.\nMasuk world tujuan, tekan Pilih petak pada baris Tujuan, ketuk petak tempat drop, Selesai.\n(Opsional) Door to door: nyalakan, lalu di tiap world tekan Pilih door dan ketuk door yang destination-nya ke world lainnya.\n(Opsional) Batas loop: isi jumlah kali antar (0/kosong = tanpa batas) untuk mengatur & memperkirakan total block/seed yang dipindah (200/stack per jenis).\nNyalakan Auto Drop. Item sejenis yang sudah ada di tas ikut dipindah.\n\nPindah server ditangani Auto rejoin (Config). Berhenti di world tujuan saat target loop tercapai, petak asal kosong, atau petak tujuan penuh.",
+                howto = "Isi world asal dan tujuan. Di tiap world, tekan Pilih petak untuk menandai lokasi item atau Display Box.\nKalau memakai Door to door, pilih door di kedua world. Atur Loop atau isi 0 untuk lanjut sampai stok habis atau tujuan penuh.\nTekan Mulai. Item sejenis di tas ikut dipindah. Aktifkan Auto rejoin di Config untuk pindah server.",
             },
             {
                 tab = "Auto Fishing",
@@ -1972,9 +1999,9 @@ local farmConfig = ...
                 owner = "surg",
                 settings = "Pengaturan",
                 tools = "Alat",
-                off = "OFF. Siapkan Surg-E/Train-E + 13 tool bedah, lalu nyalakan Auto Surg.",
+                off = "Periksa stok robot dan tool.",
                 about = "Menjalankan operasi Surg-E (4296) dan Train-E (8558) otomatis memakai solver berbasis state pasien & peta usable langsung dari server.",
-                howto = "Bawa 13 tool bedah (Train-E tetap butuh minimal 1 di tas tapi tidak habis saat gagal/dipakai).\nPilih Target: Otomatis (Surg-E lalu Train-E), Surg-E, atau Train-E.\n(Opsional) Pilih petak operasi untuk auto-pasang robot di satu petak. Tanpa petak, Auto Surg mencari robot yang sudah terpasang di world.\nAtur Jeda per langkah, Batas loop (0 = sampai habis), dan aksi Jika tool habis.\nNyalakan Auto Surg. Jika terjeda karena tool habis, ambil tool yang kurang lalu nyalakan lagi untuk melanjutkan operasi aktif (atau tekan Menyerah).",
+                howto = "Siapkan 13 tool bedah, termasuk minimal satu tiap jenis untuk Train-E. Pilih Surg-E, Train-E, atau Otomatis untuk memprioritaskan Surg-E.\nUntuk memasang robot dari tas, pilih petak operasi dan aktifkan Auto pasang robot. Tanpa petak, Surgery mencari robot yang sudah terpasang.\nAtur jeda, Loop dan tindakan jika tool habis. Tekan Mulai. Kalau sesi dijeda, lengkapi tool lalu tekan Mulai lagi atau pilih Menyerah.",
             },
             {
                 tab = "Growscan",
@@ -1984,7 +2011,7 @@ local farmConfig = ...
                 tools = "Alat",
                 plain = true,
                 off = "",
-                howto = "Masuk world.\nPilih Mode scan (Semua, Seed ditanam, Terpasang FG/BG, Melayang, atau Display Box).\nTekan Scan untuk menghitung seluruh pohon/seed tertanam (termasuk jumlah matang & tumbuh), block/background terpasang, item melayang (Gems), dan isi Display Box.\nPakai Filter item untuk mencari nama/ID tertentu, atau tekan Lihat list untuk tabel lengkap per kategori.",
+                howto = "Masuk world, pilih mode, lalu tekan Scan. Ringkasan pohon, drop, Display Box, FG dan BG mencakup seluruh world.\nFilter item membatasi daftar dan total hasil. Gunakan Lihat list untuk membuka tabel lengkap.",
             },
             {
                 tab = "Auto Spam",
@@ -1994,7 +2021,7 @@ local farmConfig = ...
                 tools = "Alat",
                 plain = true,
                 off = "",
-                howto = "Isi satu pesan per baris. Pesan dikirim berurutan.\nSimpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\nPilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain.",
+                howto = "Isi satu pesan per baris. Pesan dikirim berurutan. Perubahan disimpan ke template aktif.\nAtur interval dan Auto Colour. Pakai Kirim sekali untuk satu pesan, atau tekan Mulai untuk mengulang. Tekan Stop untuk berhenti.\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain.",
             },
             {
                 tab = "Misc",
@@ -2170,6 +2197,7 @@ local farmConfig = ...
                 { "up2", "Atas", "RECOMMENDED" },
                 { "world", "World", "AMAN" },
             },
+            ["Aksi kerja"] = { { "break", "Break" }, { "put", "Put Block" } },
             ["Mode kerja"] = { { "ordered", "Teratur" }, { "random", "Acak", "RECOMMENDED" } },
         }
         uiResources.actionRows = {
@@ -2459,7 +2487,7 @@ local farmConfig = ...
             local o = { tab = y.tab, off = y.off, stops = {}, starts = {} }
             local g = h(m, UDim2.new(1, 0, 0, 34))
             g.LayoutOrder = 1
-            if not y.plain then
+            if not y.plain or y.tab == "Growscan" or y.tab == "Auto Spam" then
                 o.stateRow = g
             end
             o.message = U(m, y.off, 2, false)
@@ -2522,7 +2550,7 @@ local farmConfig = ...
             })
             o.statusCard = m
             o.statusStroke = xE[m]
-            m.Visible = not y.plain
+            m.Visible = o.stateRow ~= nil
             mE[y.owner] = o
             local N = not y.plain
             local t = N and e or YE(z, y.settings, 30)
@@ -2564,7 +2592,7 @@ local farmConfig = ...
                 ["Auto PnB"] = {"P&B", "P&B"},
                 ["Auto Plant/Harvest"] = {"Plant/Harvest", "Plant/Harvest"},
                 ["Clear World"] = {"Clear World", "Clear World"},
-                ["Auto Kerja"] = {"Kerja", "Work"},
+                ["Auto Kerja"] = {"Kerja", "Kerja"},
                 ["Auto Buy Pack"] = {"Auto Buy Pack", "Auto Buy Pack"},
                 ["Auto Move"] = {"Auto Drop", "Auto Drop"},
                 ["Auto Fishing"] = {"Fishing", "Fishing"},
@@ -3651,6 +3679,10 @@ local farmConfig = ...
             if L.stateRow and not L.live and not L.guide then
                 y.BackgroundColor3, L.actionEdge.Color, y.TextColor3 = theme.run, theme.run, theme.base
             end
+            if L.tab == "Growscan" then
+                y.Text, glyph = "Scan", uiResources.icons.scan
+                y.Visible = uiResources.layout.scan ~= nil
+            end
             uiResources.setIcon(L.actionIcon, glyph)
             L.actionIcon.ImageColor3 = y.TextColor3
         end
@@ -3689,11 +3721,40 @@ local farmConfig = ...
                 if m then
                     n, e = uiResources.layout.idle(z)
                 end
+                local kind, elapsed = a and E or "off", (a and c) or ""
+                if z.paintStats then
+                    if L == "growscan" then kind, elapsed = "off", "" end
+                    if L == "spam" and window.SpamPaused and window.SpamPaused() then
+                        kind, elapsed, n, e = "wait", "", y, I
+                    elseif L == "spam" and uiResources.layout.spam and uiResources.layout.spam.Value and kind == "off" then
+                        kind, elapsed, n, e = "run", "", "Spam", ""
+                    end
+                    if kind == "off" and not m and not e:find("Peringatan:", 1, true) then
+                        local message = n
+                        n, e = uiResources.layout.idle(z)
+                        if a and p == L and message ~= "" then n = message end
+                        elapsed = ""
+                    end
+                    local rows, note
+                    if window.ReadSession and (kind ~= "off" or L == "growscan") and not e:find("Peringatan:", 1, true) then
+                        rows, note = window.ReadSession(L, elapsed, e)
+                    end
+                    if rows and #rows > 0 then
+                        e, elapsed = note or "", ""
+                        if L == "growscan" then n = "Scan selesai" end
+                    end
+                    if L == "growscan" and uiResources.layout.scanResults then
+                        uiResources.layout.scanResults.Visible = window.scanReport ~= nil
+                    elseif L == "fishing" and uiResources.layout.fishingSummary then
+                        uiResources.layout.fishingSummary.Visible = rows == nil
+                    end
+                    z.paintStats(rows)
+                end
                 if z.message.Text ~= n then
                     z.message.Text = n
                 end
                 do
-                    local L = (a and c) or ""
+                    local L = elapsed
                     local y = (e ~= "" and L ~= "") and (e .. (" · " .. L)) or (e ~= "" and e or L)
                     if z.detail.Text ~= y then
                         z.detail.Text = y
@@ -3701,9 +3762,9 @@ local farmConfig = ...
                     z.detail.Visible = y ~= ""
                 end
                 z.message.TextColor3 = (a and E == "error") and theme.error or theme.text
-                local o = a and E or "off"
+                local o = kind
                 if z.stateTag then
-                    z.stateTag.Text=s[o]
+                    z.stateTag.Text = L == "growscan" and (window.scanReport and "Selesai" or "Siap") or s[o]
                     z.stateTag.BackgroundColor3=(o=="run" or o=="error") and theme[o] or theme.track
                     z.stateTag.TextColor3=(o=="run" or o=="error") and theme.base or theme.text
                 end
@@ -3721,7 +3782,7 @@ local farmConfig = ...
                     end
                 end
                 if z.stateTag and (o=="run" or o=="error") then z.lamp.BackgroundColor3=theme.base end
-                z.live = p == L and k
+                z.live = (p == L and k) or (L == "spam" and kind ~= "off")
                 x(z)
                 local g = p == L and k
                 for L, y in ipairs(z.stops) do
@@ -3921,8 +3982,12 @@ local farmConfig = ...
                 n.action, n.actionEdge, n.actionIcon = L, y, uiResources.actionGlyph(L, E, p)
                 x(n)
                 Q(L.Activated, function()
-                    if n.live then
+                    if n.tab == "Growscan" then
+                        if uiResources.layout.scan then uiResources.layout.scan() end
+                    elseif n.live then
                         n.stopCall()
+                    elseif n.tab == "Auto Kerja" and window.OnKerjaStart then
+                        window.OnKerjaStart()
                     elseif uiResources.layout.mounted and n.guide then
                         n.guide()
                     elseif n.tab == "Auto Plant/Harvest" and window.OnPlantStart then
@@ -4141,11 +4206,8 @@ local farmConfig = ...
                 o, g = uiResources.actions(n, c)
             end
             local N, t = uiResources.text(n, e, g, I, E, nil, a)
-            if y == uiResources.layout.scanResults and I == "Belum ada hasil" then
-                uiResources.layout.emptyScan = n
-            end
             if I == "Terakhir scan" and c then
-                uiResources.layout.scan, uiResources.layout.scanResult = c[1][2], N
+                uiResources.layout.scan = c[1][2]
             end
             if I and (I ~= "" and (y ~= uiResources.layout.scanResults and (c or #I < 56))) then
                 uiResources.remember(
@@ -4262,21 +4324,9 @@ local farmConfig = ...
             if y == "Auto Spam" then
                 uiResources.layout.spam = z
                 function z.paintAction()
-                    local L = uiResources.layout.spamAction
-                    if not L then
-                        return
-                    end
-                    L.Text = z.Value and "Stop" or "Mulai"
-                    if uiResources.layout.spamPlay then
-                        uiResources.setIcon(uiResources.layout.spamPlay, z.Value and uiResources.icons.stop or uiResources.icons.play)
-                        uiResources.layout.spamPlay.ImageColor3 = z.Value and theme.text or uiResources.ink
-                    end
-                    L.BackgroundColor3, L.TextColor3 =
-                        z.Value and theme.stop or uiResources.leaf, z.Value and theme.text or uiResources.ink
-                    if uiResources.layout.spamEdge then
-                        uiResources.layout.spamEdge.Color = z.Value and uiResources.stopEdge
-                            or uiResources.leafEdge
-                    end
+                    local box = eE["Auto Spam"].box
+                    box.live = z.Value
+                    x(box)
                 end
             end
             function z.Set(L, y, E)
@@ -6153,6 +6203,15 @@ local farmConfig = ...
                 for L, I in pairs(eE) do
                     local E = I.box
                     if E.stateRow then
+                        if L == "Growscan" and not E.action then
+                            window:Button("Scan", function() end, true, L)
+                        elseif L == "Auto Spam" and y.spam then
+                            E.primaryToggle = y.spam
+                            window:Button("Stop", function()
+                                if window.OnSpamStop then window.OnSpamStop() else y.spam:Set(false) end
+                            end, true, L)
+                            o(y.spam.row, { Visible = false })
+                        end
                         if L == "Auto Plant/Harvest" and not E.chooseActivity then
                             local p = y.rows[I.feature]
                             local k = p and p["Auto Plant"]
@@ -6215,65 +6274,20 @@ local farmConfig = ...
                         if k and (k["Gerakan penyimpanan"] and vE[I]) then
                             o(k["Gerakan penyimpanan"].row, { Parent = vE[I], LayoutOrder = 92 })
                         end
-                    elseif L ~= "Dashboard" and not I.bar then
-                        local E = N(h(I.page, UDim2.new(1, -218, 0, 45)))
-                        I.bar = E
-                        I.badge = QE(E, L)
-                        local p = M(
-                            E,
-                            L == "Misc" and "Pengaturan umum" or L == "Growscan" and "Siap memindai" or L,
-                            18
-                        )
-                        p.Position, p.Size, p.Font = UDim2.fromOffset(51, 2), UDim2.new(1, -212, 0, 20), i.bold
-                        local c = M(E, "", 14, true)
-                        if L ~= "Misc" then
-                            I.dot = h(E, UDim2.fromOffset(8, 8), UDim2.fromOffset(50, 9), theme.accent)
-                            Z(I.dot, 4)
-                        end
-                        I.caption, I.hint = p, c
-                        c.Position, c.Size, c.TextTruncate =
-                            UDim2.fromOffset(51, 23), UDim2.new(1, -212, 0, 19), Enum.TextTruncate.AtEnd
-                        local k = t(E, "", -130, 130, function()
-                            if L == "Misc" then
-                                if y.unload then
-                                    y.unload()
-                                end
-                            elseif L == "Growscan" then
-                                if y.scan then
-                                    y.scan()
-                                end
-                            elseif y.spam then
-                                y.spam:Set(not y.spam.Value)
-                            end
+                    elseif L == "Misc" and not I.bar then
+                        local bar = N(h(I.page, UDim2.new(1, -218, 0, 45)))
+                        I.bar, I.badge = bar, QE(bar, L)
+                        I.caption = M(bar, "Pengaturan umum", 18)
+                        I.caption.Font = i.bold
+                        I.hint = M(bar, "Tampilan dan preferensi akun", 14, true)
+                        I.hint.TextTruncate = Enum.TextTruncate.AtEnd
+                        I.primary = t(bar, "Tutup script", -130, 130, function()
+                            if y.unload then y.unload() end
                         end)
-                        I.primary = k
-                        k.BackgroundTransparency, k.Position =
-                            0, UDim2.new(1, L == "Misc" and -116 or -99, 0, 5)
-                        k.Size = UDim2.fromOffset(L == "Misc" and 116 or 99, 34)
-                        k.Font, k.TextSize = i.bold, 15
-                        k.BackgroundColor3, k.TextColor3 = uiResources.leaf, uiResources.ink
-                        if L == "Misc" then
-                            k.Text, k.BackgroundColor3, k.TextColor3 = "Tutup script", theme.track, theme.text
-                            c.Text = "Tampilan dan preferensi akun"
-                        elseif L == "Growscan" then
-                            k.Text, k.Visible = "Scan", y.scan ~= nil
-                            uiResources.actionGlyph(k, uiResources.icon(k, uiResources.icons.scan, 16, uiResources.ink))
-                            c.Text = "Cari item lewat kategori, nama, atau ID."
-                        else
-                            p.Text = "Pratinjau chat"
-                            y.spamAction, k.Visible = k, y.spam ~= nil
-                            y.spamPlay = uiResources.actionGlyph(k, uiResources.icon(k, uiResources.icons.play, 16, uiResources.ink))
-                            c.Text = "Satu pesan per baris"
-                        end
-                        if L == "Misc" then
-                            k.BackgroundColor3 = uiResources.raised
-                            F(k, uiResources.lip)
-                        else
-                            local I = F(k, uiResources.leafEdge)
-                            if L == "Auto Spam" then
-                                y.spamEdge = I
-                            end
-                        end
+                        I.primary.BackgroundTransparency = 0
+                        I.primary.Font, I.primary.TextSize = i.bold, 15
+                        I.primary.BackgroundColor3, I.primary.TextColor3 = uiResources.raised, theme.text
+                        F(I.primary, uiResources.lip)
                     end
                 end
             end
@@ -6599,8 +6613,8 @@ local farmConfig = ...
                     "Check targets before clearing the world.",
                 },
                 ["Auto Kerja"] = {
-                    "Pilih pola kerja dan area lock yang perlu dilewati.",
-                    "Choose a pattern and locks to skip.",
+                    "Pilih Break atau Put Block, lalu atur pola kerja dan pengecualian.",
+                    "Choose Break or Put Block.",
                 },
                 ["Auto Buy Pack"] = {
                     "Periksa biaya dan petak untuk setiap pembelian.",
@@ -6625,8 +6639,8 @@ local farmConfig = ...
                 ["Auto PnB"] = { "Pasang, pecahkan, ambil hasilnya.", "Place, break and collect drops." },
                 ["Clear World"] = { "Cek target sebelum mulai.", "Check targets before clearing." },
                 ["Auto Kerja"] = {
-                    "Pilih pola dan lock yang dilewati.",
-                    "Choose a pattern and locks to skip.",
+                    "Pilih Break atau Put Block.",
+                    "Choose Break or Put Block.",
                 },
                 ["Auto Buy Pack"] = { "Cek harga dan petak simpan.", "Check the price and storage tiles." },
                 ["Auto Move"] = { "Pilih petak asal dan tujuan.", "Select source and destination tiles." },
@@ -6639,7 +6653,11 @@ local farmConfig = ...
                     a = hE[E][p and 2 or 1]
                 end
                 I.guide = nil
-                if E == "Auto Rotasi" and y.farmData then
+                if E == "Growscan" then
+                    z, a = "Siap memindai", "Pilih mode lalu tekan Scan."
+                elseif E == "Auto Spam" then
+                    a = "Satu pesan per baris."
+                elseif E == "Auto Rotasi" and y.farmData then
                     if y.missing then
                         z = y.missing.name .. (p and " · not ready" or " · belum siap")
                         a = y.missing.kind == "storage" and "Pilih petak untuk menyimpan seed dan block."
@@ -6768,6 +6786,59 @@ local farmConfig = ...
                     },
                 }
             end
+            -- These pages receive actual values, independent of translated status prose.
+            uiResources.statPages = {
+                ["Build Dirt Farm"]=true, ["Clear World"]=true, ["Auto Kerja"]=true,
+                ["Auto Buy Pack"]=true, ["Auto Move"]=true, ["Auto Fishing"]=true,
+                ["Auto Surg"]=true, ["Auto Spam"]=true, Growscan=true,
+            }
+            function uiResources.mountStats(box)
+                local grid = h(box.statusCard, UDim2.new(1,0,0,0))
+                grid.Name, grid.LayoutOrder, grid.Visible = "RunStats", 4, false
+                local cells, last = {}, nil
+                function box.paintStats(rows)
+                    local columns = (y.width or K) < 570 and 2 or 4
+                    if last == rows and box.statColumns == columns then return end
+                    last, box.statColumns = rows, columns
+                    local count = rows and #rows or 0
+                    local slot = 0
+                    for index = 1, count do
+                        local entry = rows[index]
+                        local cell = cells[index]
+                        if not cell then
+                            local frame = h(grid, UDim2.new(), UDim2.new(), theme.track)
+                            frame.Name = "Stat" .. index
+                            Z(frame, 8)
+                            local label = window:Literal(M(frame, "", 11, true))
+                            local value = window:Literal(M(frame, "", 15))
+                            label.Name, value.Name = "StatLabel", "StatValue"
+                            label.Position, label.Size = UDim2.fromOffset(10,5), UDim2.new(1,-20,0,14)
+                            value.Position, value.Size = UDim2.fromOffset(10,21), UDim2.new(1,-20,0,19)
+                            value.Font = i.bold
+                            label.TextTruncate, value.TextTruncate = Enum.TextTruncate.AtEnd, Enum.TextTruncate.AtEnd
+                            cell = {frame=frame, label=label, value=value}
+                            cells[index] = cell
+                        end
+                        local span = entry[3] and 2 or 1
+                        if slot % columns + span > columns then slot += 1 end
+                        local column = slot % columns
+                        cell.frame.Visible = true
+                        if cell.columns ~= columns or cell.slot ~= slot or cell.span ~= span then
+                            cell.columns, cell.slot, cell.span = columns, slot, span
+                            cell.frame.Size = UDim2.new(span/columns, 8*span/columns-8, 0,46)
+                            cell.frame.Position = UDim2.new(column/columns,8*column/columns,0,math.floor(slot/columns)*54)
+                        end
+                        local value = tostring(entry[2])
+                        if cell.label.Text ~= entry[1] then cell.label.Text = entry[1] end
+                        if cell.value.Text ~= value then cell.value.Text = value end
+                        slot += span
+                    end
+                    for index=count+1,#cells do cells[index].frame.Visible = false end
+                    grid.Size = UDim2.new(1,0,0,math.max(0,math.ceil(slot/columns)*54-8))
+                    grid.Visible = count > 0
+                end
+                box.resizeStats = function() box.paintStats(last) end
+            end
             -- Session controls belong to the first card in the same list as
             -- the settings. On phones the description moves below the button.
             local function layoutSession(box)
@@ -6815,6 +6886,7 @@ local farmConfig = ...
                         box.action.Position = UDim2.new(1,0,0,0)
                         box.action.Size = UDim2.fromOffset(132,44)
                     end
+                    if uiResources.statPages[box.tab] then uiResources.mountStats(box) end
                     local spec = uiResources.runStats[box.tab]
                     if spec then
                         local detail, home = box.detail, box.detail.Parent
@@ -6875,8 +6947,9 @@ local farmConfig = ...
                     box.meterLabel.Position, box.meterLabel.Size = UDim2.new(1,-68,0,0), UDim2.fromOffset(68,20)
                     box.meterLabel.TextXAlignment = Enum.TextXAlignment.Right
                 end
+                if box.resizeStats then box.resizeStats() end
                 local narrow = y.width < 680
-                                box.stateTag.Position = UDim2.fromOffset(0,40)
+                box.stateTag.Position = UDim2.fromOffset(0,40)
                 row.Size = UDim2.new(1,0,0,58)
                 local text = box.message.Parent
                 text.Position = narrow and UDim2.fromOffset(0,66) or UDim2.fromOffset(90,4)
@@ -7404,12 +7477,8 @@ local farmConfig = ...
                     local c = YE(eE[L].content, I, p, uiResources.icons[E])
                     return c
                 end
-                L("Build Dirt Farm", "Bahan", "box", 24)
-                L("Clear World", "World selesai", "check", 45)
                 L("Growscan", "Webhook Discord", "send", 80)
-                L("Auto Move", "Perjalanan", "drop", 24)
                 L("Auto Move", "World tujuan", "pin", 27)
-                L("Auto Fishing", "Sesi", "clock", 40)
                 L("Auto Surg", "Auto Surg", "surg", 22)
                 for L, I in pairs(eE) do
                     local E = {}
@@ -7502,7 +7571,7 @@ local farmConfig = ...
                             c.badge.Text = tostring(L)
                         end
                         if I then
-                            local y = m.value.Text:match("^%d%d:%d%d:%d%d") or "—"
+                            local y = m.value.Text ~= "-" and m.value.Text or "—"
                             I.Text = string.format(
                                 L and "Sent · %s      Last · %s" or "Terkirim · %s      Terakhir · %s",
                                 e.value.Text,
@@ -7573,11 +7642,10 @@ local farmConfig = ...
                 end
                 do
                     local I = "Build Dirt Farm"
-                    local E = lE(I, "Farm", "Desain farm", 20)
-                    local p = lE(I, "Bahan", nil, 25)
-                    y.stockNote = JE(p, "")
-                    DE(E, "Block bangunan", p, 10)
-                    local platform = DE(E, "Jenis platform", p, 11)
+                    local E = lE(I, "Farm", "Pengaturan farm dan bahan", 20)
+                    y.stockNote = JE(E, "")
+                    DE(E, "Block bangunan", E, 10)
+                    local platform = DE(E, "Jenis platform", E, 11)
                     local design = AE(E, "Desain farm")
                     if platform and design then
                         design.control.onSelection = function(value)
@@ -7585,7 +7653,7 @@ local farmConfig = ...
                         end
                         design.control.onSelection(design.control.Value)
                     end
-                    DE(E, "Seed per tanam", p, 12)
+                    DE(E, "Seed per tanam", E, 12)
                     L(I, true)
                     local c = lE(I, "Progres farm", "Rute dan progres", 50)
                     local k = DE(E, "Lihat rute Dirt Farm", c, 30)
@@ -7655,10 +7723,9 @@ local farmConfig = ...
                 do
                     local I = "Clear World"
                     local E = lE(I, "Pengaturan")
-                    local p = lE(I, "World selesai", nil, 45)
                     local c = lE(I, "Next World", nil, 50, true)
                     OE(c, "Lanjut ke world berikutnya")
-                    local k = lE(I, "Progres", nil, 15)
+                    local k = lE(I, "Progres", "Target dan progres", 15)
                     local z = DE(E, "Cek world (tanpa mulai)", k, 30)
                     if z and z.button then
                         o(z.button, { Text = "Cek world" })
@@ -7699,7 +7766,7 @@ local farmConfig = ...
                             "World selesai terakhir",
                             "Daftar world selesai",
                         }) do
-                            DE(c, f, p, L)
+                            DE(c, f, c, 40 + L)
                         end
                         local L = AE(c, "World selesai terakhir")
                         local y = AE(c, "Daftar world selesai")
@@ -7710,8 +7777,6 @@ local farmConfig = ...
                             o(L.value, { Size = UDim2.new(1, -y.used - 18, 0, 17) })
                             o(L.caption, { Size = UDim2.new(1, -y.used - 18, 0, 18) })
                         end
-                    else
-                        o(p, { Visible = false })
                     end
                     if E and (k and c) then
                         o(E, { Visible = false })
@@ -7727,7 +7792,7 @@ local farmConfig = ...
                         o(E.buttons[1], { Text = "Pilih petak" })
                     end
                     jE(I, y, 20)
-                    local p = AE(y, "Mode kerja")
+                    local p = DE(y, "Mode kerja", y, 2)
                     if p then
                         o(p.caption, { Text = "Pola kerja" })
                     end
@@ -7748,22 +7813,29 @@ local farmConfig = ...
                             Text = "Cek kotak",
                         })
                     end
-                    local k = lE(L, "Auto Put Block", nil, 25, true)
-                    DE(k, "Auto Put Block", k, 1)
-                    OE(k, "Auto Put Block")
+                    local action = DE(y, "Aksi kerja", y, 1)
+                    local k = lE(L, "Auto Put Block", "Put Block", 25, false)
+                    local toggle = AE(k, "Auto Put Block")
+                    if action and k and toggle and window.OnKerjaStart then
+                        o(toggle.row, { Visible = false })
+                        action.control.onSelection = function(mode)
+                            k.Visible = mode == "put"
+                        end
+                        action.control.onSelection(action.control.Value)
+                    end
                     OE(lE(L, "Multi world", nil, 30, true), "Multi world (auto next)")
                 end
                 do
                     local L = "Growscan"
-                    local I = lE(L, "Scan world", nil, 20)
+                    local I = lE(L, "Scan world", "Pengaturan scan", 20)
                     local E = lE(L, "Hasil scan", nil, 25)
                     local p = lE(L, "Webhook Discord", nil, 30, true)
-                    DE(I, "Webhook Discord", p, 10)
-                    DE(I, "Ringkasan world", E, 1)
+                    local webhook = DE(I, "Webhook Discord", p, 10)
+                    o(p, { Visible = webhook ~= nil })
+                    local summary = AE(I, "Ringkasan world")
+                    if summary then o(summary.row, { Visible = false }) end
+                    if E then o(E, { Visible = window.scanReport ~= nil }) end
                     local c = AE(I, "Terakhir scan")
-                    if y.emptyScan and (y.emptyScan.Parent and AE(I, "Ringkasan world")) then
-                        o(y.emptyScan, { Visible = false })
-                    end
                     if c and (c.buttons and (c.buttons[1] and y.scan)) then
                         o(c.buttons[1], { Visible = false })
                         o(c.value, { Size = UDim2.new(1, c.buttons[2] and -115 or 0, 0, 18) })
@@ -7771,14 +7843,16 @@ local farmConfig = ...
                 end
                 do
                     local y = "Auto Buy Pack"
-                    lE(y, y, "Pembelian", 20)
-                    lE(y, "Biaya pembelian", nil, 25)
+                    local pack = lE(y, y, "Pembelian", 20)
+                    DE(pack, "Pilih pack", pack, 2)
+                    DE(pack, "Jumlah pack", pack, 3)
+                    jE(lE(y, "Biaya pembelian"), pack, 10)
                     L(y, false)
                 end
                 do
                     local L = "Auto Move"
                     local y = lE(L, "Daftar world", "World asal", 20)
-                    local I = lE(L, "Perjalanan", nil, 24)
+                    local I = lE(L, "Batas loop", "Rute dan loop", 30, false)
                     local E = lE(L, "World tujuan", nil, 27)
                     for L, I in pairs({ Asal = "World asal", Tujuan = "World tujuan" }) do
                         local E = AE(y, L)
@@ -7786,27 +7860,38 @@ local farmConfig = ...
                             o(E.caption, { Text = I })
                         end
                     end
-                    DE(y, "Door to door", I, 2)
+                    local door = DE(y, "Door to door", I, 2)
+                    local source, destination = AE(y, "Door asal"), AE(y, "Door tujuan")
+                    if door and source and destination then
+                        door.control.updateNote = function()
+                            source.row.Visible = door.control.Value
+                            destination.row.Visible = door.control.Value
+                        end
+                        door.control.updateNote()
+                    end
                     for L, f in ipairs({ "Tujuan", "Petak tujuan", "Door tujuan" }) do
                         DE(y, f, E, L)
                     end
-                    lE(L, "Batas loop", nil, 40, true)
                     if #eE[L].box.starts == 1 and eE[L].box.action then
                         o(eE[L].feature, { Visible = false })
                     end
                 end
                 do
-                    local location = lE("Auto Fishing", "Tempat memancing", nil, 30)
-                    local session = lE("Auto Fishing", "Sesi")
-                    session.Visible = location ~= nil
-                    for order, key in ipairs({ "Pancing", "Sisa bait", "Sesi memancing" }) do
-                        DE(location, key, session, order)
+                    local location = lE("Auto Fishing", "Tempat memancing", "Posisi dan bait", 20)
+                    local feature = eE["Auto Fishing"].feature
+                    if location then
+                        jE(feature, location, 0)
+                        DE(feature, "Pilih bait", location, 1)
+                        for order, key in ipairs({ "Posisi darat", "Petak air", "Pancing", "Sisa bait", "Sesi memancing" }) do
+                            local field = DE(location, key, location, order + 1)
+                            if field and key == "Sesi memancing" then y.fishingSummary = field.row end
+                        end
                     end
                 end
                 do
                     local L = "Auto Surg"
                     local I = eE[L].feature
-                    local E = lE(L, L, nil, 20)
+                    local E = lE(L, L, "Robot dan operasi", 20)
                     jE(I, E, 0)
                     for L, f in ipairs({
                         "Target",
@@ -7844,14 +7929,11 @@ local farmConfig = ...
                 end
                 do
                     local L = "Auto Spam"
-                    local I = lE(L, "Daftar pesan", "Pesan dan interval", 12)
+                    local I = lE(L, "Daftar pesan", "Pesan dan interval", 20)
                     local E = lE(L, "Auto Spam")
                     local p = lE(L, "Status", nil, 50, true)
                     if I and E then
                         DE(E, "Kirim setiap (detik)", I, 24)
-                        if y.spam and y.spamAction then
-                            o(y.spam.row, { Visible = false })
-                        end
                         jE(E, I, 25)
                         local L = AE(I, "Pratinjau berikutnya")
                         local c = AE(p, "Status")
@@ -7859,22 +7941,10 @@ local farmConfig = ...
                             o(c.buttons[1].Parent, { Parent = L.row })
                             o(L.value, { Size = UDim2.new(1, -c.used - 16, 0, 18), TextColor3 = theme.accent })
                             o(L.caption, { Size = UDim2.new(1, -c.used - 16, 0, 18) })
-                            o(c.value, { Size = UDim2.new(1, 0, 0, 18) })
-                            local y = AE(p, "Terkirim")
-                            local I = JE(p, "")
-                            if I and (y and not c.sync) then
-                                c.sync = function()
-                                    I.Text = c.value.Text ~= "OFF" and c.value.Text
-                                        or ((language == "en" and "Sent · " or "Terkirim · ") .. y.value.Text)
-                                end
-                                Q(c.value:GetPropertyChangedSignal("Text"), c.sync)
-                                Q(y.value:GetPropertyChangedSignal("Text"), c.sync)
-                            end
-                            if c.sync then
-                                c.sync()
-                            end
+                            -- HE keeps the last successful message or send error in the main card.
+                            o(p, { Visible = false })
                         else
-                            DE(p, "Status", I, 36)
+                            jE(p, I, 36)
                         end
                     end
                     OE(lE(L, "Posisi menetap", nil, 40, true), "Posisi aktif")
@@ -7977,9 +8047,6 @@ local farmConfig = ...
                     d(y)
                     if y.text == "Save seed terpisah" then
                         o(y.heading, { Text = "World save & Save Seed" })
-                    end
-                    if y.text == "Daftar pesan" then
-                        o(y.frame, { LayoutOrder = 14 })
                     end
                 end
                 y.compose()

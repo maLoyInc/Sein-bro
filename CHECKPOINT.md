@@ -87,9 +87,19 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Penutupan UI saat teleport tidak menulis Stop. Stop manual tetap membatalkan resume. Timer untuk petak yang tidak terjangkau dan aturan melewati world kosong tetap seperti sebelumnya.
 - Tes Luau WASM lulus untuk kompilasi, UI, Stop, validasi input, Collect dan simulasi enam fase melalui `python3 tests/rotation_warp.py <path luau>`. Simulasi memakai penyimpanan virtual dan pergantian server tiruan.
 
+## v4.74 — Sembilan halaman mengikuti pola Plant/Harvest (belum diuji di Roblox)
+
+- Dirt Farm, Clear World, Kerja, Auto Buy Pack, Auto Drop, Fishing, Surgery dan Spam memakai header sesi dengan ikon, status dan Mulai/Stop. Growscan memakai Scan sekali jalan. Key tab dan pengaturan lama tetap dipakai.
+- Dirt Farm menggabungkan desain dan bahan. Clear World mengelompokkan target dengan progres dan riwayat dengan Next World. Cek world tetap tersedia sebelum Mulai. Auto Buy Pack menampilkan total gems di kartu pembelian. Petak simpan tetap di Storage.
+- Kerja memakai pilihan Break atau Put Block. Memilih aksi tidak menjalankan fitur. Pengaturan stok muncul untuk Put Block. Auto Drop menggabungkan rute dan loop, dengan pilihan door saat Door to door aktif.
+- Fishing menggabungkan posisi, bait dan pancing. Surgery mempertahankan informasi pasien, tool, log dan tindakan. Spam tetap punya Kirim sekali dan pratinjau. Stop Spam saat jeda pemain lain membatalkan resume Spam tanpa membatalkan aktivitas lain yang ikut dijeda.
+- Growscan menampilkan kartu hasil setelah scan pertama. Filter memengaruhi daftar dan total hasil. Angka pohon, drop, Display Box, FG dan BG tetap mewakili seluruh world.
+- Sembilan halaman membaca nilai sesi lewat hubUI.ReadSession di nexora.lua. Di ui.lua, uiResources.mountStats menggunakan empat kolom dan beralih ke dua kolom saat lebar konten di bawah 570. Peringatan gagal simpan tetap terbaca. Pola statistik halaman sebelumnya tetap di uiResources.runStats.
+- Kompilasi kedua file Lua lewat Luau WASM dan simulasi ui_contract.py, farm_stop.py, rotation_input_collect.py serta rotation_warp.py lulus. Tes UI mencakup ID/EN, akses terkunci dan terbuka, perubahan ukuran layar, pilihan aksi, Stop Spam saat jeda dan Scan saat Auto Drop aktif.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.
 3. Halaman Rotasi: cek v4.63 di Roblox (Mulai/Stop dan kotak statistik).
 4. Halaman Profile: banner dikecilkan, XP kosong disembunyikan.
-5. Halaman lain mengikuti pola yang sama. Berikutnya: Dirt Farm, Clear World.
+5. Cek v4.74 di Roblox pada HP dan desktop, terutama perpindahan mode Kerja, aksi Growscan dan detail pasien Surgery.

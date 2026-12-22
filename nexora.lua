@@ -1,4 +1,4 @@
--- SeinHub v4.73 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.74 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.73", url}) do
+        for _, path in ipairs({url .. "?v=4.74", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.73")
+    print("[Nexora] Memuat v4.74")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3295,7 +3295,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.73",
+        version = "v4.74",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -20995,7 +20995,7 @@ return (function(...)
                 I[E .. (":" .. p)] = true
             end
             if state.mode == "kerja" then
-                QE("Pengecualian berubah; nyalakan Auto Kerja lagi")
+                QE("Pengecualian berubah. Tekan Mulai lagi.")
             end
             local E = state.account.update("settings", function(y)
                 y = table.clone(y or {})
@@ -21135,7 +21135,7 @@ return (function(...)
         function features.kerjaSetMode(L)
             assert(L == "ordered" or L == "random", "Mode Auto Kerja tidak valid")
             if state.mode == "kerja" then
-                QE("Mode kerja diganti; nyalakan Auto Kerja lagi")
+                QE("Pola kerja berubah. Tekan Mulai lagi.")
             end
             state.saveSetting("KerjaMode", L)
         end
@@ -21871,6 +21871,9 @@ return (function(...)
         end
         local function o(L)
             RE = true
+            if L and state.kerjaAction then
+                state.kerjaAction:Set(n.put and "put" or "break", false)
+            end
             if state.kerjaToggle then
                 state.kerjaToggle:Set(L and n.put == nil, false)
             end
@@ -24071,6 +24074,26 @@ return (function(...)
                 wrapCallback(features.kerjaSetMode),
                 "Auto Kerja"
             )
+            local action
+            action = hubUI:Dropdown("Aksi kerja", {
+                { value = "break", label = "Break" },
+                { value = "put", label = "Put Block" },
+            }, "break", function()
+                local run = state.kerja or (state.kerjaChain and state.kerjaWorldsData)
+                if run then action:Set(run.put and "put" or "break", false) end
+            end, "Auto Kerja")
+            state.kerjaAction = action
+            hubUI.OnKerjaStart = function()
+                if action.Value == "put" then
+                    if not state.kerjaPutBlock then
+                        hubUI:Notify("Pilih block yang akan dipasang.", "kerja")
+                        return
+                    end
+                    state.kerjaPutToggle:Set(true)
+                else
+                    state.kerjaToggle:Set(true)
+                end
+            end
             state.kerjaToggle = hubUI:Toggle(
                 "Auto Kerja",
                 wrapCallback(function(L)
@@ -24078,6 +24101,7 @@ return (function(...)
                         return
                     end
                     if L then
+                        action:Set("break", false)
                         local L = state.kerjaWorldsData
                         if L and L.enabled then
                             local L, y = pcall(features.kerjaWorldStart, nil, false)
@@ -24111,7 +24135,7 @@ return (function(...)
                     (state.mode == "kerja" and (state.kerja and state.kerja.put))
                     or (state.kerjaChain and (state.kerjaWorldsData and state.kerjaWorldsData.put))
                 then
-                    QE("Block pasang diganti; nyalakan Auto Put Block lagi")
+                    QE("Block berubah. Tekan Mulai lagi.")
                 end
                 state.kerjaPutBlock = L
                 state.saveSetting("KerjaPutBlock", L)
@@ -24169,6 +24193,7 @@ return (function(...)
                         return
                     end
                     if L then
+                        action:Set("put", false)
                         local L = state.kerjaWorldsData
                         if L and L.enabled then
                             local L, y = pcall(features.kerjaWorldStart, state.kerjaPutBlock, false)
@@ -26391,6 +26416,7 @@ return (function(...)
                         x.Text = string.format("%s · %d jenis · %s item · %s", c.world, #y, L(k), n)
                     end
                     local m = c.stats
+                    hubUI.scanReport = { world = c.world, stats = m, total = k, rows = #y }
                     local o = m.tree > 0
                             and ((m.treeUnknown < m.tree) and string.format(
                                 "%s (%s mtg · %s tmb)",
@@ -26945,6 +26971,22 @@ return (function(...)
                     end
                     hubUI:Notify("Isi kalimat Auto Spam dahulu")
                     return false
+                end
+                function hubUI.SpamPaused()
+                    return state.visitorPaused and state.visitorPaused.spam
+                end
+                function hubUI.OnSpamStop()
+                    local paused = state.visitorPaused
+                    if paused and paused.spam then
+                        if paused.kind then
+                            -- The other paused activity can still resume independently.
+                            paused.spam = false
+                            paused.label = paused.label:gsub(" %+ Auto Spam$", "")
+                        else
+                            QE("Auto Spam dihentikan")
+                        end
+                    end
+                    state.spamToggle:Set(false)
                 end
                 state.spamToggle = hubUI:Toggle("Auto Spam", function(L)
                     a += 1
@@ -29696,7 +29738,7 @@ return (function(...)
         ["prepare-upper"] = "Siapkan lantai atas",
         upper = "Bangun lantai atas",
         travel = "Perjalanan",
-        nursery = "Tanam/panen Dirt",
+        nursery = "Plant/Harvest Dirt",
         ["find-materials"] = "Cari material Dirt",
         ["wait-materials"] = "Menunggu material",
         recover = "Kembali ke titik kerja",
@@ -30189,6 +30231,133 @@ return (function(...)
         return "run"
     end
 
+    -- Read only the requested session. Spam can run alongside another feature.
+    function hubUI.ReadSession(owner, elapsed, detail)
+        local en = hubUI:GetLanguage() == "en"
+        local rows, note = {}, nil
+        local function add(id, english, value, wide)
+            if value ~= nil and value ~= "" then
+                table.insert(rows, { en and english or id, value, wide })
+            end
+        end
+        local function progress(done, limit)
+            return tostring(done or 0) .. "/" .. (limit and limit > 0 and tostring(limit) or "∞")
+        end
+        local function name(id)
+            return itemDefinitions[id] and itemDefinitions[id].name or tostring(id)
+        end
+        if owner == "growscan" and hubUI.scanReport then
+            local report = hubUI.scanReport
+            -- A scan/filter change replaces the report. Reuse its rows between status ticks.
+            if report.labels and report.en == en then return report.labels end
+            local stats = report.stats
+            add("World", "World", report.world, true)
+            add("Baris", "Rows", report.rows)
+            add("Total filter", "Filtered total", report.total)
+            add("Pohon", "Trees", stats.tree)
+            add("Matang", "Ripe", stats.treeRipe)
+            add("Tumbuh", "Growing", stats.treeGrowing)
+            add("Tak diketahui", "Unknown", stats.treeUnknown)
+            add("Drop", "Drops", stats.floating)
+            add("Display Box", "Display Box", stats.display)
+            add("FG", "FG", stats.fg)
+            add("BG", "BG", stats.bg)
+            report.labels, report.en = rows, en
+            return rows
+        elseif state.visitorPaused and not state.mode then
+            return
+        elseif owner == "build" and state.mode == "build" then
+            local phase = state.workflow and state.workflow.phase
+            local label = phase and hubUI:Translate(phaseLabels[phase] or phase)
+            if phase == "upper" or phase == "prepare-upper" then
+                label ..= " " .. tostring(state.workflow.level or 1)
+            end
+            add("Tahap", "Phase", label, true)
+            add("Aksi", "Actions", state.actions)
+            add("Waktu", "Time", elapsed)
+            add(state.buildName, state.buildName, inventory:count(state.buildBlock), true)
+            add("Seed", "Seed", inventory:count(state.buildSeed), true)
+            return rows
+        elseif owner == "clear" then
+            local run = state.clear
+            local chain = state.clearChain and state.clearChainData
+            if chain then
+                add("Next World", "Next World", chain.world, true)
+                add("Putaran", "Round", progress(chain.done, chain.target))
+                add("Total selesai", "Completed", chain.total)
+                if not run then add("Percobaan", "Attempts", progress(chain.attempts, 30)) end
+            end
+            if run and run.stats then
+                add("Sisa FG", "FG left", run.stats.fg)
+                add("Sisa BG", "BG left", run.stats.bg)
+                add("Dilindungi", "Protected", run.stats.protected)
+                add("Tanpa izin", "Denied", run.stats.denied)
+                add("Dibersihkan", "Cleared", run.cleared)
+                add("Diambil", "Collected", run.collected)
+                add("Disimpan", "Stored", run.stashed)
+                add("Sisa loot", "Loot left", run.lootRemaining)
+                add("Dirt pijakan", "Dirt footing", inventory:count(2), true)
+                add("Aksi", "Actions", state.actions)
+            end
+        elseif owner == "kerja" then
+            local chain = state.kerjaChain and state.kerjaWorldsData
+            local run = state.kerja
+            if chain then
+                add("World", "World", chain.worlds[chain.index], true)
+                add("Urutan", "Index", progress(chain.index, #chain.worlds))
+                add("Putaran", "Round", tostring(chain.round or 1) .. (chain.loop and " ↻" or ""))
+            end
+            if run or chain then
+                local put = (run or chain).put
+                if put then add("Put Block", "Put Block", name(put), true) end
+                if run then
+                    if put then add(run.refill and "Ambil stok" or "Tas", run.refill and "Refill" or "Bag", inventory:count(put), true) end
+                    add("Sisa", "Remaining", run.remaining or 0)
+                    add(put and "Dipasang" or "Dipecah", put and "Placed" or "Broken", run.broken)
+                    add("Aksi", "Actions", state.actions)
+                    if (run.unreachable or 0) > 0 then add("Tak terjangkau", "Unreachable", run.unreachable) end
+                end
+            end
+        elseif owner == "pack" and state.packRun then
+            local run = state.packRun
+            add("World", "World", run.saveWorld, true)
+            add("Pack dibeli", "Packs bought", progress(run.packTotalBought, run.limit))
+            add("Item disimpan", "Items stored", run.savedPackItems)
+            add("Gems terpakai", "Gems spent", run.price * run.packTotalBought, true)
+            add("Sisa pack", "Packs left", math.max(0, run.limit - run.packTotalBought))
+        elseif owner == "move" and state.move and state.moveData then
+            local run = state.moveData
+            add("World asal", "Source", run.source, true)
+            add("World tujuan", "Destination", run.dest, true)
+            add("Tahap", "Phase", run.phase == "take" and (en and "Take" or "Ambil")
+                or run.phase == "drop" and "Drop" or (en and "Done" or "Selesai"))
+            add("Loop", "Loop", progress(run.trips, run.loops))
+            add("Diantar", "Delivered", run.moved or 0)
+        elseif owner == "fishing" and state.fishing then
+            local run, stats = state.fishing, state.fishingData
+            add("Bait", "Bait", name(run.bait), true)
+            add("Sisa bait", "Bait left", inventory:count(run.bait))
+            add("Posisi", "Position", string.format("%d, %d", run.spot.x, run.spot.y))
+            add("Lemparan", "Casts", stats.casts or 0)
+            add("Tarikan penuh", "Full reels", stats.full or 0, true)
+        elseif owner == "surg" and state.surg and state.surgData then
+            local run = state.surg
+            add("Selesai", "Completed", progress(run.done, state.surgData.loops))
+            add("Menang", "Wins", run.wins)
+            add("Gagal", "Failed", run.losses)
+            -- Keep patient, tool and server notes, removing only the counters above.
+            note = detail:gsub(" | Selesai: [^\n]+", ""):gsub("^Selesai: [^\n]+\n?", "")
+        elseif owner == "spam" and state.spamToggle and state.spamToggle.Value then
+            add("Terkirim", "Sent", state.spamSent or 0)
+            add("Interval", "Interval", tostring(state.spamEvery) .. " s")
+            add("Auto Colour", "Auto Colour", state.spamColour and "ON" or "OFF")
+            if state.spamSpot then add("World", "World", state.spamSpot.world, true) end
+        end
+        if #rows > 0 then
+            add("Waktu", "Time", elapsed)
+            return rows, note
+        end
+    end
     local function Y0()
         if state.owner == "spam" then
             return ""
@@ -30765,7 +30934,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.73"
+            local L = license.tier .. ":4.74"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return

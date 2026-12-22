@@ -97,6 +97,15 @@ def smoke(executable: str, source: str) -> None:
     assert harness.count("-- INSERT_UI_MODULE") == 1
     assert harness.count("-- INSERT_LAUNCHER") == 1
     launcher = (ROOT / "nexora.lua").read_text(encoding="utf-8")
+    # Use the launcher's real session data and Kerja dispatch with the mocked widgets.
+    for marker, start, end in [
+        ("-- INSERT_SPAM", "                function hubUI.SpamPaused()", "                state.spamToggle = hubUI:Toggle("),
+        ("-- INSERT_SESSION", "    function hubUI.ReadSession(", "    local function Y0()"),
+        ("-- INSERT_KERJA", "            local action\n            action = hubUI:Dropdown(\"Aksi kerja\"", "            state.kerjaToggle = hubUI:Toggle("),
+    ]:
+        assert harness.count(marker) == 1
+        offset = launcher.index(start)
+        harness = harness.replace(marker, launcher[offset:launcher.index(end, offset)])
     harness = harness.replace("-- INSERT_LAUNCHER", launcher)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "ui.test.luau"
