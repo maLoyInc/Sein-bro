@@ -146,10 +146,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.68"
+    return "-- Nexora UI v4.69"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.68" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.69" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -163,9 +163,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.68",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.69",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.68" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.69" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -639,6 +639,8 @@ local function test(locked, censor)
             assert(shown and text == "1/2,MCXK,Harvest,3,SAVE1,40,00:01:05", text)
             shown, text = run("World 2/2: ABC\nTahap: plant | Putaran: 1")
             assert(shown and text == "2/2,ABC,Plant,1,00:01:05", text)
+            shown, text = run("World 1/1: MKXC\nTahap: pnb | Putaran: 2\nGems: 1.250 · Saldo: 9.800 · Harvest: 30/32 · Plant: 12 · Block: 40 · Seed: 48/200 · Siklus: 3 · Pack: 1")
+            assert(shown and text == "1/1,MKXC,PnB,2,1.250,9.800,30/32,12,40,48/200,3,1,00:01:05", text)
             shown = run("World 2/2: ABC\nTahap: plant | Putaran: 1\nPeringatan: progres gagal disimpan ke disk")
             assert(not shown, "Keep the save warning readable")
         end

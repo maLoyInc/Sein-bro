@@ -1,4 +1,4 @@
--- Nexora UI v4.68
+-- Nexora UI v4.69
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -25,6 +25,10 @@ local farmConfig = ...
         for key, name in pairs(displayNames) do tabKeys[name] = key end
         local translations = {
             ["Estimasi drop"] = "Drop estimate",
+            ["Gems putaran ini"] = "Gems this round",
+            ["Block di tas"] = "Blocks held",
+            ["Seed di tas"] = "Seeds held",
+            ["Siklus PnB"] = "PnB cycles",
             ["Tahap"] = "Stage",
             ["Peran"] = "Role",
             ["Stok"] = "Stock",
@@ -6785,6 +6789,14 @@ local farmConfig = ...
                                 return phases[phase] or (phase:gsub("^%l", string.upper))
                             end },
                             { "Putaran", " | [^:\n]+: (%d+)" },
+                            { "Gems putaran ini", "Gems: ([%d%.,]+)", optional = true },
+                            { "Gems di tas", "Saldo: ([%d%.,]+)", optional = true },
+                            { "Harvest", "Harvest: (%d+/%d+)", optional = true },
+                            { "Plant", "Plant: (%d+)", optional = true },
+                            { "Block di tas", "Block: (%d+)", optional = true },
+                            { "Seed di tas", "Seed: (%d+/200)", optional = true },
+                            { "Siklus PnB", "Siklus: (%d+)", optional = true },
+                            { "Pack dibeli", "Pack: (%d+)", optional = true },
                             { "World save", "\n[Ss]ave [Ss]eed: ([%w_]+)", optional = true },
                             { "Seed tersimpan", "\n[Ss]ave [Ss]eed: [%w_]+ · [^:\n]+: (%d+)", optional = true },
                             { "Waktu", clock },

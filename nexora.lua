@@ -1,4 +1,4 @@
--- SeinHub v4.68 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.69 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.68", url}) do
+        for _, path in ipairs({url .. "?v=4.69", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.68")
+    print("[Nexora] Memuat v4.69")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3268,7 +3268,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.68",
+        version = "v4.69",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -12599,6 +12599,45 @@ return (function(...)
                 hubUI:ShowAlert("rotation", features.explain(text, true, true))
             end
             return ok
+        end
+        -- Numbers for the Rotasi stat boxes. Gems and Harvest add up every farm world of this round.
+        function features.rotationRunStats(data)
+            local function dotted(value)
+                local text, count = tostring(math.floor(value)), 1
+                while count > 0 do
+                    text, count = text:gsub("^(%d+)(%d%d%d)", "%1.%2")
+                end
+                return text
+            end
+            local gems, harvested, target = 0, 0, 0
+            for _, report in pairs(data.worldReports or {}) do
+                if report.round == data.round then
+                    gems += report.gems or 0
+                    harvested += report.harvested or 0
+                    target += report.harvestTarget or report.harvested or 0
+                end
+            end
+            local parts = {}
+            local bag = features.packGems and features.packGems()
+            if type(bag) == "number" then
+                table.insert(parts, "Gems: " .. dotted(gems))
+                table.insert(parts, "Saldo: " .. dotted(bag))
+            end
+            table.insert(parts, string.format("Harvest: %d/%d", harvested, target))
+            if state.plant then
+                table.insert(parts, "Plant: " .. (state.plant.planted or 0))
+            end
+            if data.seed then
+                table.insert(parts, "Block: " .. inventory:count(data.seed - 1))
+                table.insert(parts, "Seed: " .. inventory:count(data.seed) .. "/200")
+            end
+            if state.auto then
+                table.insert(parts, "Siklus: " .. (state.auto.cycles or 0))
+            end
+            if data.buyPack then
+                table.insert(parts, "Pack: " .. (data.packTotalBought or 0))
+            end
+            return table.concat(parts, " · ")
         end
         function features.rotationAddWorld(L)
             assert(license.rotation(), "Auto Rotasi terkunci; gunakan mode key")
@@ -30169,6 +30208,7 @@ return (function(...)
                         L.savedSeeds or 0
                     )))
                 or ""
+            I ..= "\n" .. features.rotationRunStats(L)
             return string.format(
                 "World %d/%d: %s\nTahap: %s | Putaran: %d%s",
                 L.index,
@@ -30644,7 +30684,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.68"
+            local L = license.tier .. ":4.69"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return
