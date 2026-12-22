@@ -1,4 +1,4 @@
--- Nexora UI v4.61
+-- Nexora UI v4.62
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -3672,20 +3672,68 @@ local farmConfig = ...
                 return
             end
             hE = E
-            for L, E in pairs(mE) do
-                local p = I ~= nil and (y == nil or y == L)
-                E.problem.Visible = p
-                if p then
-                    local L = I.level == "error"
-                    E.problem.BackgroundColor3 = L and theme.errorBg or theme.warnBg
-                    E.problemEdge.Color = L and theme.error or theme.warning
-                    E.problemTitle.Text = I.title or "Masalah"
-                    E.problemTitle.TextColor3 = L and theme.error or theme.warning
-                    E.problemReason.Text = "Penyebab: " .. (I.reason or "-")
-                    E.problemSolution.Text = I.solution and ("Solusi: " .. I.solution) or ""
-                    E.problemSolution.Visible = I.solution ~= nil
-                end
+            -- One alert in the screen's bottom-right corner instead of a card inside each page.
+            for _, page in pairs(mE) do
+                page.problem.Visible = false
             end
+            local alert = uiResources.alert
+            if not alert then
+                alert = {}
+                uiResources.alert = alert
+                local card = h(l, UDim2.fromOffset(340, 0), UDim2.new(1, -16, 1, -16), theme.warnBg)
+                card.Name, card.AnchorPoint, card.ZIndex = "AlertToast", Vector2.new(1, 1), 40
+                card.AutomaticSize = Enum.AutomaticSize.Y
+                Z(card, 10)
+                alert.card, alert.edge = card, F(card, theme.warning)
+                R("UIPadding", card, {
+                    PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12),
+                    PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12),
+                })
+                R("UIListLayout", card, { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
+                local function line(name, order, size, font, colour)
+                    local label = M(card, "", size)
+                    label.Name, label.LayoutOrder, label.Font, label.TextColor3 = name, order, font, colour
+                    label.Size, label.AutomaticSize = UDim2.new(1, 0, 0, 0), Enum.AutomaticSize.Y
+                    label.TextWrapped, label.TextTruncate = true, Enum.TextTruncate.None
+                    return label
+                end
+                alert.task = line("AlertTask", 1, 12, i.bold, theme.muted)
+                alert.title = line("AlertTitle", 2, 15, i.bold, theme.warning)
+                alert.reason = line("AlertReason", 3, 13, i.body, theme.text)
+                alert.solution = line("AlertSolution", 4, 13, i.bold, theme.text)
+                alert.task.Size = UDim2.new(1, -28, 0, 0)
+                local close = P(l, "")
+                close.Name, close.ZIndex, close.BackgroundTransparency = "AlertClose", 41, 1
+                close.AnchorPoint, close.Size = Vector2.new(1, 0), UDim2.fromOffset(28, 28)
+                uiResources.centerIcon(close, uiResources.icons.x, 14)
+                alert.close = close
+                local function place()
+                    close.Position = UDim2.new(1, -20, 1, -16 - card.AbsoluteSize.Y + 4)
+                end
+                Q(card:GetPropertyChangedSignal("AbsoluteSize"), place)
+                Q(close.Activated, function()
+                    card.Visible, close.Visible = false, false
+                end)
+                alert.place = place
+            end
+            local shown = I ~= nil
+            alert.card.Visible, alert.close.Visible = shown, shown
+            if not shown then
+                return
+            end
+            local bad = I.level == "error"
+            local function words(text)
+                return (window:Translate((tostring(text):gsub("Penyimpanan", "Storage"))))
+            end
+            alert.card.BackgroundColor3 = bad and theme.errorBg or theme.warnBg
+            alert.edge.Color = bad and theme.error or theme.warning
+            alert.title.TextColor3 = alert.edge.Color
+            alert.task.Text = (y and (displayNames[NE[y]] or NE[y])) or "Nexora"
+            alert.title.Text = words(I.title or "Masalah")
+            alert.reason.Text = words(I.reason or "-")
+            alert.solution.Visible = I.solution ~= nil
+            alert.solution.Text = I.solution and words(I.solution) or ""
+            alert.place()
         end
         function window.SetClearProgress(L, y, I)
             do

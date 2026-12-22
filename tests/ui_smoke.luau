@@ -144,10 +144,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.61"
+    return "-- Nexora UI v4.62"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.61" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.62" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -161,9 +161,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.61",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.62",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.61" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.62" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
