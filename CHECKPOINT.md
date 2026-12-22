@@ -28,9 +28,16 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 ## v4.62 (belum dicek di game)
 - Alert (SetProblem) pindah ke pojok kanan bawah layar, bisa ditutup.
 
+## v4.63: halaman Rotasi ikut pola Plant/Harvest (belum dicek di game)
+- Header sesi sudah otomatis dari `layoutSession`; Rotasi jalan lewat Mulai (switch "Auto Rotasi" tersembunyi). Saat setup belum lengkap tombolnya "Atur" (perilaku lama).
+- Kartu "Pengaturan PnB" disembunyikan (posisi PnB diatur per world di daftar farm). Urutan: Pengaturan farm, World farm + progres, Storage, World save, Recycle.
+- Statistik jalan jadi kotak 4 kolom. Pola per tab ada di `uiResources.runStats` (ui.lua); tambah halaman baru di situ.
+- Teks Rotasi pakai Plant/Harvest dan "Gerakan Storage".
+- Resume setelah pindah server / jeda pemain tidak diubah (melanjutkan rotasi yang sudah dimulai). Tombol Mulai di Profile juga masih bisa memulai aktivitas terakhir.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.
-3. Halaman Rotasi: hapus banner "Tambah world" yang dobel, urutkan World > Block > PnB, Mulai di bawah.
+3. Halaman Rotasi: cek v4.63 di Roblox (Mulai/Stop dan kotak statistik).
 4. Halaman Profile: banner dikecilkan, XP kosong disembunyikan.
 5. Halaman lain mengikuti pola yang sama.

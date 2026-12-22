@@ -1,4 +1,4 @@
--- Nexora UI v4.62
+-- Nexora UI v4.63
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -331,6 +331,7 @@ local farmConfig = ...
             ["Jalan saja"] = "Walk only",
             ["Gerakan Harvest diganti; nyalakan lagi"] = "Harvest movement changed; restart the feature",
             ["Gerakan penyimpanan"] = "Storage movement",
+            ["Gerakan Storage"] = "Storage movement",
             ["Gerakan ambil stok"] = "Stock pickup movement",
             ["Menunggu respawn untuk ambil stok Auto Put Block"] = "Waiting to respawn before collecting Auto Put Block stock",
             ["Gerakan penyimpanan diganti; nyalakan lagi"] = "Storage movement changed; restart the feature",
@@ -360,7 +361,7 @@ local farmConfig = ...
             ["Tanam semua petak kosong"] = "Plant all empty tiles",
             ["Panen pohon yang matang"] = "Harvest ripe trees",
             ["Auto Plant menanam di petak kosong; Auto Harvest memanen pohon matang dan mengambil drop. Bisa dinyalakan bersamaan. Dikerjakan dari baris paling bawah."] = "Auto Plant fills empty tiles; Auto Harvest harvests ripe trees and collects drops. Both can run together, starting from the bottom row.",
-            ["Panen seluruh farm, kumpulkan hasil, PnB sampai Block habis, tanam kembali, lalu lanjut ke world berikutnya. Setelah world terakhir, ulang dari world pertama."] = "Harvest the farm, collect drops, PnB until Blocks run out, replant, and continue to the next world. After the last world, repeat from the first.",
+            ["Harvest seluruh farm, kumpulkan hasil, PnB sampai Block habis, Plant lagi, lalu lanjut ke world berikutnya. Setelah world terakhir, ulang dari world pertama."] = "Harvest the farm, collect drops, PnB until Blocks run out, replant, and continue to the next world. After the last world, repeat from the first.",
             ["Pasang block, pecahkan, ambil drop, lalu ulangi. Seed penuh disimpan di petak simpan Seed; Block diambil dari petak simpan Block saat habis."] = "Place blocks, break them, collect drops, and repeat. Full Seed stacks go to Seed storage. Refill Blocks from Block storage until exhausted, then stop.",
             ["Harvest > Collect > PnB > Plant > world berikutnya"] = "Harvest > Collect > PnB > Plant > next world",
             ["Nama world"] = "World name",
@@ -462,6 +463,7 @@ local farmConfig = ...
             ["Save world"] = "Storage world",
             ["Penyimpanan Save Seed"] = "Seed storage",
             ["Seed tersimpan"] = "Seeds stored",
+            ["Waktu"] = "Time",
             ["Item pack disimpan"] = "Pack items stored",
             ["ambil sisa seed"] = "Collect remaining seeds",
             ["simpan seed -> %s"] = "Store seeds in %s",
@@ -646,7 +648,7 @@ local farmConfig = ...
             ["Auto PnB · memastikan stok Block habis"] = "Auto PnB · confirming Block stock is exhausted",
             ["Menunggu PnB tuntas: stok Block dan seluruh hasil PnB harus selesai diambil"] = "Waiting for PnB to finish: all Blocks and PnB drops must be collected",
             ["Block habis; melanjutkan Plant pada petak kosong"] = "Blocks exhausted; continuing to Plant on empty tiles",
-            ["Panen matang selesai; menyiapkan PnB dari stok Block"] = "Ripe harvest complete; preparing PnB from Block stock",
+            ["Harvest matang selesai; menyiapkan PnB dari stok Block"] = "Ripe harvest complete; preparing PnB from Block stock",
             ["Menunggu stok Block atau Seed untuk melanjutkan rotasi"] = "Waiting for Block or Seed stock to continue rotation",
             ["Menunggu data tanaman siap sebelum melanjutkan rotasi"] = "Waiting for crop data before continuing rotation",
             ["Menunggu Seed di petak simpan Seed"] = "Waiting for Seeds in Seed storage",
@@ -906,7 +908,7 @@ local farmConfig = ...
             ["menunggu pekerjaan berikutnya"] = "waiting for more work",
             ["Berdiri di lantai utuh (atau simpan Tempat PnB).\nPilih block dan mode PnB.\nKosongkan petak target sesuai mode: 2 di kiri, 2 di kanan, atau 3 di atas kepala.\nPilih Peran akun (Break only untuk akun kedua di petak yang sama).\nNyalakan Auto PnB."] = "Stand on a solid floor (or save a PnB position).\nSelect a block and PnB mode.\nClear the target tiles for that mode: 2 on the left, 2 on the right, or 2 above.\nChoose the account role (Break only for a second account on the same tile).\nEnable Auto PnB. It stops when Block stock is exhausted.",
             ["Pilih Seed tanaman.\nAtur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\nNyalakan Auto Plant, Auto Harvest, atau keduanya."] = "Select a crop Seed.\nConfigure Seed/Block Storage: click Select tiles, then tap world tiles.\nEnable Auto Plant, Auto Harvest, or both.\nChoose Storage movement: Automatic, Respawn, or Walk only. The same choice applies to Auto PnB and Auto Rotation.",
-            ["Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode panen, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop atau F8 untuk berhenti dan Mulai untuk melanjutkan."] = "Open Farm settings. Select a block or seed from your backpack, a harvest mode and a PnB mode.\nAdd up to 10 farm worlds and set the number of active worlds.\nSet seed and block storage tiles and the PnB position in each world.\nPress Start. Press Stop or F8 to pause and Start to resume.",
+            ["Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode Harvest, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop atau F8 untuk berhenti dan Mulai untuk melanjutkan."] = "Open Farm settings. Select a block or seed from your backpack, a harvest mode and a PnB mode.\nAdd up to 10 farm worlds and set the number of active worlds.\nSet seed and block storage tiles and the PnB position in each world.\nPress Start. Press Stop or F8 to pause and Start to resume.",
             ["Pilih desain farm, mulai dari bawah/atas, dan block bangunan (desain Dirt + platform: pilih juga Jenis platform).\n(Opsional) atur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\n(Opsional) tekan Lihat rute Dirt Farm.\nNyalakan Build Dirt Farm.\n\nProgres tersimpan otomatis dan bisa dilanjutkan setelah relog."] = "Select a farm design, starting direction and building block (for Dirt + platform, also select a platform type).\nOptionally configure Seed/Block Storage: click Select tiles, then tap world tiles.\nOptionally click View Dirt Farm route.\nEnable Build Dirt Farm.\n\nProgress is saved automatically and can resume after rejoining.",
             ["Masuk world yang bisa diedit.\nBawa Dirt untuk pijakan sementara.\nAtur Penyimpanan: tekan Pilih petak, lalu ketuk petak di world.\nTekan Cek world, lalu nyalakan Clear World.\n\nNyalakan lagi setelah berhenti untuk lanjut. Aktifkan Next World untuk meneruskan putaran; penyimpanan disiapkan dekat pintu tiap world."] = "Enter a world you can edit.\nCarry Dirt for temporary footholds.\nConfigure Storage: click Select tiles, then tap world tiles.\nClick Check world, then enable Clear World.\n\nRestart after stopping to resume. Enable Next World to continue the round; storage is prepared near each world entrance.",
             ["Masuk world kerja dan berdiri di jalur antar kotak.\nDi HL pengecualian tekan Pilih HL, ketuk HL/SL akses masuk yang harus dilewati, lalu Selesai. Pilihan tersimpan per world.\nPilih Mode kerja: Teratur menyapu per baris; Acak maju sedikit melewati kolom block lalu mundur sambil break, diselingi gerak biasa. Dua tile atas-bawah memakai pola gerak yang sama selama lantainya aman. Keduanya menyelesaikan baris saat ini sebelum pindah.\nPastikan area kerja mengizinkan akunmu untuk break, lalu nyalakan Auto Kerja.\n\nTanpa pengecualian, semua area HL/SL berizin dikerjakan. Setelah selesai, Auto Kerja menunggu block baru."] = "Enter the work world and stand in a path between boxes.\nUnder Excluded HL, click Select HL, tap the HL/SL areas to skip, then Done. Selections are saved per world.\nChoose Ordered for row sweeps, or Random to step past block columns then break while backing up. Upper/lower tiles share movement while the floor is safe. Both modes finish the current row before moving on.\nCheck native break permissions, then enable Auto Work.\n\nWithout exclusions, all permitted HL/SL areas are processed. Once finished, Auto Work waits for new blocks.",
@@ -1078,6 +1080,9 @@ local farmConfig = ...
                     ["Panen pohon yang matang"] = "Harvest pohon yang matang",
                     ["Jalankan tanam, panen, atau keduanya."] = "Jalankan Plant, Harvest, atau keduanya.",
                     ["Panen, kumpulkan, PnB, tanam lagi."] = "Harvest, kumpulkan, PnB, Plant lagi.",
+                    ["Save seed setelah plant"] = "Save seed setelah Plant",
+                    ["Pindahkan sisa seed setelah plant ke world save bersama."] = "Pindahkan sisa seed setelah Plant ke world save bersama.",
+                    ["Panen, kumpulkan, PnB, lalu tanam kembali."] = "Harvest, kumpulkan, PnB, lalu Plant lagi.",
                 }
                 if language ~= "en" and keep[L] then return keep[L] end
                 return L
@@ -1778,8 +1783,8 @@ local farmConfig = ...
                 badge = uiOptions.rotationLocked and "LOCKED" or nil,
                 locked = uiOptions.rotationLocked,
                 off = "OFF. Isi daftar world, pilih Seed dan jumlah world.",
-                about = "Panen seluruh farm, kumpulkan hasil, PnB sampai Block habis, tanam kembali, lalu lanjut ke world berikutnya. Setelah world terakhir, ulang dari world pertama.",
-                howto = "Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode panen, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop atau F8 untuk berhenti dan Mulai untuk melanjutkan.",
+                about = "Harvest seluruh farm, kumpulkan hasil, PnB sampai Block habis, Plant lagi, lalu lanjut ke world berikutnya. Setelah world terakhir, ulang dari world pertama.",
+                howto = "Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode Harvest, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop atau F8 untuk berhenti dan Mulai untuk melanjutkan.",
             },
             {
                 tab = "Build Dirt Farm",
@@ -6558,6 +6563,43 @@ local farmConfig = ...
                 end
                 return window:Translate(z), window:Translate(a)
             end
+            -- Running statistics shown as boxes, parsed from each feature's status text.
+            do
+                local clock = "(%d+:%d%d[:%d]*)"
+                local phases = { harvest = "Harvest", collect = "Collect", pnb = "PnB", plant = "Plant" }
+                uiResources.runStats = {
+                    ["Auto Plant/Harvest"] = {
+                        matches = function(raw) return raw:find("Ditanam %d") ~= nil end,
+                        fields = {
+                            { "Seed", "Seed (%d+)" }, { "Dirt", "Dirt ([%d/]+)" },
+                            { "Planted", "Ditanam (%d+)" }, { "Harvested", "Dipanen (%d+)" },
+                            { "Stack disimpan", "Stack disimpan (%d+)" }, { "Pohon tumbuh", "Pohon tumbuh (%d+)" },
+                            { "Pohon matang", "matang (%d+)" }, { "Waktu", clock },
+                        },
+                    },
+                    ["Auto Rotasi"] = {
+                        -- A save warning must stay readable, so keep the plain text then.
+                        matches = function(raw)
+                            return raw:find("^World %d+/%d+: ") ~= nil and raw:find(" | ", 1, true) ~= nil
+                                and raw:find("Peringatan", 1, true) == nil and raw:find("Warning", 1, true) == nil
+                        end,
+                        fields = {
+                            { "World", "^World (%d+/%d+)" },
+                            { "Nama world", "^World %d+/%d+: ([^\n]+)" },
+                            { "Tahap", function(raw)
+                                local phase = raw:match("\n[^:\n]+: ([^|\n]+) |")
+                                if not phase then return nil end
+                                if phase:find(" -> ", 1, true) then phase = phase:match("^(.-) %->") end
+                                return phases[phase] or (phase:gsub("^%l", string.upper))
+                            end },
+                            { "Putaran", " | [^:\n]+: (%d+)" },
+                            { "World save", "\n[Ss]ave [Ss]eed: ([%w_]+)", optional = true },
+                            { "Seed tersimpan", "\n[Ss]ave [Ss]eed: [%w_]+ · [^:\n]+: (%d+)", optional = true },
+                            { "Waktu", clock },
+                        },
+                    },
+                }
+            end
             -- Session controls belong to the first card in the same list as
             -- the settings. On phones the description moves below the button.
             local function layoutSession(box)
@@ -6605,36 +6647,48 @@ local farmConfig = ...
                         box.action.Position = UDim2.new(1,0,0,0)
                         box.action.Size = UDim2.fromOffset(132,44)
                     end
-                    if box.tab == "Auto Plant/Harvest" then
+                    local spec = uiResources.runStats[box.tab]
+                    if spec then
                         local detail, home = box.detail, box.detail.Parent
                         local grid = h(card,UDim2.new(1,0,0,92))
                         grid.Name, grid.LayoutOrder, grid.Visible = "RunStats", detail.LayoutOrder, false
                         local store = h(card,UDim2.new(1,0,0,0))
                         store.Visible = false
-                        local fields = {
-                            { "Seed", "Seed (%d+)" }, { "Dirt", "Dirt ([%d/]+)" },
-                            { "Planted", "Ditanam (%d+)" }, { "Harvested", "Dipanen (%d+)" },
-                            { "Stack disimpan", "Stack disimpan (%d+)" }, { "Pohon tumbuh", "Pohon tumbuh (%d+)" },
-                            { "Pohon matang", "matang (%d+)" }, { "Waktu", "(%d+:%d%d[:%d]*)" },
-                        }
-                        local values = {}
-                        for index, field in ipairs(fields) do
-                            local column, line = (index-1)%4, math.floor((index-1)/4)
-                            local cell = h(grid,UDim2.new(.25,-6,0,42),UDim2.new(column*.25,column*2,0,line*48),theme.track)
+                        local cells, values = {}, {}
+                        for index, field in ipairs(spec.fields) do
+                            local cell = h(grid,UDim2.new(.25,-6,0,42),UDim2.new(),theme.track)
+                            cell.Name = "Stat" .. index
                             Z(cell,8)
                             local name = M(cell,field[1],11,true)
                             name.Position,name.Size = UDim2.fromOffset(10,4),UDim2.new(1,-14,0,14)
-                            values[index] = M(cell,"",15)
-                            values[index].Position,values[index].Size = UDim2.fromOffset(10,20),UDim2.new(1,-14,0,18)
-                            values[index].Font = i.bold
+                            local value = M(cell,"",15)
+                            value.Name = "StatValue"
+                            value.Position,value.Size = UDim2.fromOffset(10,20),UDim2.new(1,-14,0,18)
+                            value.Font, value.TextTruncate = i.bold, Enum.TextTruncate.AtEnd
+                            cells[index], values[index] = cell, value
                         end
                         local function refresh()
                             local raw = detail.Text
-                            local parsed = raw:find("Ditanam %d") ~= nil
+                            local parsed = spec.matches(raw)
                             if parsed then
-                                for index, field in ipairs(fields) do
-                                    values[index].Text = raw:match(field[2]) or "-"
+                                local shown = 0
+                                for index, field in ipairs(spec.fields) do
+                                    local value
+                                    if type(field[2]) == "function" then
+                                        value = field[2](raw)
+                                    else
+                                        value = raw:match(field[2])
+                                    end
+                                    values[index].Text = value or "-"
+                                    -- An optional box disappears instead of showing a dash.
+                                    cells[index].Visible = value ~= nil or not field.optional
+                                    if cells[index].Visible then
+                                        local column = shown % 4
+                                        cells[index].Position = UDim2.new(column*.25,column*2,0,math.floor(shown/4)*48)
+                                        shown += 1
+                                    end
                                 end
+                                grid.Size = UDim2.new(1,0,0,math.ceil(shown/4)*48-6)
                             end
                             detail.Parent = parsed and store or home
                             grid.Visible = parsed and detail.Visible
@@ -7702,7 +7756,10 @@ local farmConfig = ...
                     lE(L, "Auto Recycle / Trash", nil, 60, true)
                     local E = lE(L, "Penyimpanan", nil, 30, true)
                     if E then
-                        DE(eE[L].feature, "Gerakan penyimpanan", E, 30)
+                        local movement = DE(eE[L].feature, "Gerakan penyimpanan", E, 30)
+                        if movement then
+                            o(movement.caption, { Text = "Gerakan Storage" })
+                        end
                         DE(E, "Tampilkan petak di world", E, 35)
                         JE(E, "Drop block dan seed")
                     end
@@ -7718,6 +7775,10 @@ local farmConfig = ...
                     DE(farm, "Jika Fuel Pack habis", farm, 4)
                     DE(pnb, "Mode PnB", farm, 5)
                     DE(farm, "Progres rotasi", I, 36)
+                    -- Its spot buttons already exist per world in the farm list.
+                    if pnb then
+                        o(pnb, { Visible = false })
+                    end
                     y.saveNote = JE(p, "")
                 end
             end

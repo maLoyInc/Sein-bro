@@ -1,4 +1,4 @@
--- SeinHub v4.62 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.63 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.62", url}) do
+        for _, path in ipairs({url .. "?v=4.63", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.62")
+    print("[Nexora] Memuat v4.63")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3263,7 +3263,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.62",
+        version = "v4.63",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -12941,13 +12941,13 @@ return (function(...)
                 elseif m == "next" then
                     state.message = string.format("Menunggu %d pohon matang; lanjut world berikutnya", E)
                 elseif m then
-                    state.message = m == "pnb" and "Panen matang selesai; menyiapkan PnB dari stok Block"
+                    state.message = m == "pnb" and "Harvest matang selesai; menyiapkan PnB dari stok Block"
                         or "Block habis; melanjutkan Plant pada petak kosong"
                 elseif z > 0 then
                     state.message = "Menunggu data tanaman siap sebelum melanjutkan rotasi"
                 elseif k > 0 or c > 0 then
                     state.message = string.format(
-                        "Menunggu panen tuntas: %d pohon matang, %d item lepas · dilewati dalam %d dtk",
+                        "Menunggu Harvest tuntas: %d pohon matang, %d item lepas · dilewati dalam %d dtk",
                         k,
                         c,
                         math.max(0, math.ceil(30 - (y - (I.stuckSince or y))))
@@ -13009,7 +13009,7 @@ return (function(...)
                         string.format("Seed habis; %d petak kosong dilewati, lanjut world berikutnya", p)
                 else
                     state.message = string.format(
-                        "Menunggu tanam tuntas: %d petak kosong; Seed %d · dilewati dalam %d dtk",
+                        "Menunggu Plant tuntas: %d petak kosong; Seed %d · dilewati dalam %d dtk",
                         p,
                         inventory:count(L.seed),
                         math.max(0, math.ceil(20 - (y - (I.plantStuckSince or y))))
@@ -30500,7 +30500,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.62"
+            local L = license.tier .. ":4.63"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return

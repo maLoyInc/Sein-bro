@@ -144,10 +144,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.62"
+    return "-- Nexora UI v4.63"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.62" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.63" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -161,9 +161,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.62",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.63",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.62" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.63" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -233,6 +233,8 @@ local function test(locked, censor)
         seed=noop, block=noop, pnb=noop, clear=noop, add=noop, all=noop,
     })
     hub:OnLayout(redraw)
+    local pnbCard = hub:Card("Pengaturan PnB","Auto Rotasi","right")
+    hub:Info(pnbCard,"Peran akun","PnB + Collect")
     local from=hub:Card("Daftar world","Auto Move","right")
     local loop=hub:Card("Batas loop","Auto Move","right")
     hub:Input("Loop","0",noop,"Auto Move",loop)
@@ -578,6 +580,49 @@ local function test(locked, censor)
     find("Help").Activated:Fire()
     assert(find("SeinHelp"))
     assert(starts == 2 and stops == 1)
+    -- Rotation: running stats as boxes in both languages, optional save boxes.
+    do
+        local session = find("RotationPage").FeatureContent.Session
+        local real, clock = os.clock, os.clock()
+        os.clock = function() clock += 1 return clock end
+        for _, lang in ipairs({"id","en"}) do
+            hub:SetLanguage(lang)
+            local function run(detail)
+                hub:SetStatus("Rotasi jalan", detail, "run", "rotation", "00:01:05")
+                local grid = assert(session:FindFirstChild("RunStats", true))
+                local out = {}
+                for _, cell in ipairs(grid:GetChildren()) do
+                    if cell.Name:match("^Stat%d") and cell.Visible then
+                        table.insert(out, cell:FindFirstChild("StatValue").Text)
+                    end
+                end
+                return grid.Visible, table.concat(out, ",")
+            end
+            local shown, text = run("World 1/2: MCXK\nTahap: harvest | Putaran: 3\nSave seed: SAVE1 · tersimpan: 40")
+            assert(shown and text == "1/2,MCXK,Harvest,3,SAVE1,40,00:01:05", text)
+            shown, text = run("World 2/2: ABC\nTahap: plant | Putaran: 1")
+            assert(shown and text == "2/2,ABC,Plant,1,00:01:05", text)
+            shown = run("World 2/2: ABC\nTahap: plant | Putaran: 1\nPeringatan: progres gagal disimpan ke disk")
+            assert(not shown, "Keep the save warning readable")
+        end
+        hub:SetStatus("Siap","","off",nil)
+        os.clock = real
+        hub:SetLanguage("id")
+    end
+    -- Rotation starts only from Mulai; its own switch and the old PnB card stay hidden.
+    do
+        hub:SelectTab("Auto Rotasi")
+        local content = find("RotationPage").FeatureContent
+        assert(not pnbCard.Visible)
+        for _, obj in ipairs(content:GetDescendants()) do
+            if obj:IsA("TextLabel") and obj.Text == "Auto Rotasi" and obj.Parent.Name == "ToggleRow" then
+                assert(not obj.Parent.Visible)
+            end
+        end
+        local before = starts
+        buttonText(content.Session, "Mulai").Activated:Fire()
+        assert(starts == before + 1)
+    end
     print("PASS launcher preview, numeric XP and ring, farm rows, stock, icons, 14 tabs, two languages, responsive viewports, status, search, privacy, HUD. locked",locked)
     player:SetAttribute("XP", 5)
     hub:UpdateHome()

@@ -23,14 +23,14 @@ Baca ini dan CHECKPOINT.md dulu. Plant/Harvest adalah halaman acuan untuk menu l
 | Gabung kartu | `y.mountGroups`: `lE` (judul), `DE` (pindah kontrol); hapus `L(...)` yang membuat kartu kosong | Per halaman |
 | Storage | `L(tab, ...)` di `mountGroups` + peta `keep` di `translate` | Label sudah global (ID) |
 | Kata tetap Inggris | peta `keep` di `translate` | Tambah teks per halaman |
-| Statistik | blok `box.tab == "Auto Plant/Harvest"` di `layoutSession` | Jadikan tabel pola per tab; format teks tiap fitur beda |
+| Statistik | `uiResources.runStats` (dipakai `layoutSession`) | Tambah satu entri per tab; format teks tiap fitur beda, cek juga versi EN |
 | Toggle tidak auto start | nexora.lua: `plantWant`/`harvestWant`, `features.plantRun`, `hubUI.OnPlantStart` | Tiru per fitur; cek juga jalur resume/rejoin dan `startActivity` |
 | Alert | `window.SetProblem` | Sudah global |
 
 Nama kartu/kontrol (key internal) jangan diganti; ganti teks tampilannya saja.
 
 ## Urutan berikutnya
-1. Rotasi, P&B
+1. P&B (Rotasi selesai di v4.63)
 2. Dirt Farm, Clear World
 3. Kerja, Auto Buy Pack, Auto Drop, Fishing, Surgery, Spam
 4. Growscan, Config, Profile
