@@ -1,4 +1,4 @@
--- SeinHub v4.72 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.73 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.72", url}) do
+        for _, path in ipairs({url .. "?v=4.73", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.72")
+    print("[Nexora] Memuat v4.73")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -2060,6 +2060,10 @@ return (function(...)
                     if type(e) == "table" then
                         local L = Y(p, true)
                         if L then
+                            if e.settings and e.resume then
+                                assert(s(L.settings, k.settings) and s(L.resume, k.resume),
+                                    "Data rotasi berubah saat disimpan; perpindahan dibatalkan")
+                            end
                             for f in pairs(e) do
                                 if s(L[f], k[f]) then
                                     L[f] = I[f]
@@ -2318,6 +2322,15 @@ return (function(...)
                     assert(type(p) == "table", "Bagian akun harus berupa tabel: " .. L)
                     y[L] = p
                     return p, true, nil, { [L] = true }
+                end)
+            end
+            -- Commit destination and progress in the same verified account write.
+            function x.saveRotation(data, resume)
+                return K(function(root)
+                    root.settings = root.settings or T("settings") or {}
+                    root.settings.Rotation = data
+                    root.resume = resume
+                    return true, true, nil, { settings = true, resume = true }
                 end)
             end
             function x.set(L, y)
@@ -3282,7 +3295,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.72",
+        version = "v4.73",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -12457,6 +12470,8 @@ return (function(...)
                     g[y] = {
                         round = I.round,
                         harvested = I.harvested,
+                        planted = c(I.planted, 0, 1e12) and I.planted or 0,
+                        cycles = c(I.cycles, 0, 1e12) and I.cycles or 0,
                         harvestTarget = I.harvestTarget,
                         gems = I.gems,
                         seconds = I.seconds,
@@ -12467,7 +12482,18 @@ return (function(...)
         n.worldReports = g
         state.rotationData = n
         local N, t, x, Y
+        -- Workers are recreated after a warp. Count only their new work.
+        local function sampleProgress()
+            if not N then return end
+            local worker = n.phase == "pnb" and state.auto or n.phase == "plant" and state.plant
+            if not worker then return end
+            local key = n.phase == "pnb" and "cycles" or "planted"
+            local total = worker[key] or 0
+            N[key] = (N[key] or 0) + math.max(0, total - (worker.reportedProgress or 0))
+            worker.reportedProgress = total
+        end
         local function W(L, y)
+            sampleProgress()
             N.seconds += math.max(0, L - t)
             t = L
             if not y and L < x then
@@ -12489,6 +12515,8 @@ return (function(...)
             local y = n.worlds[n.index]
             if world.name == y and inWorld() then
                 W(L, true)
+            else
+                sampleProgress()
             end
             N, Y = nil, nil
         end
@@ -12533,34 +12561,36 @@ return (function(...)
             return n.worlds[n.index]
         end
         features.rotationTargetWorld = b
-        local function K()
+        local function K(stopping)
             assert(not state.rotationLoadError, state.rotationLoadError)
-            state.account.update("settings", function(L)
-                L = L or {}
-                L.Rotation = n
-                return L
-            end)
-            local L = b()
-            if state.rotation and (state.rotationResume and p(L)) then
-                state.rotationResume(L, n.paused)
+            sampleProgress()
+            local target = b()
+            if (state.rotation or stopping == true) and p(target) then
+                state.rotationResume(target, n.paused)
+            else
+                state.account.update("settings", function(settings)
+                    settings.Rotation = n
+                    return settings
+                end)
             end
-            if features.rotationRefresh then
-                features.rotationRefresh()
-            end
+            if features.rotationRefresh then features.rotationRefresh() end
         end
         features.rotationSave = K
+        function features.rotationCheckpoint()
+            if not state.rotation or n.paused then return end
+            sampleProgress()
+            state.rotationResume(b(), false)
+        end
         function state.rotationStop(L)
-            if not state.rotation and (L or n.paused) then
+            local pending = state.pendingFarmResume
+            if not state.rotation and (L or n.paused or not pending or pending.mode ~= "rotation") then
                 return
             end
             T(os.clock())
+            state.rotationTeleport = nil
             state.rotation = nil
             n.paused = not L
-            K()
-            local y = b()
-            if state.rotationResume and p(y) then
-                state.rotationResume(y, not L)
-            end
+            K(true)
         end
         function features.rotationConfigure(L, I)
             assert(license.rotation(), "Auto Rotasi terkunci; gunakan mode key")
@@ -12700,9 +12730,13 @@ return (function(...)
                 end
                 return text
             end
+            sampleProgress()
+            local planted, cycles = 0, 0
             local gems, harvested, target = 0, 0, 0
             for _, report in pairs(data.worldReports or {}) do
                 if report.round == data.round then
+                    planted += report.planted or 0
+                    cycles += report.cycles or 0
                     gems += report.gems or 0
                     harvested += report.harvested or 0
                     target += report.harvestTarget or report.harvested or 0
@@ -12715,15 +12749,15 @@ return (function(...)
                 table.insert(parts, "Saldo: " .. dotted(bag))
             end
             table.insert(parts, string.format("Harvest: %d/%d", harvested, target))
-            if state.plant then
-                table.insert(parts, "Plant: " .. (state.plant.planted or 0))
+            if planted > 0 or data.phase == "plant" then
+                table.insert(parts, "Plant: " .. planted)
             end
             if data.seed then
                 table.insert(parts, "Block: " .. inventory:count(data.seed - 1))
                 table.insert(parts, "Seed: " .. inventory:count(data.seed) .. "/200")
             end
-            if state.auto then
-                table.insert(parts, "Siklus: " .. (state.auto.cycles or 0))
+            if cycles > 0 or data.phase == "pnb" then
+                table.insert(parts, "Siklus: " .. cycles)
             end
             if data.buyPack then
                 table.insert(parts, "Pack: " .. (data.packTotalBought or 0))
@@ -12930,7 +12964,9 @@ return (function(...)
                 n.phase, n.packReturnPhase = "harvest", nil
             end
             if state.manualStopId ~= stopId then return end
+            state.pendingFarmResume = nil
             QE("Menyiapkan Auto Rotasi")
+            if state.manualStopId ~= stopId then return end
             n.paused = false
             state.rotation = { since = os.clock() }
             state.mode, state.owner, state.boundWorld = "rotation", "rotation", b()
@@ -12941,10 +12977,13 @@ return (function(...)
         end
         local function Z(L)
             local y = state.rotation
+            if not y then return end
+            sampleProgress()
             if L == "next" or L == "seed-drop" or L == "pack-drop" then
                 T(os.clock())
             end
             QE("Rotasi: menyiapkan tahap berikutnya", false, false, false, y)
+            if state.rotation ~= y then return end
             if L == "next" then
                 n.index += 1
                 if n.index > n.count then
@@ -13688,7 +13727,7 @@ return (function(...)
             local I = b()
             local E = n.phase == "seed-take" or n.phase == "seed-drop" or n.phase == "pack-drop"
             if
-                y.started
+                y.started and gameGui.Parent
                 and (world.name == I and (inWorld() and not (features.worldPicker and features.worldPicker())))
             then
                 if not E then
@@ -13717,6 +13756,9 @@ return (function(...)
             if y.started then
                 QE("Rotasi: menunggu world tujuan", false, false, false, y)
                 y.started, y.saveState, y.since = nil, nil, L
+                y.readyAt, y.warpTries, y.nextWarp = nil, nil, nil
+                y.quietSince, y.checkAt, y.stuckSince, y.stuckSig = nil, nil, nil, nil
+                y.plantStuckSince, y.plantStuckSig, y.idleUntil = nil, nil, nil
             end
             state.mode, state.owner, state.boundWorld = "rotation", "rotation", I
             releaseControls()
@@ -13760,6 +13802,7 @@ return (function(...)
                 return true
             end
             if gameBindings.dead or world.ghost or inventoryUI.blocked() then
+                y.readyAt = nil
                 return true
             end
             y.readyAt = y.readyAt or L
@@ -13791,6 +13834,7 @@ return (function(...)
                 return true
             end
             y.started = true
+            y.warpTries, y.nextWarp = nil, nil
             state.owner = "rotation"
             if state.rotationToggle then
                 state.rotationToggle:Set(true, false)
@@ -22238,6 +22282,7 @@ return (function(...)
                 return true
             end
             if gameBindings.dead or world.ghost or inventoryUI.blocked() then
+                y.readyAt = nil
                 return true
             end
             y.readyAt = y.readyAt or L
@@ -25464,6 +25509,10 @@ return (function(...)
     end
 
     local function g0()
+        if state.rotation and state.rotationTeleport == state.rotation then
+            releaseControls()
+            return
+        end
         farmConfig.buildPlatforms = state.mode == "build"
         farmConfig.platformMoves = state.mode == "plant"
             or state.mode == "autofarm"
@@ -28736,7 +28785,10 @@ return (function(...)
             return
         end
         state.alive = false
-        QE("Menu ditutup", true)
+        -- Roblox can destroy the UI during teleport. The old server must not
+        -- overwrite the active checkpoint with a manual Stop during teardown.
+        QE("Menu ditutup", true, false, false, state.rotationTeleport)
+        state.rotation = nil
         if state.boxGuardOff then
             state.boxGuardOff()
         end
@@ -30652,25 +30704,15 @@ return (function(...)
                 })
             end
         end
-        state.rotationResume = function(E, p)
+        state.rotationResume = function(target, stopped)
             assert(license.rotation(), "Auto Rotasi terkunci")
-            assert(type(E) == "string" and E:match("^[A-Z0-9]+$"), "World rotasi tidak valid")
-            assert(
-                I({
-                    user = localPlayer.UserId,
-                    world = E,
-                    mode = "rotation",
-                    at = os.time(),
-                    tries = 0,
-                    stopped = p == true,
-                }),
-                "Progres Auto rejoin rotasi gagal disimpan; perpindahan dibatalkan"
-            )
-            local c = L()
-            assert(
-                c and (c.world == E and (c.mode == "rotation" and c.stopped == (p == true))),
-                "Progres Auto rejoin rotasi tidak terbaca kembali"
-            )
+            assert(type(target) == "string" and target:match("^[A-Z0-9]+$"), "World rotasi tidak valid")
+            local data = state.rotationData
+            state.account.saveRotation(data, {
+                user = localPlayer.UserId, world = target, mode = "rotation",
+                at = os.time(), tries = 0, stopped = stopped == true,
+                index = data.index, round = data.round, phase = data.phase,
+            })
         end
         state.moveResume = function(L)
             assert(type(L) == "string" and L:match("^[A-Z0-9]+$"), "World Auto Drop tidak valid")
@@ -30723,7 +30765,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.72"
+            local L = license.tier .. ":4.73"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return
@@ -30932,6 +30974,10 @@ return (function(...)
                 return
             end
             local stopId = state.manualStopId
+            if state.rotation then
+                local ok, err = pcall(features.rotationCheckpoint)
+                if not ok then warn("[Nexora] " .. tostring(err)) end
+            end
             state.kickRejoin = true
             pcall(state.queueTeleport)
             task.spawn(function()
@@ -30973,6 +31019,20 @@ return (function(...)
             end
         end)
         state.queueTeleport()
+        if localPlayer.OnTeleport then
+            table.insert(hubUI.connections, localPlayer.OnTeleport:Connect(function(status)
+                if status == Enum.TeleportState.Failed then
+                    state.rotationTeleport = nil
+                    return
+                end
+                if state.alive ~= false and state.rotation and state.teleportResume ~= false then
+                    setthreadidentity(threadIdentity)
+                    state.rotationTeleport = state.rotation
+                    local ok, err = pcall(features.rotationCheckpoint)
+                    if not ok then warn("[Nexora] " .. tostring(err)) end
+                end
+            end))
+        end
         task.spawn(function()
             setthreadidentity(threadIdentity)
             local L, y = nil, 0
@@ -30985,7 +31045,11 @@ return (function(...)
                         local E = "rotation:" .. tostring(I)
                         if E ~= L or os.clock() - y >= 15 then
                             L, y = E, os.clock()
-                            pcall(state.rotationResume, I)
+                            local ok, err = pcall(features.rotationCheckpoint)
+                            if not ok then
+                                L = nil
+                                warn("[Nexora] " .. tostring(err))
+                            end
                         end
                     end
                 elseif state.clearChain and state.teleportResume ~= false then
@@ -31049,6 +31113,15 @@ return (function(...)
         if _G.SeinTeleportResume then
             _G.SeinTeleportResume = nil
             local y = L()
+            if E(y) and y.mode == "rotation" then
+                -- Older saves may have a stale destination. The saved phase decides.
+                local target = features.rotationTargetWorld()
+                if state.rotationLoadError or state.rotationData.paused or not target or target == "" then
+                    y = nil
+                else
+                    y.world = target
+                end
+            end
             if E(y) then
                 y.tries = (tonumber(y.tries) or 0) + 1
                 I(y)
@@ -31060,6 +31133,10 @@ return (function(...)
                 task.spawn(function()
                     setthreadidentity(threadIdentity)
                     local I = y.world
+                    -- Rotation has its own warp step if the new server lands elsewhere.
+                    local function readyToResume()
+                        return inWorld() and (world.name == I or y.mode == "rotation")
+                    end
                     state.message = "Pindah server terdeteksi · masuk lagi ke " .. I
                     hubUI:Notify(state.message)
                     local E, p, c = os.clock() + 90, os.clock() + 3, 0
@@ -31067,7 +31144,7 @@ return (function(...)
                         if state.mode or state.stopSerial ~= L then
                             return
                         end
-                        if gameGui.Parent and (inWorld() and world.name == I) then
+                        if gameGui.Parent and readyToResume() then
                             break
                         end
                         if os.clock() >= p and (c < 4 and not inWorld()) then
@@ -31085,7 +31162,7 @@ return (function(...)
                     end
                     setthreadidentity(threadIdentity)
                     if state.stopSerial ~= L then return end
-                    if state.mode or not (inWorld() and world.name == I) then
+                    if state.mode or not readyToResume() then
                         state.pendingFarmResume = nil
                         if not state.mode then
                             hubUI:Notify("Gagal masuk lagi ke " .. (I .. "; nyalakan fitur secara manual"))
@@ -31100,7 +31177,7 @@ return (function(...)
                     end
                     local k = { build = iE, autofarm = bE, clear = BE, kerja = state.kerjaToggle }
                     for E = 1, 5, 1 do
-                        if state.mode or state.alive == false or not (inWorld() and world.name == I) then
+                        if state.mode or state.alive == false or not readyToResume() then
                             break
                         end
                         if state.bindControls then

@@ -81,6 +81,12 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Di posisi tetap, jika masih ada petak yang harus di-Break, ambil drop yang muncul lalu lanjutkan Break. Setelah petak terakhir, beri waktu untuk drop yang terlambat.
 - Simulasi Luau WASM lulus untuk drop tunggal dan campuran di empat layout, alur Break dan Collect posisi tetap, validasi world, Stop/resume, UI, dan kompilasi. Belum diuji langsung di Roblox.
 
+## v4.73 — Perpindahan world dan server saat Rotasi (belum diuji di Roblox)
+- Fase, indeks world, putaran, laporan farm dan tujuan resume disimpan dalam satu penulisan file akun yang diverifikasi sebelum warp. Jika rejoin mendarat di world lain, Rotasi memakai tujuan sesuai fase tersimpan. Percobaan warp dan waktu tunggu dimulai lagi setelah koneksi terputus.
+- Plant dan Siklus PnB sekarang dijumlah per putaran dari laporan tiap world, sama seperti Harvest dan gems. Versi sebelumnya tidak menyimpan dua angka ini. Laporan diperbarui saat ganti fase, menjelang teleport, ketika terdeteksi putus koneksi, dan berkala tiap sekitar 15 detik. Jika aplikasi mati mendadak, perubahan sejak penyimpanan terakhir bisa hilang.
+- Penutupan UI saat teleport tidak menulis Stop. Stop manual tetap membatalkan resume. Timer untuk petak yang tidak terjangkau dan aturan melewati world kosong tetap seperti sebelumnya.
+- Tes Luau WASM lulus untuk kompilasi, UI, Stop, validasi input, Collect dan simulasi enam fase melalui `python3 tests/rotation_warp.py <path luau>`. Simulasi memakai penyimpanan virtual dan pergantian server tiruan.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

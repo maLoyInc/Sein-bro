@@ -30,9 +30,14 @@ local function inWorld() return inside end
 local function L() return table.clone(record) end
 local function I(r) record=table.clone(r) return true end
 local function b() return "A" end
-local T, K, p = noop, noop, function() return true end
+local T, sampleProgress, p = noop, noop, function() return true end
+features.rotationTargetWorld=b
+state.account={saveRotation=function(data, resume)
+    assert(data==n and resume.phase==n.phase and resume.index==n.index)
+    I(resume)
+end}
 """ + section("    local function QE(L, y, I, E, p)", "    -- Inisialisasi antarmuka") + section(
-    "        function state.rotationStop(L)", "        function features.rotationConfigure"
+    "        local function K(stopping)", "        function features.rotationConfigure"
 ) + section("        state.rotationResume = function", "        state.moveResume = function") + section(
     "        function state.cancelFarmResume()", "        local function p()"
 ) + """
@@ -72,6 +77,9 @@ for _,mode in {"plant","rotation"} do
             inside=where=="active"
             state.boundWorld="A"
             if where=="visitor" then
+                state.mode=mode
+                state.rotation=mode=="rotation" and {} or nil
+                QE("visitor")
                 state.visitorPaused={kind=mode}
             else
                 state.mode=mode
@@ -90,6 +98,15 @@ for _,mode in {"plant","rotation"} do
     teleport()
     assert(starts==1 and state.mode==mode)
 end
+reset("rotation")
+world.name="OTHER"
+record.world="STALE"
+teleport()
+assert(starts==1 and record.world=="A")
+reset("rotation")
+n.paused=true
+teleport()
+assert(starts==0)
 print("PASS: Stop during active farm, disconnect, visitor pause, warp, settle and retry. Uninterrupted resumes OK.")
 """
 with tempfile.TemporaryDirectory() as tmp:
