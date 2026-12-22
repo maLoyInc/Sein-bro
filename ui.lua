@@ -1,4 +1,4 @@
--- Nexora UI v4.76
+-- Nexora UI v4.77
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -1441,6 +1441,7 @@ local farmConfig = ...
             end
             if uiResources.layout.placeTabs then uiResources.layout.placeTabs() end
             if uiResources.redrawAlerts then uiResources.redrawAlerts() end
+            if uiResources.layout.refreshHud then uiResources.layout.refreshHud() end
         end
         local function R(L, y, I)
             local E = Instance.new(L)
@@ -2900,15 +2901,8 @@ local farmConfig = ...
         KE.BackgroundColor3 = theme.base
         Z(KE, 8)
         F(KE)
-        uiResources.layout.miniMark = V(KE, 20, 8, 8)
-        local wE = S(KE, 36)
-        local BE = M(KE, "Nexora", 14)
-        BE.Position, BE.Size, BE.TextTruncate =
-            UDim2.fromOffset(52, 0), UDim2.new(1, -116, 1, 0), Enum.TextTruncate.AtEnd
-        local RE = M(KE, "", 12, true)
-        RE.Position, RE.Size, RE.TextXAlignment =
-            UDim2.new(1, -62, 0, 0), UDim2.fromOffset(52, 36), Enum.TextXAlignment.Right
-        RE.Font = i.mono
+        local wE = S(KE, 136)
+        local BE = M(KE, "Nexora", 16)
         local function QE(L)
             if L == "Auto Plant" then
                 L = "Auto Plant/Harvest"
@@ -2926,6 +2920,7 @@ local farmConfig = ...
             uiResources.layout.closeOverflow()
             l.Enabled, L.hidden = true, false
             J.Visible, KE.Visible = y, not y
+            if not y and uiResources.layout.refreshHud then uiResources.layout.refreshHud() end
             if uiResources.layout.mounted and uiResources.layout.saveHud then
                 uiResources.layout.saveHud()
             end
@@ -3834,13 +3829,10 @@ local farmConfig = ...
                 y.BackgroundColor3 = (L == p and E ~= "off") and theme[E] or theme.idle
                 y.Visible = L == p and E ~= "off"
             end
-            wE.BackgroundColor3, RE.Text =
-                theme[E],
-                c
-                    or (uiResources.layout.mounted and (uiResources.layout.dashboard and uiResources.layout.dashboard.uptime.Text))
-                    or ""
-            uiResources.layout.owner, uiResources.layout.status, uiResources.layout.kind = p, y, E
-            BE.Text = displayNames[NE[p]] or NE[p] or "Nexora"
+            local layout = uiResources.layout
+            local changed = layout.owner ~= p or layout.kind ~= E
+            layout.owner, layout.status, layout.kind, layout.elapsed = p, y, E, c
+            if changed and layout.refreshHud then layout.refreshHud() end
             if k and p and uiResources.layout.mounted then
                 uiResources.layout.rememberActivity(p)
             end
@@ -4401,6 +4393,7 @@ local farmConfig = ...
                 n(L.Value)
                 if L.paintAction then
                     L.paintAction()
+                    if uiResources.layout.refreshHud then uiResources.layout.refreshHud() end
                 end
                 if L.updateNote and uiResources.layout.mounted then
                     L.updateNote()
@@ -5672,137 +5665,183 @@ local farmConfig = ...
                 if not ok then window:Notify(tostring(err), owner) end
                 task.delay(0.5, function() y.starting = false end)
             end
-            local function tE(L)
-                if not y.mounted or not y.hud then
-                    return
-                end
-                local I = u.ViewportSize
-                local E = y.hud.Visible and 212 or 60
-                local p = l.AbsoluteSize
-                local c = p.X > 100 and p.X or I.X
-                local k = p.Y > 100 and p.Y or I.Y
-                local z = math.min(y.maxZoom(I), c / 308, k / 212)
-                y.hudScale.Scale = z
-                KE.Size = UDim2.fromOffset(308, E)
-                local a = y.hudState
-                local n, e = 308 * z, E * z
-                if L then
-                    local L = KE.Position
-                    if c > n then
-                        a.x = math.clamp((c * L.X.Scale + L.X.Offset) / (c - n), 0, 1)
+            -- The HUD is anchored by the saved fraction of available drag space.
+            -- Recompute the space when switching between folded, idle and running.
+            local function tE(dragging)
+                if not y.mounted or not y.hud then return end
+                local viewport, bounds = u.ViewportSize, l.AbsoluteSize
+                local width = bounds.X > 100 and math.min(bounds.X, viewport.X) or viewport.X
+                local height = bounds.Y > 100 and math.min(bounds.Y, viewport.Y) or viewport.Y
+                local cardHeight = not y.hud.Visible and 68 or y.hudLive and 283 or 198
+                local scale = math.min(y.maxZoom(viewport), width / 344, height / 283)
+                y.hudScale.Scale = scale
+                KE.Size = UDim2.fromOffset(344, cardHeight)
+                local saved = y.hudState
+                local w, h = 344 * scale, cardHeight * scale
+                if dragging then
+                    local pos = KE.Position
+                    if width > w then
+                        saved.x = math.clamp((width * pos.X.Scale + pos.X.Offset) / (width - w), 0, 1)
                     end
-                    if k > e then
-                        a.y = math.clamp((k * L.Y.Scale + L.Y.Offset) / (k - e), 0, 1)
+                    if height > h then
+                        saved.y = math.clamp((height * pos.Y.Scale + pos.Y.Offset) / (height - h), 0, 1)
                     end
                 end
-                KE.Position = UDim2.new(a.x, -a.x * n, a.y, -a.y * e)
+                KE.Position = UDim2.new(saved.x, -saved.x * w, saved.y, -saved.y * h)
             end
             local function xE()
-                if not y.hud then
-                    y.hudScale = R("UIScale", KE, { Scale = 1 })
-                    y.hud = N(h(KE, UDim2.fromOffset(308, 154), UDim2.fromOffset(0, 58)))
-                    y.hud.Name = "HudDetails"
-                    local L = N(h(KE, UDim2.fromOffset(17, 32), UDim2.fromOffset(14, 14)))
-                    for y = 0, 5, 1 do
-                        local I = h(
-                            L,
-                            UDim2.fromOffset(3, 3),
-                            UDim2.fromOffset(5 + (y % 2) * 4, 10 + math.floor(y / 2) * 5),
-                            theme.text
-                        )
-                        Z(I, 2)
-                    end
-                    FE.constrain = function()
-                        tE(true)
-                    end
-                    FE.onDrop = y.saveHud
-                    y.foldHud = t(KE, "", 0, 32, function()
-                        y.hud.Visible = not y.hud.Visible
-                        y.hudArrow.Rotation = y.hud.Visible and 180 or 0
-                        RE.Visible = y.hud.Visible
-                        tE()
-                        y.saveHud()
-                    end)
-                    y.foldHud.Name = "HudFold"
-                    y.foldHud.Position, y.foldHud.Size = UDim2.fromOffset(222, 14), UDim2.fromOffset(32, 32)
-                    y.hudArrow = A(y.foldHud, -10)
-                    local I = t(KE, "", 0, 32, function()
-                        window:SetVisible(true)
-                    end)
-                    I.Name = "HudExpand"
-                    I.Position, I.Size = UDim2.fromOffset(262, 14), UDim2.fromOffset(32, 32)
-                    uiResources.centerIcon(I, uiResources.icons.expand, 17, theme.muted)
-                    H(y.hud, "pin", 16, 14, 3)
-                    y.location = window:Literal(D(y.hud, "", 39, 0, 164, 23, 13, theme.muted))
-                    y.running = D(y.hud, "", 232, 0, 62, 23, 13, theme.accent, i.bold)
-                    y.running.Name = "HudStatus"
-                    y.running.TextXAlignment, y.running.BackgroundTransparency = Enum.TextXAlignment.Center, 0
-                    Z(y.running, 7)
-                    y.hudHint = D(y.hud, "", 14, 31, 211, 20, 13, theme.text)
-                    y.hudPercent = D(y.hud, "", 226, 31, 68, 20, 13, theme.text, i.bold)
-                    y.hudPercent.TextXAlignment = Enum.TextXAlignment.Right
-                    local E = h(y.hud, UDim2.fromOffset(280, 7), UDim2.fromOffset(14, 57), rgb(36, 36, 36))
-                    Z(E, 4)
-                    y.hudFill = h(E, UDim2.fromScale(0, 1), nil, theme.run)
-                    Z(y.hudFill, 4)
-                    local p = H(y.hud, "gem", 16, 14, 76, rgb(255, 255, 255))
+                local white, tile = rgb(255,255,255), rgb(18,18,18)
+                if y.hud then return end
+                KE.BackgroundColor3, KE.AutoButtonColor = theme.base, false
+                for _, child in ipairs(KE:GetChildren()) do
+                    if child:IsA("UICorner") then child.CornerRadius = UDim.new(0,18)
+                    elseif child:IsA("UIStroke") then child.Enabled = false end
+                end
+                y.hudScale = R("UIScale", KE, { Scale = 1 })
+                y.hud = h(KE, UDim2.new(1,0,1,-65), UDim2.fromOffset(0,65))
+                y.hud.Name, y.hud.Visible = "HudDetails", not y.hudState.folded
+                FE.constrain, FE.onDrop = function() tE(true) end, y.saveHud
 
-                    y.balance = D(y.hud, "", 38, 73, 157, 23, 15, theme.text, i.bold)
-                    H(y.hud, "clock", 16, 216, 76)
-                    local k = t(y.hud, "Buka menu", 0, 136, function()
-                        window:SetVisible(true)
-                    end)
-                    local z = t(y.hud, "Berhenti", 0, 136, function()
-                        if y.dashboard and y.dashboard.stop then
-                            y.dashboard.stop()
-                        end
-                    end)
-                    for L, y in ipairs({ k, z }) do
-                        y.Font, y.TextSize = i.bold, 16
-                        y.Name = L == 1 and "HudOpen" or "HudStop"
-                        y.Size, y.Position =
-                            UDim2.fromOffset(136, 34), UDim2.fromOffset(L == 1 and 14 or 158, 106)
-                        y.BackgroundTransparency = 0
-                        y.BackgroundColor3 = L == 1 and theme.track or rgb(0, 0, 0)
-                        y.TextColor3 = L == 1 and theme.text or rgb(255, 255, 255);
-                        (y:FindFirstChildOfClass("UICorner")).CornerRadius = UDim.new(0, 8)
-                        F(y, L == 1 and rgb(72, 72, 72) or rgb(72, 72, 72))
-                    end
-                    H(z, "stop", 16, 9, 9, rgb(255, 255, 255))
-                    R("UIPadding", z, { PaddingLeft = UDim.new(0, 20) })
+                local mark = h(KE, UDim2.fromOffset(34,34), UDim2.fromOffset(18,17), tile)
+                mark.Name = "NexoraMark"
+                Z(mark, 9)
+                local letter = D(mark, "N", 0,0,34,34,14,white,i.bold)
+                letter.TextXAlignment = Enum.TextXAlignment.Center
+                BE.Name, BE.Position, BE.Size = "HudBrand", UDim2.fromOffset(63,17), UDim2.fromOffset(71,34)
+                BE.Font, BE.TextColor3 = Enum.Font.BuilderSansExtraBold, white
+                wE.Name, wE.Position = "HudDot", UDim2.fromOffset(136,34)
+                y.running = window:Literal(D(KE,"",150,17,96,34,10,white,i.bold))
+                y.running.Name = "HudStatus"
+
+                local function open() window:SetVisible(true) end
+                local fold = t(KE, "", 0, 36, function()
+                    y.hud.Visible = not y.hud.Visible
+                    y.foldLine.Visible = not y.hud.Visible
+                    tE()
+                    y.saveHud()
+                end)
+                fold.Name, fold.Position = "HudFold", UDim2.fromOffset(252,16)
+                h(fold, UDim2.fromOffset(11,2), UDim2.fromOffset(12,17), white)
+                y.foldLine = h(fold, UDim2.fromOffset(2,11), UDim2.fromOffset(17,12), white)
+                y.foldLine.Visible = not y.hud.Visible
+                local expand = t(KE, "", 0, 36, open)
+                expand.Name, expand.Position = "HudExpand", UDim2.fromOffset(292,16)
+                uiResources.centerIcon(expand, uiResources.icons.expand, 16, white)
+
+                y.hudSession = h(y.hud, UDim2.fromOffset(308,77), UDim2.fromOffset(18,0))
+                y.hudSession.Name = "HudSession"
+                y.hudTitle = window:Literal(D(y.hudSession,"",0,0,308,21,13,white,i.bold))
+                y.hudTitle.Name = "HudActivity"
+                y.hudHint = window:Literal(D(y.hudSession,"",0,23,308,18,10,theme.muted))
+                y.hudHint.Name = "HudContext"
+                y.hudTrack = h(y.hudSession, UDim2.fromOffset(272,6), UDim2.fromOffset(0,60), rgb(34,34,34))
+                y.hudTrack.Name = "HudTrack"
+                Z(y.hudTrack, 3)
+                y.hudFill = h(y.hudTrack, UDim2.fromScale(0,1))
+                y.hudFill.Name, y.hudFill.BackgroundTransparency = "HudFill", 0
+                Z(y.hudFill, 3)
+                y.hudPercent = D(y.hudSession,"",273,53,35,20,10,white,i.bold)
+                y.hudPercent.Name, y.hudPercent.TextXAlignment = "HudPercent", Enum.TextXAlignment.Right
+                y.hudNote = window:Literal(D(y.hudSession,"",0,50,308,20,10,theme.muted))
+                y.hudNote.Name = "HudNote"
+
+                y.hudStats = h(y.hud, UDim2.fromOffset(308,55))
+                y.hudStats.Name = "HudStats"
+                y.hudCells = {}
+                for index = 1, 3 do
+                    local cell = h(y.hudStats, UDim2.fromOffset(97,55), UDim2.fromOffset((index-1)*105,0), tile)
+                    cell.Name = "HudStat" .. index
+                    Z(cell, 10)
+                    local caption = D(cell, "", 10,8,77,16,10,theme.muted)
+                    local value = window:Literal(D(cell,"",10,26,77,20,12,white,i.bold))
+                    caption.Name, value.Name = "Caption", "Value"
+                    value.TextScaled, value.TextWrapped = true, false
+                    R("UITextSizeConstraint", value, { MinTextSize=10, MaxTextSize=14 })
+                    y.hudCells[index] = { caption=caption, value=value }
                 end
-                y.hud.Visible = not y.hudState.folded
-                y.hudArrow.Rotation = y.hud.Visible and 180 or 0
-                o(KE, {
-                    Size = UDim2.fromOffset(308, 212),
-                    Position = UDim2.new(0.5, -154, 0.5, -106),
-                    AutoButtonColor = false,
-                })
-                for L, y in ipairs(KE:GetChildren()) do
-                    if y:IsA("UICorner") then
-                        o(y, { CornerRadius = UDim.new(0, 17) })
-                    elseif y:IsA("UIGradient") then
-                        o(y, { Enabled = false })
-                    elseif y:IsA("UIStroke") then
-                        o(y, { Color = rgb(72, 72, 72) })
-                    end
+                y.hudOpen = t(y.hud, "Buka menu", 0, 150, open)
+                y.hudStop = t(y.hud, "Stop", 0, 150, function()
+                    if y.hudLive and y.dashboard and y.dashboard.stop then y.dashboard.stop() end
+                end)
+                y.hudOpen.Name, y.hudStop.Name = "HudOpen", "HudStop"
+                for _, button in ipairs({ y.hudOpen, y.hudStop }) do
+                    button.BackgroundTransparency, button.TextSize, button.Font = 0, 14, i.body
+                    button:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0,11)
                 end
-                o(y.miniMark, { Position = UDim2.fromOffset(39, 18), Size = UDim2.fromOffset(25, 25) })
-                o(wE, { Visible = false })
-                o(BE, {
-                    Position = UDim2.fromOffset(72, 19),
-                    Size = UDim2.fromOffset(142, 22),
-                    Font = i.bold,
-                    TextSize = 19,
-                })
-                o(RE, {
-                    Visible = y.hud.Visible,
-                    Position = UDim2.fromOffset(234, 131),
-                    Size = UDim2.fromOffset(60, 22),
-                    TextSize = 15,
-                    Font = i.body,
-                })
+                y.hudEdge = F(y.hudOpen, rgb(60,60,60))
+                y.hudStop.BackgroundColor3, y.hudStop.TextColor3 = rgb(220,0,0), white
+                y.hudStop.Position, y.hudStop.Size = UDim2.fromOffset(176,152), UDim2.fromOffset(150,48)
+                R("UIPadding", y.hudStop, {PaddingLeft=UDim.new(0,16)})
+                h(y.hudStop, UDim2.fromOffset(10,10), UDim2.new(.5,-31,.5,-5), white)
                 tE()
+            end
+            function y.paintHud(dashboard, gems, report, ratio)
+                local owner, kind = y.owner, y.kind or "off"
+                if kind == "off" and y.spam and y.spam.Value then owner, kind = "spam", "run" end
+                local live, en = kind == "run" or kind == "wait", language == "en"
+                if y.hudLive ~= live then
+                    y.hudLive = live
+                    y.hudSession.Visible, y.hudStop.Visible, y.hudEdge.Enabled = live, live, live
+                    y.hudStats.Position = UDim2.fromOffset(18, live and 84 or 0)
+                    y.hudOpen.Position = UDim2.fromOffset(18, live and 152 or 68)
+                    y.hudOpen.Size = UDim2.fromOffset(live and 150 or 308, 48)
+                    y.hudOpen.BackgroundColor3 = live and theme.base or rgb(255,255,255)
+                    y.hudOpen.TextColor3 = live and theme.text or theme.base
+                    tE()
+                end
+                local tint = kind == "run" and rgb(0,224,100) or kind == "wait" and theme.warning or theme.text
+                y.running.Text = live and (kind == "wait" and (en and "Waiting" or "Menunggu")
+                    or (en and "Running" or "Berjalan")) or (en and "Ready" or "Siap")
+                y.running.TextColor3, wE.BackgroundColor3 = tint, tint
+                local function stat(index, label, value)
+                    local cell = y.hudCells[index]
+                    cell.caption.Text, cell.value.Text = label, tostring(value or "—")
+                end
+                local world = dashboard.world.Text
+                stat(3, "Waktu", live and owner == y.owner and y.elapsed or dashboard.uptime.Text)
+                if not live then
+                    stat(1, "World", world)
+                    stat(2, "Gems", gems)
+                    return
+                end
+                local data = {}
+                if dashboard.readHud then
+                    local ok, result = pcall(dashboard.readHud, owner, report)
+                    if ok and result then data = result end
+                end
+                stat(1, "Gems", gems)
+                stat(2, data.label or "World", data.value or world)
+                local titles = uiResources.tabTitles[NE[owner]]
+                local title = titles and titles[en and 2 or 1] or "Nexora"
+                local context = world
+                if data.phase then
+                    local phase = ({
+                        harvest="Harvest", pnb="PnB", plant="Plant",
+                        ["seed-take"]=en and "Take Seed" or "Ambil Seed",
+                        ["seed-drop"]=en and "Store Seed" or "Simpan Seed",
+                        ["pack-drop"]=en and "Store Pack" or "Simpan Pack",
+                    })[data.phase] or data.phase
+                    title ..= " · " .. phase
+                    context = string.format("%s · World %d/%d · %s %d", world,
+                        data.index or 1, data.count or 1, en and "Round" or "Putaran", data.round or 1)
+                end
+                y.hudTitle.Text, y.hudHint.Text = title, context
+                local progress = data.ratio
+                if owner == "build" or owner == "clear" then
+                    local bar = owner == "build" and uiResources.buildBar or uiResources.clearBar
+                    progress = bar.right.Text ~= "" and ratio or nil
+                end
+                y.hudTrack.Visible, y.hudPercent.Visible = progress ~= nil, progress ~= nil
+                y.hudNote.Visible = progress == nil
+                if progress then
+                    progress = math.clamp(progress,0,1)
+                    y.hudFill.Size, y.hudFill.BackgroundColor3 = UDim2.fromScale(progress,1), tint
+                    y.hudPercent.Text = string.format("%d%%", math.floor(progress*100 + .5))
+                else
+                    y.hudNote.Text = data.cycles and ((en and "Cycles · " or "Siklus · ") .. data.cycles)
+                        or (owner == "spam" and (en and "Sending messages" or "Mengirim pesan"))
+                        or window:Translate(y.status or "")
+                end
             end
             local function WE(L)
                 local row = j(L, 0, 0, 0, 78, theme.base)
@@ -5859,14 +5898,6 @@ local farmConfig = ...
                         y.clearInitialized = true
                     end
                 end
-                y.balance.Text, y.location.Text = I:gsub("%d+", TE), L.world.Text
-                if RE.Text == "" or y.kind == "off" then
-                    RE.Text = L.uptime.Text
-                end
-                y.running.Text, y.running.TextColor3, y.running.BackgroundColor3 =
-                    y.tag.Text, y.tag.TextColor3, y.tag.BackgroundColor3
-                local z = 85
-                y.running.Position, y.running.Size = UDim2.fromOffset(294 - z, 0), UDim2.fromOffset(z, 23)
                 local idle = not y.kind or y.kind == "off"
                 local a, n = y.status or "", nil
                 if not idle and p and (p.harvestTarget and (p.harvested and p.harvestTarget > 0)) then
@@ -5899,10 +5930,7 @@ local farmConfig = ...
                         end
                     end
                 end
-                y.hudPercent.Text = language == "id" and e:gsub("%.", ",") or e
-                y.hudHint.Text = a:gsub("[\r\n]+", " ")
-                y.hudHint.Size = UDim2.fromOffset(n and 211 or 280, 20)
-                y.hudFill.Size = UDim2.fromScale(math.clamp(n or 0, 0, 1), 1)
+                y.paintHud(L, I:gsub("%d+", TE), p, n)
                 -- The mini HUD has its own status. Idle dashboard cards only need real progress.
                 if idle then
                     n = nil
@@ -5925,6 +5953,9 @@ local farmConfig = ...
                 y.fill.Parent.Visible = n ~= nil
                 y.progressHint.Visible = n ~= nil or (a ~= "" and a ~= y.summary.Text and translate(a) ~= y.summary.Text)
                 y.fill.Size = UDim2.fromScale(math.clamp(n or 0, 0, 1), 1)
+            end
+            function y.refreshHud()
+                if y.mounted and y.hud and y.stats and y.dashboard then rE(y.dashboard) end
             end
             local function dashboardBanner(parent)
                 local image = R("ImageLabel", parent, {
@@ -6214,7 +6245,6 @@ local farmConfig = ...
                 y.tag.BackgroundColor3 = a == "run" and theme.run or a == "error" and theme.error or theme.track
                 y.tag.TextColor3 = (a == "run" or a == "error") and theme.base or theme.text
                 y.fill.BackgroundColor3 = a == "run" and theme.run or theme.muted
-                y.hudFill.BackgroundColor3 = y.fill.BackgroundColor3
                 y.stopButton.Visible = live and type(p.stop) == "function"
                 y.go.Visible = not live and control ~= nil
                 if y.surgNote then

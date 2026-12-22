@@ -146,10 +146,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.76"
+    return "-- Nexora UI v4.77"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.76" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.77" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -163,9 +163,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved, checkWorld = {}, true
-    local hub=factory({rotationLocked=locked,version="v4.76",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.77",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return checkWorld end})
-    assert(requests[1] == uiURL .. "?v=4.76" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.77" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -258,6 +258,10 @@ local function test(locked, censor)
     local hubUI, phaseLabels = hub, {upper="Bangun lantai atas"}
     local inventory, itemDefinitions = {count=function(_,id) return id+10 end}, {[2]={name="Dirt"}}
     local function QE() state.visitorPaused = nil end
+    do
+        local L = profile
+        -- INSERT_HUD
+    end
     -- INSERT_SPAM
     -- INSERT_SESSION
     -- INSERT_KERJA
@@ -635,7 +639,7 @@ local function test(locked, censor)
     assert(hub.selectedTab=="Config")
     hub:SetStatus("Auto Drop aktif","World","run","move","00:00:10")
     hub:UpdateHome()
-    assert(root.Restore:FindFirstChildOfClass("TextLabel").Text=="Auto Drop")
+    assert(root.Restore.HudBrand.Text=="Nexora" and root.Restore.HudDetails.HudSession.HudActivity.Text=="Auto Drop")
     for _, obj in ipairs(frame:GetDescendants()) do
         if obj:IsA("TextLabel") or obj:IsA("TextButton") then
             assert(not obj.Text:find("Auto Move", 1, true), obj.Text)
@@ -655,6 +659,91 @@ local function test(locked, censor)
     find("Help").Activated:Fire()
     assert(find("SeinHelp"))
     assert(starts == 2 and stops == 1)
+    -- Mini HUD: the two reference layouts, live values, responsive folding and controls.
+    do
+        local hud = root.Restore
+        local details = hud.HudDetails
+        local stats, session = details.HudStats, details.HudSession
+        local function idle()
+            hub:SetStatus("Siap","","off",nil)
+            hub:UpdateHome()
+            assert(hud.Size.Y.Offset==198 and hud.HudStatus.Text=="Siap")
+            assert(not session.Visible and not details.HudStop.Visible)
+            assert(details.HudOpen.Size.X.Offset==308 and details.HudOpen.BackgroundColor3.R==1)
+            assert(stats.HudStat1.Caption.Text=="World" and stats.HudStat1.Value.Text==profile.world.Text)
+            assert(stats.HudStat2.Caption.Text=="Gems" and stats.HudStat3.Value.Text==profile.uptime.Text)
+        end
+        local stopCount, read = 0, profile.read
+        profile.stop = function() stopCount+=1 end
+        hub:SetVisible(false)
+        idle()
+        profile.world.Text="MKXC"
+        profile.read=function()return 2373,.041,{harvested=32,harvestTarget=32} end
+        state.rotationData = {phase="pnb",index=1,count=1,round=2,seed=38}
+        state.auto = {cycles=12,phase="world-break",batch={unit="blocks",limit=100,broken=64,placed=100}}
+        hub:SetStatus("Test","","run","rotation","00:17:42")
+        hub:UpdateHome()
+        assert(hud.Size.Y.Offset==283 and hud.HudStatus.Text=="Berjalan")
+        assert(session.Visible and session.HudActivity.Text=="Rotasi · PnB",session.HudActivity.Text)
+        assert(session.HudContext.Text=="MKXC · World 1/1 · Putaran 2",session.HudContext.Text)
+        assert(session.HudPercent.Text=="64%" and session.HudTrack.HudFill.Size.X.Scale==.64)
+        assert(stats.HudStat1.Value.Text=="+1.250",stats.HudStat1.Value.Text)
+        assert(stats.HudStat2.Caption.Text=="Seed" and stats.HudStat2.Value.Text=="48/200")
+        assert(stats.HudStat3.Value.Text=="00:17:42")
+        assert(details.HudOpen.Size.X.Offset==150 and details.HudStop.Visible and details.HudStop.BackgroundColor3.G==0)
+        for _,size in ipairs({{320,568},{390,844},{568,320},{740,740},{1366,768}}) do
+            camera.ViewportSize=Vector2.new(size[1],size[2])
+            local scale=hud:FindFirstChildOfClass("UIScale").Scale
+            assert(hud.Size.X.Offset*scale<=size[1] and hud.Size.Y.Offset*scale<=size[2])
+        end
+        hud.HudFold.Activated:Fire()
+        assert(hud.Size.Y.Offset==68 and not details.Visible and saved.MiniHudState.folded)
+        hud.HudFold.Activated:Fire()
+        assert(details.Visible and hud.Size.Y.Offset==283 and not saved.MiniHudState.folded)
+        hub:SetLanguage("en")
+        assert(session.HudContext.Text=="MKXC · World 1/1 · Round 2" and hud.HudStatus.Text=="Running")
+        hub:SetLanguage("id")
+        state.auto.batch=nil
+        hub:UpdateHome()
+        assert(not session.HudTrack.Visible and session.HudNote.Text=="Siklus · 12")
+        profile.read=function()return 2373,.041,{harvested=32,harvestTarget=32,cycles=20} end
+        state.auto.reportedProgress=11
+        hub:UpdateHome()
+        assert(session.HudNote.Text=="Siklus · 21")
+        state.auto={cycles=0,phase="world-place"}
+        hub:UpdateHome()
+        assert(session.HudNote.Text=="Siklus · 20")
+        state.auto.batch={unit="rows",limit=4,rowCount=3,brokenRowCount=1}
+        hub:UpdateHome()
+        assert(session.HudPercent.Text=="75%")
+        state.auto.phase="world-break"
+        hub:UpdateHome()
+        assert(session.HudPercent.Text=="25%")
+        state.rotationData.phase="plant"
+        hub:UpdateHome()
+        assert(not session.HudTrack.Visible and session.HudActivity.Text=="Rotasi · Plant")
+        state.rotationData.phase="harvest"
+        hub:UpdateHome()
+        assert(session.HudTrack.Visible and session.HudPercent.Text=="100%")
+        hub:SetStatus("Menunggu","","wait","rotation","00:17:43")
+        assert(hud.HudStatus.Text=="Menunggu" and details.HudStop.Visible)
+        details.HudStop.Activated:Fire()
+        assert(stopCount==1)
+        profile.stop,profile.read=noop,read
+        state.rotationData,state.auto=nil,nil
+        profile.world.Text="SUNRISE"
+        idle()
+        state.spamToggle:Set(true)
+        assert(details.HudStop.Visible and session.HudActivity.Text=="Spam")
+        state.spamToggle:Set(false)
+        idle()
+        details.HudOpen.Activated:Fire()
+        assert(not hud.Visible and frame.Visible)
+        hub:SetVisible(false)
+        hud.HudExpand.Activated:Fire()
+        assert(not hud.Visible and frame.Visible)
+        print("PASS: Mini HUD idle, active, waiting, phase progress, Spam, fold, Stop, expand and screen sizes.")
+    end
     -- Rotation: running stats as boxes in both languages, optional save boxes.
     do
         local session = find("RotationPage").FeatureContent.Session

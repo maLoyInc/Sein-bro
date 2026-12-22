@@ -1,4 +1,4 @@
--- SeinHub v4.76 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.77 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.76", url}) do
+        for _, path in ipairs({url .. "?v=4.77", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.76")
+    print("[Nexora] Memuat v4.77")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3295,7 +3295,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.76",
+        version = "v4.77",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -25738,6 +25738,67 @@ return (function(...)
                 end)
                 return features.packGems(), I and E or nil, y
             end
+            -- HUD data is read-only. Never carry the Harvest target over to a different phase.
+            L.readHud = function(owner, report)
+                local data = {}
+                local function progress(done, target)
+                    if done and target and target > 0 then data.ratio = done / target end
+                end
+                local rotation = owner == "rotation" and state.rotationData
+                local auto = (owner == "autofarm" or (rotation and rotation.phase == "pnb")) and state.auto
+                local seed
+                if rotation then
+                    data.phase, data.index, data.count, data.round =
+                        rotation.phase, rotation.index, rotation.count, rotation.round
+                    seed = rotation.seed
+                    if rotation.phase == "harvest" and report then
+                        progress(report.harvested, report.harvestTarget)
+                    end
+                elseif auto then
+                    seed = auto.seed
+                elseif owner == "plant" and state.plant then
+                    seed = state.plant.seed
+                elseif owner == "build" then
+                    data.label, data.value = "Aksi", state.actions or 0
+                elseif owner == "clear" and state.clear then
+                    data.label, data.value = "Dibersihkan", state.clear.cleared or 0
+                elseif owner == "pack" and state.packRun then
+                    local run = state.packRun
+                    data.label, data.value = "Pack", run.packTotalBought
+                    progress(run.packTotalBought, run.limit)
+                elseif owner == "move" and state.moveData then
+                    local run = state.moveData
+                    data.label, data.value = "Loop", run.trips or 0
+                    progress(data.value, run.loops)
+                elseif owner == "fishing" and state.fishing then
+                    data.label, data.value = "Bait", inventory:count(state.fishing.bait)
+                elseif owner == "surg" and state.surg then
+                    data.label, data.value = "Selesai", state.surg.done
+                    progress(data.value, state.surgData and state.surgData.loops)
+                elseif owner == "kerja" and state.kerja then
+                    data.label, data.value = "Sisa", state.kerja.remaining
+                elseif owner == "spam" then
+                    data.label, data.value = "Terkirim", state.spamSent or 0
+                end
+                if seed then data.label, data.value = "Seed", inventory:count(seed) .. "/200" end
+                if auto then
+                    local batch = auto.batch
+                    if batch then
+                        local placing = auto.phase == "world-place"
+                        local done = placing and batch.placed or batch.broken
+                        if batch.unit == "rows" then
+                            done = placing and batch.rowCount or batch.brokenRowCount
+                        end
+                        progress(done, batch.limit)
+                    end
+                    data.cycles = auto.cycles
+                    if rotation and report and report.cycles then
+                        -- Include only cycles not yet counted in this world's report.
+                        data.cycles = report.cycles + math.max(0, (auto.cycles or 0) - (auto.reportedProgress or 0))
+                    end
+                end
+                return data
+            end
             local storage = game:GetService("ReplicatedStorage")
             L.readXP = function(watch, trace)
                 return readPlayerXP(gameBindings, localPlayer, storage, watch, trace)
@@ -30857,7 +30918,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.76"
+            local L = license.tier .. ":4.77"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return

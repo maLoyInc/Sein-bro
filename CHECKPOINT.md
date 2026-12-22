@@ -110,6 +110,12 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Jarak antarkartu 6 px. Jika area terlalu pendek, hanya alert terbaru yang terlihat. Warna, timer dan ketuk untuk menutup tetap sama.
 - Kompilasi Luau WASM serta tes UI, Stop, Collect dan perpindahan world lulus. Tes alert mencakup delapan ukuran layar dari 320×568 hingga 3840×2160, rotasi layar dan area tampilan terbatas.
 
+## v4.77 — Mini HUD Nexora (belum diuji langsung di Roblox)
+
+- Saat Siap, panel menampilkan World, Gems, Waktu dan tombol Buka menu selebar kartu. Saat Berjalan atau Menunggu, panel menampilkan aktivitas, konteks world, tiga statistik, Buka menu dan Stop. Tombol lipat dan perbesar tetap ada.
+- Untuk Rotasi, HUD membaca fase, urutan world, putaran dan stok Seed. Bar mengikuti target fase aktif. PnB tanpa target menampilkan jumlah siklus termasuk progres yang tersimpan saat rejoin. Pembacaan HUD tidak mengubah data rotasi.
+- Kompilasi Luau WASM dan tes UI, Stop, validasi input, Collect serta perpindahan world lulus. Simulasi HUD mencakup ganti fase, progres blok dan baris, tampilan setelah rejoin, Spam, tombol, dua bahasa dan beberapa ukuran layar.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.
