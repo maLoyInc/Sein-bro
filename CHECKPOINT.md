@@ -20,6 +20,9 @@
 - Toggle Auto Plant/Harvest hanya memilih; baru jalan lewat Mulai (features.plantRun).
 - Menunggu pilihan pemilik: desain ulang bar Mulai.
 
+## v4.61 (belum dicek di game)
+- Chip status tidak terpotong, ikon terlihat saat jalan, statistik Plant/Harvest jadi 8 kotak.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

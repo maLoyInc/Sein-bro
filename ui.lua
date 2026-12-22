@@ -1,4 +1,4 @@
--- Nexora UI v4.60
+-- Nexora UI v4.61
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -6522,21 +6522,23 @@ local farmConfig = ...
                     card:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,10)
                     local tag = M(row,"OFF",12)
                     box.stateTag = tag
-                    tag.Name, tag.Size, tag.Font = "SessionState", UDim2.fromOffset(48,16), i.bold
+                    tag.Name, tag.Size, tag.Font = "SessionState", UDim2.fromOffset(76,18), i.bold
                     tag.TextSize = 10
                     tag.TextXAlignment = Enum.TextXAlignment.Center
                     tag.BackgroundTransparency, tag.BackgroundColor3 = 0, theme.track
                     Z(tag,8)
-                    R("UIPadding",tag,{PaddingLeft=UDim.new(0,9)})
-                    local tile = h(row,UDim2.fromOffset(48,36),nil,theme.track)
+                    R("UIPadding",tag,{PaddingLeft=UDim.new(0,12)})
+                    local tile = h(row,UDim2.fromOffset(48,38),UDim2.fromOffset(14,0),theme.track)
                     tile.Name = "SessionIcon"
                     Z(tile,10)
                     local edge = F(tile,theme.border)
                     local art = uiResources.icon(tile,featureIcons[box.tab],21,theme.text)
                     art.AnchorPoint,art.Position = Vector2.new(.5,.5),UDim2.fromScale(.5,.5)
                     local function tint()
-                        art.ImageColor3,edge.Color = tag.TextColor3,tag.TextColor3
+                        local colour = tag.BackgroundColor3~=theme.track and tag.BackgroundColor3 or tag.TextColor3
+                        art.ImageColor3,edge.Color = colour,colour
                     end
+                    Q(tag:GetPropertyChangedSignal("BackgroundColor3"),tint)
                     Q(tag:GetPropertyChangedSignal("TextColor3"),tint)
                     tint()
                     box.lamp.Parent, box.lamp.Size = tag, UDim2.fromOffset(6,6)
@@ -6555,6 +6557,44 @@ local farmConfig = ...
                         box.action.Position = UDim2.new(1,0,0,0)
                         box.action.Size = UDim2.fromOffset(132,44)
                     end
+                    if box.tab == "Auto Plant/Harvest" then
+                        local detail, home = box.detail, box.detail.Parent
+                        local grid = h(card,UDim2.new(1,0,0,92))
+                        grid.Name, grid.LayoutOrder, grid.Visible = "RunStats", detail.LayoutOrder, false
+                        local store = h(card,UDim2.new(1,0,0,0))
+                        store.Visible = false
+                        local fields = {
+                            { "Seed", "Seed (%d+)" }, { "Dirt", "Dirt ([%d/]+)" },
+                            { "Planted", "Ditanam (%d+)" }, { "Harvested", "Dipanen (%d+)" },
+                            { "Stack disimpan", "Stack disimpan (%d+)" }, { "Pohon tumbuh", "Pohon tumbuh (%d+)" },
+                            { "Pohon matang", "matang (%d+)" }, { "Waktu", "(%d+:%d%d[:%d]*)" },
+                        }
+                        local values = {}
+                        for index, field in ipairs(fields) do
+                            local column, line = (index-1)%4, math.floor((index-1)/4)
+                            local cell = h(grid,UDim2.new(.25,-6,0,42),UDim2.new(column*.25,column*2,0,line*48),theme.track)
+                            Z(cell,8)
+                            local name = M(cell,field[1],11,true)
+                            name.Position,name.Size = UDim2.fromOffset(10,4),UDim2.new(1,-14,0,14)
+                            values[index] = M(cell,"",15)
+                            values[index].Position,values[index].Size = UDim2.fromOffset(10,20),UDim2.new(1,-14,0,18)
+                            values[index].Font = i.bold
+                        end
+                        local function refresh()
+                            local raw = detail.Text
+                            local parsed = raw:find("Ditanam %d") ~= nil
+                            if parsed then
+                                for index, field in ipairs(fields) do
+                                    values[index].Text = raw:match(field[2]) or "-"
+                                end
+                            end
+                            detail.Parent = parsed and store or home
+                            grid.Visible = parsed and detail.Visible
+                        end
+                        Q(detail:GetPropertyChangedSignal("Text"),refresh)
+                        Q(detail:GetPropertyChangedSignal("Visible"),refresh)
+                        refresh()
+                    end
                     box.meter = h(card,UDim2.new(1,0,0,20))
                     box.meter.LayoutOrder, box.meter.Visible = 8, false
                     local track = h(box.meter,UDim2.new(1,-70,0,6),UDim2.fromOffset(0,7),theme.track)
@@ -6566,11 +6606,11 @@ local farmConfig = ...
                     box.meterLabel.TextXAlignment = Enum.TextXAlignment.Right
                 end
                 local narrow = y.width < 680
-                row.Size = UDim2.new(1,0,0,54)
-                box.stateTag.Position = UDim2.fromOffset(0,38)
+                                box.stateTag.Position = UDim2.fromOffset(0,40)
+                row.Size = UDim2.new(1,0,0,58)
                 local text = box.message.Parent
-                text.Position = narrow and UDim2.fromOffset(0,62) or UDim2.fromOffset(62,3)
-                text.Size = UDim2.new(1,narrow and 0 or (box.action and -208 or -62),0,0)
+                text.Position = narrow and UDim2.fromOffset(0,66) or UDim2.fromOffset(90,4)
+                text.Size = UDim2.new(1,narrow and 0 or (box.action and -236 or -90),0,0)
             end
             local function placePane(pane, left, width, top)
                 pane.Position = UDim2.fromOffset((y.side or 0) + left - 1, top - 1)
