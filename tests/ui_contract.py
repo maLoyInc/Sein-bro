@@ -81,7 +81,8 @@ def check(reference: str, ui: str, launcher: str) -> None:
     assert used == defined, (used - defined, defined - used)
     assert "rbxassetid://" not in ui
     for name in ("TopFeatureNavigation", "FeatureTitle", "FeatureIcon", "MoreTabsMenu",
-                 "FeatureStatus", "ConfigDetails", "NexoraProfile"):
+                 "SessionState", "FeatureContent", "NexoraProfile",
+                 "ExperienceRing", "PlayerLevel", "XPAmount", "XPPercent"):
         assert f'"{name}"' in ui
 
     references = set(re.findall(r'/main/(assets/[\w.-]+)', ui + launcher + reference))

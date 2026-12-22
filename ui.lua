@@ -3844,7 +3844,7 @@ local farmConfig = ...
             ["SAVE SEED"] = "Save Seed",
             ["AUTO BUY PACK"] = "Auto Buy Pack",
         }
-        function window.Section(L, y, _, E, p)
+        function window.Section(L, y, I, E, p)
             local k = h(y, UDim2.new(1, 0, 0, 34), nil, uiResources.head)
             k.Name = "SectionStrip"
             k.LayoutOrder = #y:GetChildren() + 1
@@ -4932,130 +4932,23 @@ local farmConfig = ...
                 I.start = y.startActivity
                 local players = game:GetService("Players")
                 local player = players.LocalPlayer
-                -- Read replicated player stats first. Fall back to a labelled
-                -- experience bar when the player has no numeric XP target.
-                do
-                    local names = {
-                        level="level", lvl="level", lv="level", playerlevel="level",
-                        xp="current", exp="current", experience="current", currentxp="current",
-                        currentexp="current", currentexperience="current", playerxp="current",
-                        levelxp="current", xpcurrent="current", expcurrent="current",
-                        xpamount="current", expamount="current", levelprogressxp="current",
-                        maxxp="target", xpmax="target", maxexp="target", expmax="target",
-                        maxexperience="target", experiencemax="target", requiredxp="target",
-                        xprequired="target", requiredexp="target", exprequired="target",
-                        neededxp="target", xpneeded="target", expneeded="target", neededexp="target",
-                        nextlevelxp="target", nextlevelexp="target", xpnextlevel="target",
-                        xptonextlevel="target", exptonextlevel="target", xptolevelup="target",
-                        xpgoal="target", xptarget="target", xpcap="target", levelmaxxp="target",
-                        xpreq="target", expreq="target", xpfornextlevel="target", nextxp="target",
-                        xpremaining="remaining", remainingxp="remaining",
-                    }
-                    local function key(name)
-                        return name:lower():gsub("[^a-z]", "")
-                    end
-                    local function number(value)
-                        if type(value) == "string" then
-                            value = value:match("^%s*([%d.,]+)%s*$")
-                            if value then value = value:gsub("[.,](%d%d%d)", "%1") end
-                        end
-                        local n = tonumber(value)
-                        if n and n >= 0 and n < math.huge and n % 1 == 0 then return n end
-                    end
-                    local function readValue(stats, name, value)
-                        local field = names[key(name)]
-                        if not field then return end
-                        if field == "current" and type(value) == "string" then
-                            local a, b = value:match("([%d.,]+)%s*/%s*([%d.,]+)")
-                            if a then
-                                stats.current = stats.current or number(a)
-                                stats.target = stats.target or number(b)
-                                return
-                            end
-                        end
-                        local n = number(value)
-                        if n and (field ~= "target" or n > 0) then stats[field] = stats[field] or n end
-                    end
-                    local function readStats(stats, source)
-                        for name, value in pairs(source:GetAttributes()) do
-                            readValue(stats, name, value)
-                        end
-                        for _, child in ipairs(source:GetChildren()) do
-                            if child:IsA("IntValue") or child:IsA("NumberValue") or child:IsA("StringValue") then
-                                readValue(stats, child.Name, child.Value)
-                            end
-                        end
-                    end
-                    local labels, nextScan, lastGui = {}, 0, nil
-                    local function isBar(name)
-                        return names[name] or name:match("^xpbar") or name:match("^expbar")
-                            or name:match("^experience") or name:match("^levelbar")
-                            or name == "xptext" or name == "exptext" or name == "leveltext"
-                    end
-                    local function readBar(stats)
-                        local gui = player:FindFirstChildOfClass("PlayerGui")
-                        gui = gui and gui:FindFirstChild("GameGui")
-                        if not gui then return end
-                        if gui ~= lastGui or os.clock() >= nextScan then
-                            lastGui, nextScan = gui, os.clock() + 8
-                            table.clear(labels)
-                            for _, label in ipairs(gui:GetDescendants()) do
-                                if label:IsA("TextLabel") or label:IsA("TextButton") then
-                                    local name, parent = key(label.Name), key(label.Parent.Name)
-                                    local text = label.Text:lower()
-                                    if isBar(name) or isBar(parent) or text:find("%f[%a]e?xp%f[%A]")
-                                        or text:find("experience") or text:find("^level%s*[:%d]")
-                                        or text:find("^lv[l.]?%s*%d") then
-                                        table.insert(labels, label)
-                                    end
-                                end
-                            end
-                        end
-                        for _, label in ipairs(labels) do
-                            if not label:IsDescendantOf(gui) then
-                                nextScan = 0
-                                continue
-                            end
-                            local text = label.Text:lower():gsub("<.->", "")
-                            if text:find("%f[%a]hp%f[%A]") or text:find("health") then continue end
-                            local level = text:match("level%s*[:.]?%s*(%d+)") or text:match("lv[l.]?%s*(%d+)")
-                            stats.level = stats.level or number(level)
-                            if text:find("/", 1, true) then
-                                local a, b = text:match("([%d.,]+)%s*/%s*([%d.,]+)")
-                                local current, target = number(a), number(b)
-                                if current and target and target > 0 and current <= target
-                                    and (not stats.target or target == stats.target)
-                                    and (not stats.current or current == stats.current) then
-                                    stats.current, stats.target = current, target
-                                end
-                            else
-                                local field = key(label.Name)
-                                if isBar(key(label.Parent.Name)) then
-                                    if field == "current" then field = "xp" end
-                                    if field == "max" or field == "required" then field = "maxxp" end
-                                end
-                                readValue(stats, field, text)
-                            end
-                        end
-                    end
-                    function I.readXP()
-                        local stats = { level = number(player:GetAttribute("Level")) }
-                        readStats(stats, player)
-                        for _, name in ipairs({ "leaderstats", "Stats", "PlayerStats", "Data", "PlayerData" }) do
-                            local folder = player:FindFirstChild(name)
-                            if folder then readStats(stats, folder) end
-                            if stats.level and stats.current and stats.target then break end
-                        end
-                        if stats.current and stats.remaining and not stats.target then
-                            stats.target = stats.current + stats.remaining
-                        end
-                        if not (stats.level and stats.current and stats.target) then readBar(stats) end
-                        return stats.level, stats.current, stats.target
-                    end
-                end
                 local frames, sampledAt, nextXP = 0, os.clock(), 0
+                -- The launcher owns the data. Keep the whole read together so
+                -- the ring cannot use the previous level's target after a reset.
+                local function sampleXP(now)
+                    if not I.readXP or now < nextXP then return end
+                    nextXP = now + .25
+                    local ok, level, current, target = pcall(I.readXP)
+                    if not ok then return end
+                    if level == I.level and current == I.xp and target == I.xpTarget then return end
+                    I.level, I.xp, I.xpTarget = level, current, target
+                    return true
+                end
                 Q(game:GetService("RunService").RenderStepped, function()
                     frames += 1
+                    if y.home and window.activeTab == "Dashboard" and J.Visible and sampleXP(os.clock()) then
+                        y.renderXP(I.level, I.xp, I.xpTarget)
+                    end
                 end)
                 -- UpdateHome is also called on resize. Keep the FPS sampling interval independent.
                 function I.sample()
@@ -5065,15 +4958,7 @@ local farmConfig = ...
                         I.fps = math.floor(frames / elapsed + 0.5)
                         frames, sampledAt = 0, now
                     end
-                    if I.readXP and now >= nextXP then
-                        nextXP = now + .5
-                        local ok, lv, current, target = pcall(I.readXP)
-                        if ok then
-                            I.level, I.xp, I.xpTarget = lv, current, target
-                        else
-                            I.level, I.xp, I.xpTarget = nil, nil, nil
-                        end
-                    end
+                    sampleXP(now)
                     I.playerCount = #players:GetPlayers()
                     local name = player:GetAttribute("GameName")
                     if type(name) ~= "string" or not name:find("%S") then
@@ -5751,9 +5636,10 @@ local farmConfig = ...
                     clip.ClipsDescendants = true
                     local disk = h(clip, UDim2.fromScale(2,1), UDim2.fromScale(right and -1 or 0,0), cyan)
                     Z(disk, 100)
-                    return R("UIGradient", disk, {Transparency=mask})
+                    return R("UIGradient", disk, {Transparency=mask}), clip
                 end
-                local first, second = half(true), half(false)
+                local first, rightClip = half(true)
+                local second, leftClip = half(false)
                 local center = h(ring, UDim2.new(1,-8,1,-8), UDim2.fromOffset(4,4), ink)
                 Z(center, 100)
                 local function chip(name, width)
@@ -5782,9 +5668,10 @@ local farmConfig = ...
                     amount.Position, amount.Size = UDim2.new(0,textLeft,.5,40), UDim2.fromOffset(width,21)
                 end
                 function y.renderXP(lv, current, target)
-                    local ratio = current and target and target > 0 and math.clamp(current/target,0,1)
+                    local ratio = current and target and target > 0 and math.clamp(current / target, 0, 1)
                     local angle = (ratio or 0) * 360
-                    first.Rotation, second.Rotation = math.min(angle,180), math.max(angle,180)
+                    rightClip.Visible, leftClip.Visible = angle > 0, angle > 180
+                    first.Rotation, second.Rotation = math.min(angle, 180), math.max(angle, 180)
                     level.Text = "LV. " .. (lv and tostring(lv) or "—")
                     percent.Text = ratio and string.format("%d%%", math.floor(ratio * 100 + 1e-8)) or "—%"
                     amount.Text = "XP  " .. (current and TE(current) or "—") .. " / " .. (target and target > 0 and TE(target) or "—")

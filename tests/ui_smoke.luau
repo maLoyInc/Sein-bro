@@ -26,6 +26,8 @@ local UDim2 = {
 local Color3 = {fromRGB = function(r,g,b) return {R=r/255,G=g/255,B=b/255} end,
                 new = function(r,g,b) return {R=r,G=g,B=b} end}
 local ColorSequence = {new = function(a,b) return {a,b} end}
+local NumberSequence = {new = function(points) return points end}
+local NumberSequenceKeypoint = {new = function(time,value) return {Time=time,Value=value} end}
 local pending = {}
 local task = {spawn=function(f) f() end,delay=function(seconds,fn)
     if seconds==2 then table.insert(pending,fn) end
@@ -48,6 +50,16 @@ end
 function methods:FindFirstChildOfClass(kind)
     for _,child in ipairs(self.children) do if child.ClassName==kind then return child end end
 end
+function methods:IsDescendantOf(root)
+    local parent = self.Parent
+    while parent do
+        if parent == root then return true end
+        parent = parent.Parent
+    end
+    return false
+end
+function methods:GetAttributes() return self.attributes or {} end
+function methods:GetAttribute(name) return self:GetAttributes()[name] end
 function methods:GetPropertyChangedSignal(name)
     self.events[name]=self.events[name] or signal()
     return self.events[name]
@@ -94,10 +106,17 @@ local gui=Instance.new('PlayerGui')
 local camera=Instance.new('Camera')
 camera.ViewportSize=Vector2.new(1366,768)
 local workspace = {CurrentCamera=camera}
-local player={Name="TestUser",GetAttribute=function() return "PlayerOne" end,WaitForChild=function() return gui end}
+local player=Instance.new("Player")
+player.Name, player.attributes = "TestUser", {GameName="PlayerOne"}
+player.WaitForChild=function() return gui end
+gui.Parent=player
 local services={
     Players={LocalPlayer=player,GetPlayers=function()return {player}end},
-    TextService={GetTextSize=function(_,v,size) return Vector2.new(#v*size*.53,size) end},
+    TextService={GetTextSize=function(_,v,size,font,bounds)
+        local width = #v*size*.53
+        local limit = math.max(1,bounds.X)
+        return Vector2.new(math.min(width,limit),size*1.15*math.max(1,math.ceil(width/limit)))
+    end},
     UserInputService=Instance.new('UserInputService'),TweenService={},RunService=Instance.new('RunService')
 }
 local game={GetService=function(_,name) return assert(services[name], name) end}
@@ -124,6 +143,7 @@ local function launch(...)
 -- INSERT_LAUNCHER
 end
 local factory = assert(launch("ui-preview"))
+local readPlayerXP = assert(launch("test-player-xp"))
 local function test(locked, censor)
     -- Exercise both image and offline paths without file or network I/O.
     getcustomasset = locked and function(path) return "mock://"..path end or nil
@@ -140,6 +160,8 @@ local function test(locked, censor)
     profile.feature,profile.uptime=hub:Pair(profile.session,"Fitur aktif","Tidak ada","Lama sesi","01:02:03")
     profile.device,profile.world=hub:Pair(profile.session,"Perangkat","PC","World","SUNRISE")
     profile.read=function()return 1123,.041 end
+    local bindings = {others={level=50, xp=3, xpMax=4}}
+    profile.readXP=function() return readPlayerXP(bindings, player) end
     hub:BindDashboard(profile)
     hub:Appearance()
     local privacy=hub:SidebarToggle("Sensor nama",function(on) profile.profile.avatar.Image=on and "" or "mock-avatar" end)
@@ -215,6 +237,74 @@ local function test(locked, censor)
     local nav=assert(frame.TopFeatureNavigation)
     local function find(name) return assert(frame:FindFirstChild(name,true),name) end
     local home = find("NexoraProfile")
+    do
+        local ring = find("ExperienceRing")
+        local level, amount, percent = find("PlayerLevel"), find("XPAmount"), find("XPPercent")
+        assert(level.Position.X.Offset == ring.Position.X.Offset and level.Position.Y.Offset < 0)
+        assert(percent.Position.X.Offset == ring.Position.X.Offset and percent.Position.Y.Offset > 0)
+        local halves = {}
+        for _, child in ipairs(ring:GetChildren()) do
+            if child.ClipsDescendants then
+                halves[child.Position.X.Scale == .5 and 1 or 2] = child
+            end
+        end
+        local function check(lv, xp, pct, angle)
+            services.RunService.RenderStepped:Fire()
+            assert(level.Text == "LV. " .. lv, level.Text)
+            assert(amount.Text == "XP  " .. xp, amount.Text)
+            assert(percent.Text == pct, percent.Text)
+            assert(halves[1].Visible == (angle > 0) and halves[2].Visible == (angle > 180))
+            local right = halves[1]:FindFirstChild("UIGradient",true)
+            local left = halves[2]:FindFirstChild("UIGradient",true)
+            assert(math.abs(right.Rotation - math.min(angle,180)) < 1e-6)
+            assert(math.abs(left.Rotation - math.max(angle,180)) < 1e-6)
+        end
+
+        -- A quest or another profile can show plausible numbers. Ignore text.
+        local gameGui, label = Instance.new("ScreenGui"), Instance.new("TextLabel")
+        gameGui.Name, gameGui.Parent = "GameGui", gui
+        label.Name, label.Text, label.Parent = "XPText", "Level 99 XP 8/10", gameGui
+        check("—", "— / —", "—%", 0)
+        bindings.profile = {level=8, xp={current=250, required=1000}}
+        check("8", "250 / 1.000", "25%", 90)
+        bindings.profile.xp.current = 500
+        check("8", "500 / 1.000", "50%", 180)
+        bindings.profile.xp.current = 751
+        check("8", "751 / 1.000", "75%", 270.36)
+        bindings.profile.xp.current = 1000
+        check("8", "1.000 / 1.000", "100%", 360)
+        bindings.profile = {level=9, xp=0, xpNext=1200}
+        check("9", "0 / 1.200", "0%", 0)
+        bindings.profile = {level=9, xp=24, xpRemaining=1176}
+        check("9", "24 / 1.200", "2%", 7.2)
+        bindings.profile = {level=10, xp=5, maxXP=0}
+        check("10", "5 / —", "—%", 0)
+        bindings.profile = nil
+
+        bindings.level, bindings.invUI = 11, {xp=300}
+        player.attributes.XP_Max = 1500
+        check("11", "300 / 1.500", "20%", 72)
+        player.attributes.Level = 10
+        check("11", "300 / —", "—%", 0)
+        bindings.level, bindings.invUI = nil, nil
+        player.attributes.Level, player.attributes.XP_Max = nil, nil
+        bindings.playerData = {stats={Level=11, CurrentXP=150, XPRequired=1500}}
+        check("11", "150 / 1.500", "10%", 36)
+        bindings.playerData = {level=-2, xp="150 / 1500", xpNext=math.huge}
+        check("—", "— / —", "—%", 0)
+        bindings.playerData = nil
+
+        local stats, xp = Instance.new("Folder"), Instance.new("IntValue")
+        stats.Name, stats.Parent = "leaderstats", player
+        stats.attributes = {Level=12, RequiredXP=2000}
+        xp.Name, xp.Value, xp.Parent = "XP", 800, stats
+        check("12", "800 / 2.000", "40%", 144)
+        xp.Value = 1600
+        check("12", "1.600 / 2.000", "80%", 288)
+        stats:Destroy()
+        gameGui:Destroy()
+        check("—", "— / —", "—%", 0)
+    end
     local function buttonText(parent, text)
         for _, child in ipairs(parent:GetDescendants()) do
             if child:IsA("TextButton") and child.Text == text then return child end
@@ -222,7 +312,7 @@ local function test(locked, censor)
         error("Missing action " .. text)
     end
     local farmRow=assert(worlds.FarmRow1)
-    assert(farmRow.Visible and worlds.WorldLegend.Visible == (frame.Size.X.Offset==1000))
+    assert(farmRow.Visible and worlds.WorldLegend.Visible == (frame.Size.X.Offset>=720))
     buttonText(farmRow,"Warp").Activated:Fire()
     assert(warp==1)
     buttonText(farmRow,"(97,52)").Activated:Fire()
@@ -318,20 +408,15 @@ local function test(locked, censor)
         assert(frame.Size.X.Offset * scale <= size[1])
         assert(frame.Size.Y.Offset * scale <= size[2])
         local cfg = find("ConfigPage")
-        if cfg.ConfigDetails.Visible then
-            local left = cfg.FeatureContent
-            assert(left.Position.X.Offset + left.Size.X.Offset < cfg.ConfigDetails.Position.X.Offset)
-        end
-        assert(page.FeatureStatus.Visible ~= (frame.Size.X.Offset < 760))
-        assert(worlds.WorldLegend.Visible == (frame.Size.X.Offset==1000))
-        assert(farmRow.Size.Y.Offset == (frame.Size.X.Offset==1000 and 46 or 86))
-        if page.FeatureStatus.Visible then
-            assert(page.FeatureContent.Position.Y.Offset == page.FeatureStatus.Position.Y.Offset)
-        end
+        assert(cfg.FeatureContent.Visible and page.FeatureContent.Session:FindFirstChild("SessionState", true))
+        assert(worlds.WorldLegend.Visible == (frame.Size.X.Offset>=720))
+        assert(farmRow.Size.Y.Offset == (frame.Size.X.Offset>=720 and 46 or 86))
+        assert(page.FeatureContent.Size.X.Offset <= frame.Size.X.Offset)
         for _,lang in ipairs({"id","en"}) do
             hub:SetLanguage(lang)
             for _,tab in ipairs(tabs) do
-                local button=find(tab)
+                local title = ({["Build Dirt Farm"]="Dirt Farm", ["Auto PnB"]="P&B"})[tab] or tab
+                local button=find(title)
                 if locked then
                     assert(button.FeatureIcon.Image:match("mock://Nexora%-icons"),tab)
                 else
@@ -342,7 +427,7 @@ local function test(locked, censor)
                 if locked and (tab=="Auto Rotasi" or tab=="Auto Buy Pack") then
                     assert(hub.selectedTab==prev)
                 else
-                    assert(hub.selectedTab==tab,tab)
+                    assert(hub.selectedTab==title,tab)
                     assert(button.Parent == nav.Tabs, tab)
                     local right = button.Position.X.Offset + button.Size.X.Offset + nav.Tabs.Position.X.Offset
                     assert(right < frame.Size.X.Offset + nav.SearchTabs.Position.X.Offset, tab)
@@ -356,8 +441,7 @@ local function test(locked, censor)
                     end
                 end
             end
-            assert(recycle.Parent == (frame.Size.X.Offset==1000 and find("RotationPage").FeatureStatus or find("RotationPage").FeatureContent))
-            assert(find("ConfigDetails").Visible==(frame.Size.X.Offset==1000))
+            assert(recycle.Parent == find("RotationPage").FeatureContent)
             assert(profile.language.row.Parent.Parent==find("ConfigPage").FeatureContent)
             nav.MoreTabs.Activated:Fire()
             assert(frame.MoreTabsMenu.Visible)
@@ -402,7 +486,7 @@ local function test(locked, censor)
     find("Help").Activated:Fire()
     assert(find("SeinHelp"))
     assert(starts == 2 and stops == 1)
-    print("PASS launcher preview, farm rows, stock, icons, 14 tabs, two languages, responsive viewports, status, search, privacy, HUD. locked",locked)
+    print("PASS launcher preview, numeric XP and ring, farm rows, stock, icons, 14 tabs, two languages, responsive viewports, status, search, privacy, HUD. locked",locked)
     hub:Destroy()
     assert(not hub.alive)
 end

@@ -1330,6 +1330,135 @@ return (function(...)
         return nil
     end
 
+    -- Only use numeric local-player state. HUD labels can be bitmap text,
+    -- quest rewards, or another player's profile.
+    local readPlayerXP
+    do
+        local fields = {
+            level="level", lvl="level", lv="level", playerlevel="level", growbloxlevel="level",
+            xplevel="level", currentlevel="level", levelnumber="level",
+            xp="current", exp="current", experience="current", currentxp="current",
+            currentexp="current", currentexperience="current", playerxp="current",
+            levelxp="current", levelexp="current", xpcurrent="current", expcurrent="current", xpnow="current",
+            xpamount="current", expamount="current", levelprogressxp="current", xpinlevel="current",
+            maxxp="target", xpmax="target", maxexp="target", expmax="target",
+            maxexperience="target", experiencemax="target", requiredxp="target",
+            xprequired="target", requiredexp="target", exprequired="target",
+            neededxp="target", xpneeded="target", expneeded="target", neededexp="target",
+            xpneed="target", needxp="target", xpnext="target", nextxp="target",
+            nextlevelxp="target", nextlevelexp="target", xpnextlevel="target",
+            xptonext="target", xptonextlevel="target", exptonextlevel="target",
+            xptolevelup="target", xpgoal="target", xptarget="target", xpcap="target",
+            levelmaxxp="target", xpreq="target", expreq="target", xpfornextlevel="target",
+            xpremaining="remaining", remainingxp="remaining", xpleft="remaining",
+        }
+        local xpFields = {
+            current="current", cur="current", value="current", amount="current", max="target",
+            need="target", needed="target", required="target", target="target", goal="target",
+            next="target", remaining="remaining",
+        }
+        local groups = {
+            stats="stats", playerstats="stats", leaderstats="stats", data="stats",
+            playerdata="stats", profile="stats", progression="stats", level="level",
+            leveldata="level", levelinfo="level", xp="xp", exp="xp", experience="xp", xpdata="xp",
+        }
+        local function key(name)
+            return name:lower():gsub("[_ %-]", "")
+        end
+        local function put(stats, name, value, group)
+            local field = fields[name]
+            if group == "xp" then field = field or xpFields[name] end
+            if group == "level" and name == "value" then field = "level" end
+            if group == "level" and (name == "required" or name == "needed") then field = "target" end
+            if not field or type(value) ~= "number" or value < 0 or value >= math.huge or value % 1 ~= 0 then
+                return
+            end
+            if field == "target" and value == 0 then return end
+            stats[field] = stats[field] or value
+        end
+
+        -- Combine split fields only when the snapshots agree. During a level-up
+        -- replicated values can be one update behind the live player state.
+        local function merge(stats, part)
+            if stats.level and part.level and stats.level ~= part.level then return false end
+            if stats.current and part.current and stats.current ~= part.current then
+                return false
+            end
+            stats.level = stats.level or part.level
+            stats.current = stats.current or part.current
+            stats.target = stats.target or part.target
+            stats.remaining = stats.remaining or part.remaining
+            if stats.current then
+                if stats.target and stats.current > stats.target then stats.target = nil end
+                if not stats.target and stats.remaining then
+                    local goal = stats.current + stats.remaining
+                    if goal > 0 and goal < math.huge then stats.target = goal end
+                end
+            end
+            return true
+        end
+        local function complete(stats)
+            return stats.level and stats.current and stats.target
+        end
+        local function readTable(stats, source, group, depth)
+            local part = {}
+            for name, value in next, source do
+                if type(name) == "string" and type(value) == "number" then
+                    put(part, key(name), value, group)
+                end
+            end
+            if not merge(stats, part) or complete(stats) or depth == 0 then return end
+            for name, value in next, source do
+                if type(value) == "table" and type(name) == "string" then
+                    local childGroup = groups[key(name)]
+                    if childGroup then
+                        readTable(stats, value, childGroup, depth - 1)
+                        if complete(stats) then return end
+                    end
+                end
+            end
+        end
+        local function readInstance(stats, source, group, depth)
+            local part = {}
+            for name, value in pairs(source:GetAttributes()) do
+                put(part, key(name), value, group)
+            end
+            local children = source:GetChildren()
+            for _, child in ipairs(children) do
+                if child:IsA("IntValue") or child:IsA("NumberValue") then
+                    put(part, key(child.Name), child.Value, group)
+                end
+            end
+            if not merge(stats, part) or complete(stats) or depth == 0 then return end
+            for _, child in ipairs(children) do
+                local childGroup = groups[key(child.Name)]
+                if childGroup then
+                    readInstance(stats, child, childGroup, depth - 1)
+                    if complete(stats) then return end
+                end
+            end
+        end
+        function readPlayerXP(bindings, player)
+            -- Follow replacements of the local profile / inventory after joins.
+            -- Stay out of other players, item definitions and world tile arrays.
+            local stats = {}
+            readTable(stats, bindings, nil, 3)
+            for _, name in ipairs({"player", "me", "inv", "invUI"}) do
+                if complete(stats) then break end
+                local source = rawget(bindings, name)
+                if type(source) == "table" then readTable(stats, source, nil, 2) end
+            end
+            if not complete(stats) then readInstance(stats, player, nil, 3) end
+            local world = rawget(bindings, "world")
+            if not complete(stats) and type(world) == "table" then
+                local fallback = {}
+                readTable(fallback, world, nil, 2)
+                if fallback.current or fallback.target then merge(stats, fallback) end
+            end
+            return stats.level, stats.current, stats.target
+        end
+    end
+
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local ok, source = pcall(function() return game:HttpGet(url) end)
@@ -1346,6 +1475,9 @@ return (function(...)
     if type(launchMode) == "string" and type(launchOptions) == "table" then
         farmConfig.block, farmConfig.seed = launchOptions.block, launchOptions.seed
         farmConfig.isCrop, farmConfig.exempt = launchOptions.isCrop, launchOptions.exempt
+    end
+    if launchMode == "test-player-xp" then
+        return readPlayerXP
     end
     if launchMode == "test-planner" then
         return planLowerFarm
@@ -25275,6 +25407,9 @@ return (function(...)
                     return localPlayer:GetNetworkPing()
                 end)
                 return features.packGems(), I and E or nil, y
+            end
+            L.readXP = function()
+                return readPlayerXP(gameBindings, localPlayer)
             end
             hubUI:BindDashboard(L)
             hubUI:Pair(
