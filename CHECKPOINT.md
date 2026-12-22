@@ -44,6 +44,10 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Merah 8 detik, kuning 6 detik, hijau 4 detik; tombol X tetap ada.
 - Masalah yang sama dan terjadi lagi muncul lagi (`serial` diisi saat fitur berhenti).
 
+## v4.66: teks alert Rotasi dan Plant/Harvest pakai bahasa sehari-hari (belum dicek di game)
+- Aturan dari pemilik: jangan sebut "kartu" atau istilah teknis; cukup "Isi World Farm".
+- Teks ada di `features.shortRules` dan field `short` di `features.rules` (nexora.lua).
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

@@ -1,4 +1,4 @@
--- SeinHub v4.65 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.66 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.65", url}) do
+        for _, path in ipairs({url .. "?v=4.66", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.65")
+    print("[Nexora] Memuat v4.66")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3268,7 +3268,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.65",
+        version = "v4.66",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -29572,73 +29572,87 @@ return (function(...)
     features.rules = {
         {
             { "json akun rusak", "file akun rusak", "bagian akun rusak" },
+            short = "File akun rusak. Buka menu Config.",
             "File penyimpanan akun terpotong atau rusak (biasanya karena Roblox crash saat menyimpan).",
             "Buka tab Config lalu tekan Reset file rusak pada kartu Penyimpanan akun (file lama tetap diarsipkan ke .corrupt.json), atau hapus file tersebut lalu muat ulang skrip.",
         },
         {
             { "attempt to perform arithmetic", "attempt to index nil", "attempt to call a nil" },
+            short = "Jalankan ulang skripnya.",
             "Skrip mengalami kesalahan internal saat membaca data.",
             "Muat ulang versi skrip terbaru. Jika masih terjadi, kirim teks error ini ke pembuat skrip.",
         },
         {
             { "binding", "game berubah", "filtergc", "executor" },
+            short = "Game baru update. Tunggu skrip terbaru.",
             "Game baru di-update atau executor tidak mendukung fungsi yang dipakai skrip.",
             "Jalankan ulang skrip. Bila tetap muncul, skrip perlu diperbarui untuk versi game ini (kirim pesan ini ke pembuat skrip).",
         },
         {
             { "masuk world" },
+            short = "Masuk world, lalu tekan Mulai.",
             "Karakter belum berada di dalam world.",
             "Masuk ke world dulu, lalu nyalakan fitur lagi.",
         },
         {
             { "gagal masuk lagi" },
+            short = "Masuk world lagi, lalu tekan Mulai.",
             "Game mengeluarkan karakter ke menu world dan skrip tidak berhasil masuk kembali.",
             "Masuk ke world itu secara manual, lalu nyalakan fitur lagi.",
         },
         {
             { "world berubah" },
+            short = "Kamu pindah world. Tekan Mulai lagi.",
             "Karakter pindah atau keluar world saat fitur berjalan.",
             "Masuk ke world yang dipakai, lalu nyalakan fitur lagi.",
         },
         {
             { "menunggu karakter/menu" },
+            short = "Tutup menu atau chat di game.",
             "Menu, inventory atau kolom chat game sedang terbuka, atau karakter dibekukan game.",
             "Tutup menu/inventory/chat; skrip lanjut sendiri.",
         },
         {
             { "lepaskan tombol pukul" },
+            short = "Lepas tombol pukul.",
             "Tombol pukul sedang ditekan manual.",
             "Lepaskan tombol pukul.",
         },
         {
             { "tempat pnb" },
+            short = "Atur ulang posisi PnB.",
             "Tempat PnB yang disimpan tidak bisa dipakai (lantainya hilang, terhalang, atau jalannya tertutup).",
             "Berdiri di tempat baru lalu tekan Simpan tempat PnB, atau tekan Hapus tempat PnB.",
             scene = true,
         },
         {
             { "menu drop" },
+            short = "Tutup tas atau chat di game.",
             "Game belum mengizinkan drop (inventory/chat terbuka, jeda drop game, atau tampilan HP berbeda).",
             "Tutup inventory dan chat. Bila tetap, drop 1 item secara manual sekali, lalu nyalakan lagi.",
         },
         {
             { "drop hasil panen", "posisi atau menu drop" },
+            short = "Cek petak simpan, mungkin penuh.",
             "Item tidak berhasil di-drop ke petak simpan (petak penuh tumpukan, terhalang, atau drop ditolak game).",
             "Tambah petak simpan lewat Pilih petak, atau kurangi tumpukan di petak itu, lalu nyalakan lagi.",
         },
         {
             { "petak simpan", "petak penyimpanan", "marker" },
+            short = "Cek petak simpan di Storage.",
             "Petak penyimpanan (Seed/Block) di tab ini belum dipilih, semua petaknya penuh, atau jalan ke petak itu tertutup.",
             "Di kartu Penyimpanan tab ini tekan Pilih petak lalu ketuk petak di world (bisa beberapa), dan buka jalan ke petak itu.",
         },
         {
             { "lava" },
+            short = "Ada lava di jalan.",
             "Ada Lava di jalur atau pijakan.",
             "Bawa Dirt di inventory (dipakai untuk menutup Lava). Bila tetap diam, ganti Lava itu dengan block biasa secara manual.",
             scene = true,
         },
         {
             { "dirt untuk pijakan", "menunggu dirt", "block pijakan habis", "dirt tambalan habis" },
+            short = "Dirt habis. Tambah Dirt di tas.",
             "Dirt/block pijakan di inventory habis.",
             "Isi Dirt (atau block bangunan) ke inventory; skrip memakainya sebagai pijakan sementara.",
         },
@@ -29650,68 +29664,81 @@ return (function(...)
                 "siapkan dua petak",
                 "siapkan lantai utuh",
             },
+            short = "Kosongkan tempat menaruh block.",
             "Petak tempat menaruh block tidak kosong atau lantai di bawahnya tidak utuh.",
             "Kosongkan petak target (4 di atas kepala, atau 2 di samping untuk mode otomatis) dan pastikan lantainya utuh.",
         },
         {
             { "pilih block", "pilih seed" },
+            short = "Pilih Block atau Seed dulu.",
             "Block/Seed belum dipilih.",
             "Pilih di daftar pada tab fitur itu; daftar diperbarui setiap kali dibuka.",
         },
         {
             { "kosongkan ruang inventory", "dipecah sesuai kapasitas" },
+            short = "Kosongkan sebagian isi tas.",
             "Inventory penuh untuk item itu.",
             "Simpan atau buang sebagian item supaya ada ruang, lalu nyalakan lagi.",
         },
         {
             { "izin", "akses auto pnb terhalang" },
+            short = "Area ini dikunci pemiliknya.",
             "Area itu dikunci (World Lock/akses) sehingga skrip tidak boleh mengedit.",
             "Pakai di area yang bisa Anda edit atau minta akses ke pemilik lock.",
         },
         {
             { "berpindah baris", "belum kembali ke lantai" },
+            short = "Balik ke posisi PnB.",
             "Karakter keluar dari baris kerja PnB (terdorong, jatuh, atau digerakkan manual).",
             "Kembalikan karakter ke tempat PnB (atau simpan Tempat PnB supaya otomatis ke sana), lalu nyalakan lagi.",
         },
         {
             { "belum terkonfirmasi" },
+            short = "Game lagi lag. Coba lagi.",
             "Respawn atau checkpoint tidak terkonfirmasi game (lag atau menu terbuka).",
             "Tutup menu game, tunggu lag reda, lalu nyalakan lagi.",
         },
         {
             { "15 percobaan gagal" },
+            short = "Lewati rintangannya sendiri.",
             "Rintangan di checkpoint ini belum bisa dilewati otomatis.",
             "Lewati bagian itu manual sampai checkpoint berikutnya, lalu nyalakan lagi.",
         },
         {
             { "checkpoint belum ditemukan", "checkpoint pilihan" },
+            short = "Pilih ulang checkpoint.",
             "Checkpoint pilihan tidak ada di world ini.",
             "Tekan Refresh checkpoint lalu pilih ulang.",
         },
         {
             { "pintu masuk", "ruang di bawah pintu" },
+            short = "Pintu world tertutup atau tidak ada.",
             "Pintu masuk world (White Door) tidak ditemukan atau ruang di sekitarnya tertutup.",
             "Pastikan world punya pintu masuk dan area di bawah/samping pintu tidak tertutup block.",
         },
         {
             { "seed habis", "menunggu stok", "menunggu seed" },
+            short = "Tambah Seed atau Block.",
             "Stok Seed/block habis.",
             "Isi Seed/block ke inventory atau ke petak penyimpanan.",
         },
         {
             { "belum diterima", "belum dikonfirmasi", "belum berubah", "tidak berubah", "dari server" },
+            short = "Game tidak merespons. Coba lagi.",
             "Game/server tidak merespons aksi (lag, block tidak bisa dipecah/ditaruh di situ, atau terhalang).",
             "Coba pukul/taruh block itu manual untuk memastikan bisa; tunggu lag reda lalu nyalakan lagi.",
             scene = true,
         },
         {
             { "luar jangkauan" },
+            short = "Dekatkan karakter.",
             "Target terlalu jauh dari karakter.",
             "Dekatkan karakter ke area kerja, lalu nyalakan lagi.",
             scene = true,
         },
         {
             { "tanaman", "matang" },
+            short = "Tunggu pohonnya matang.",
             "Ada pohon yang belum matang di jalur atau target.",
             "Tunggu pohon matang, atau break pohon itu manual bila ingin lanjut sekarang.",
             scene = true,
@@ -29732,12 +29759,14 @@ return (function(...)
                 "gerakan terhenti",
                 "jalur",
             },
+            short = "Buka jalannya, lalu tekan Mulai.",
             "Jalan menuju tujuan tertutup atau tidak bisa dilewati (block penghalang, lubang/celah, atau tumpukan item).",
             "Buka jalannya secara manual (break block penghalang atau isi lubang dengan block), lalu nyalakan lagi.",
             scene = true,
         },
         {
             { "mendarat" },
+            short = "Tunggu karakter mendarat.",
             "Karakter masih di udara atau jatuh.",
             "Tunggu karakter mendarat; bila tersangkut, gerakkan sedikit secara manual.",
         },
@@ -29827,37 +29856,44 @@ return (function(...)
     -- Short alerts for Rotasi and Plant/Harvest: a colored title and one line of advice.
     -- { text to find, owner (false = any of the two), level, title (false = keep the message), advice }
     features.shortRules = {
-        { "selesai: tidak ada", "plant", "success", "Selesai", "Tidak ada lagi yang bisa dikerjakan." },
-        { "tractor/harvester tidak ada", false, "error", "Tractor tidak ada", "Bawa Tractor atau ubah Mode Harvest." },
-        { "fuel pack habis", false, "error", "Fuel Pack habis", "Isi Fuel Pack atau ubah Mode Harvest." },
-        { "aktifkan auto plant atau", "plant", "warn", "Belum ada pilihan", "Aktifkan Auto Plant atau Auto Harvest." },
-        { "tidak ada petak kosong yang bisa", "plant", "error", "Petak tidak terjangkau", "Buka jalannya, lalu tekan Mulai." },
-        { "matang tetapi tidak ada jalur", "plant", "error", "Pohon tidak terjangkau", "Buka jalannya, lalu tekan Mulai." },
-        { "isi nama world save", "rotation", "warn", "World save belum diisi", "Isi di kartu World save." },
-        { "isi nama world", "rotation", "warn", false, "Isi di kartu World farm." },
+        { "selesai: tidak ada", "plant", "success", "Selesai", "Sudah tidak ada yang bisa dikerjakan." },
+        { "tractor/harvester tidak ada", false, "error", "Tractor tidak ada", "Bawa Tractor, atau ganti Mode Harvest." },
+        { "fuel pack habis", false, "error", "Fuel Pack habis", "Tambah Fuel Pack, atau ganti Mode Harvest." },
+        { "aktifkan auto plant atau", "plant", "warn", "Belum ada pilihan", "Nyalakan Auto Plant atau Auto Harvest." },
+        { "tidak ada petak kosong yang bisa", "plant", "error", "Petak tidak bisa dicapai", "Buka jalannya, lalu tekan Mulai." },
+        { "matang tetapi tidak ada jalur", "plant", "error", "Pohon tidak bisa dicapai", "Buka jalannya, lalu tekan Mulai." },
+        { "isi nama world save", "rotation", "warn", "World Save belum diisi", "Isi World Save." },
+        { "isi nama world", "rotation", "warn", false, "Isi World Farm." },
         { "world duplikat", "rotation", "warn", false, "Hapus nama yang dobel." },
-        { "harus berbeda dari daftar", "rotation", "warn", "World save bentrok", "Pakai world di luar daftar farm." },
-        { "gagal drop", "rotation", "error", "Gagal simpan di world save", "Cek petaknya, lalu tekan Mulai." },
-        { "penuh atau tidak terjangkau", "rotation", "error", "Petak Seed bermasalah", "Kosongkan atau buka jalannya." },
-        { "tidak ada sisi drop aman", "rotation", "error", "Petak drop tidak aman", "Pilih petak lain di world save." },
-        { "petak save pack", "rotation", "warn", "Petak pack belum dipilih", "Pilih di kartu World save." },
-        { "petak simpan seed belum", "rotation", "warn", "Petak save seed belum dipilih", "Pilih di kartu World save." },
-        { "belum diatur di tab", "rotation", "warn", false, "Atur di daftar World farm." },
-        { "belum disimpan di tab", "rotation", "warn", false, "Atur di daftar World farm." },
-        { "simpan posisi pnb", "rotation", "warn", "Posisi PnB belum disimpan", "Atur di daftar World farm." },
-        { "pilih block / seed", "rotation", "warn", "Block/Seed belum dipilih", "Pilih di Pengaturan farm." },
-        { "pilih pack", "rotation", "warn", "Pack belum dipilih", "Pilih di kartu World save." },
-        { "nyalakan auto rejoin", "rotation", "warn", "Auto rejoin mati", "Nyalakan di Config." },
-        { "antrean auto rejoin", "rotation", "error", "Auto rejoin belum siap", "Mulai ulang executor." },
-        { "gagal masuk world", "rotation", "error", "Gagal masuk world", "Coba warp manual, lalu tekan Mulai." },
-        { "gagal tiga kali", "rotation", "error", "Warp gagal", "Coba warp manual, lalu tekan Mulai." },
-        { "masuk world farm dulu", "rotation", "warn", "Di luar world farm", "Warp ke world farm dulu." },
-        { "menunggu harvest tuntas", "rotation", "warn", false, "Cek pohon yang tidak terjangkau." },
-        { "menunggu plant tuntas", "rotation", "warn", false, "Cek petak yang tidak terjangkau." },
-        { "menunggu pnb tuntas", "rotation", "warn", false, "Cek drop yang tidak terambil." },
+        { "harus berbeda dari daftar", "rotation", "warn", "World Save sama dengan farm", "Pakai world lain untuk World Save." },
+        { "gagal drop", "rotation", "error", "Gagal menyimpan", "Cek petak di World Save." },
+        { "penuh atau tidak terjangkau", "rotation", "error", "Petak Seed bermasalah", "Kosongkan petaknya atau buka jalannya." },
+        { "tidak ada sisi drop aman", "rotation", "error", "Petak simpan tidak aman", "Pilih petak lain di World Save." },
+        { "petak save pack", "rotation", "warn", "Petak Pack belum dipilih", "Pilih petak Pack di World Save." },
+        { "petak simpan seed belum", "rotation", "warn", "Petak Seed belum dipilih", "Pilih petak Seed di World Save." },
+        { "belum diatur di tab", "rotation", "warn", false, "Pilih petaknya di World Farm." },
+        { "belum disimpan di tab", "rotation", "warn", false, "Atur posisi PnB di World Farm." },
+        { "simpan posisi pnb", "rotation", "warn", "Posisi PnB belum disimpan", "Atur posisi PnB di World Farm." },
+        { "pilih block / seed", "rotation", "warn", "Block/Seed belum dipilih", "Pilih Block atau Seed dulu." },
+        { "tidak tersedia di toko", "rotation", "warn", "Pack tidak dijual", "Pilih pack lain." },
+        { "pilih pack", "rotation", "warn", "Pack belum dipilih", "Pilih pack dulu." },
+        { "nyalakan auto rejoin", "rotation", "warn", "Auto rejoin mati", "Nyalakan Auto rejoin di menu Config." },
+        { "antrean auto rejoin", "rotation", "error", "Auto rejoin belum siap", "Jalankan ulang skripnya." },
+        { "gagal masuk world", "rotation", "error", "Gagal masuk world", "Masuk sendiri, lalu tekan Mulai." },
+        { "gagal tiga kali", "rotation", "error", "Gagal pindah world", "Pindah sendiri, lalu tekan Mulai." },
+        { "command /warp", "rotation", "error", "Gagal pindah world", "Pindah sendiri, lalu tekan Mulai." },
+        { "masuk world farm dulu", "rotation", "warn", "Belum di world farm", "Masuk ke world farm dulu." },
+        { "daftar world", "rotation", "warn", false, "Maksimal 10 world." },
+        { "nama world", "rotation", "warn", false, "Cek lagi nama world-nya." },
+        { "jumlah world", "rotation", "warn", false, "Pilih 1 sampai 10 world." },
+        { "tunggu menu selesai", "rotation", "warn", "Menu belum siap", "Tunggu sebentar, lalu tekan Mulai." },
+        { "rotasi terkunci", "rotation", "warn", "Rotasi terkunci", "Butuh mode key." },
+        { "menunggu harvest tuntas", "rotation", "warn", false, "Ada pohon yang belum bisa diambil." },
+        { "menunggu plant tuntas", "rotation", "warn", false, "Ada petak yang belum bisa di-Plant." },
+        { "menunggu pnb tuntas", "rotation", "warn", false, "Ada hasil yang belum terambil." },
         { "masuk world", false, "warn", false, "Masuk world, lalu tekan Mulai." },
         { "pilih seed", false, "warn", "Seed belum dipilih", "Pilih Seed dulu." },
-        { "inventory", false, "warn", "Inventory penuh", "Kosongkan sebagian tas." },
+        { "inventory", false, "warn", "Tas penuh", "Kosongkan sebagian isi tas." },
         { "jalur", false, "error", "Jalan tertutup", "Buka jalannya, lalu tekan Mulai." },
     }
     function features.shortAlert(text)
@@ -29900,7 +29936,7 @@ return (function(...)
                             owner = owner,
                             level = (y or I) and "error" or "warn",
                             title = title,
-                            reason = c[2],
+                            reason = c.short or c[2],
                             summary = c[2],
                             action = c[3],
                         }
@@ -30601,7 +30637,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.65"
+            local L = license.tier .. ":4.66"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return
