@@ -1,4 +1,4 @@
--- Nexora UI v4.69
+-- Nexora UI v4.70
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -253,7 +253,7 @@ local farmConfig = ...
             ["Tekan Scan di kartu Scan world"] = "Press Scan in the Scan world card",
             ["Isi semua petak kosong di kotak HL berizin dengan block pilihan."] = "Fills every empty tile in the allowed HL boxes with the chosen block.",
             ["Masuk world.\nPilih Mode scan (Semua, Seed ditanam, Terpasang FG/BG, Melayang, atau Display Box).\nTekan Scan untuk menghitung seluruh pohon/seed tertanam (termasuk jumlah matang & tumbuh), block/background terpasang, item melayang (Gems), dan isi Display Box.\nPakai Filter item untuk mencari nama/ID tertentu, atau tekan Lihat list untuk tabel lengkap per kategori."] = "Enter a world.\nChoose a Scan mode (All, Planted seeds, Placed FG/BG, Floating, or Display Box).\nPress Scan to count planted seeds/trees (with ripe & growing counts), placed blocks/backgrounds, floating items (Gems), and Display Box contents.\nUse Filter item to search by name/ID, or press View list for the full grouped table.",
-            ["Isi satu pesan per baris. Pesan dikirim berurutan.\nSimpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\nPilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle atau F8.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain."] = "Enter one message per line. Messages are sent in order.\nSave a copy to create a template. Changes are saved to the active template.\nChoose a position and interval. Auto Colour cycles through colour codes. Stop with the switch or F8.\n\nSave here locks your position in this world. Enable Auto rejoin in Config to return after rejoining. Clear the position to run alongside other features.",
+            ["Isi satu pesan per baris. Pesan dikirim berurutan.\nSimpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\nPilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain."] = "Enter one message per line. Messages are sent in order.\nSave a copy to create a template. Changes are saved to the active template.\nChoose a position and interval. Auto Colour cycles through colour codes. Stop with the switch.\n\nSave here locks your position in this world. Enable Auto rejoin in Config to return after rejoining. Clear the position to run alongside other features.",
             ["Rotasi farm"] = "Farm rotation",
             Rotasi = "Rotation",
             Profil = "Profile",
@@ -669,7 +669,6 @@ local farmConfig = ...
             ["HTTP tidak tersedia"] = "HTTP unavailable",
             ["Koneksi gagal"] = "Connection failed",
             ["Gagal (HTTP %d)"] = "Failed (HTTP %d)",
-            ["Tombol panik (stop + sembunyikan menu)"] = "Panic key (stop + hide menu)",
             ["Saat pemain lain masuk world"] = "When another player enters the world",
             ["Tidak ada tindakan"] = "Do nothing",
             ["Jeda & lanjut otomatis"] = "Pause & auto-resume",
@@ -697,7 +696,7 @@ local farmConfig = ...
             ["Tunggu karakter mendarat; bila tersangkut, gerakkan sedikit secara manual."] = "Wait for the character to land; move it slightly if stuck.",
             ["Tunggu pohon matang, atau break pohon itu manual bila ingin lanjut sekarang."] = "Wait for the tree to ripen, or break it manually to continue now.",
             ["Tutup inventory dan chat. Bila tetap, drop 1 item secara manual sekali, lalu nyalakan lagi."] = "Close inventory and chat. If this persists, drop one item manually, then restart.",
-            ["Tutup menu game atau geser karakter sedikit secara manual. Bila tetap diam, tekan F8 lalu nyalakan lagi."] = "Close the game menu or move the character slightly. If still stuck, press F8 and restart.",
+            ["Tutup menu game atau geser karakter sedikit secara manual. Bila tetap diam, tekan Stop lalu nyalakan lagi."] = "Close the game menu or move the character slightly. If still stuck, press Stop and restart.",
             ["Tutup menu game, tunggu lag reda, lalu nyalakan lagi."] = "Close the game menu, wait for lag to settle, then restart.",
             ["Tutup menu/inventory/chat; skrip lanjut sendiri."] = "Close the menu/inventory/chat; the script will resume automatically.",
             ["Tombol pukul sedang ditekan manual."] = "The punch button is being held manually.",
@@ -728,7 +727,6 @@ local farmConfig = ...
             ["Berhenti otomatis"] = "Auto stop",
             ["Timer berhenti"] = "Stop timer",
             ["Sensor nama"] = "Hide names",
-            ["Tombol panik"] = "Panic key",
             ["Batas FPS"] = "FPS limit",
             ["Aktivitas terakhir"] = "Last activity",
             ["Status sesi"] = "Session status",
@@ -878,8 +876,6 @@ local farmConfig = ...
             untuk = "for",
             ["semua fitur"] = "all features",
             ["Semua fitur OFF"] = "All features OFF",
-            ["Dihentikan dengan F8"] = "Stopped with F8",
-            ["Dihentikan dengan tombol panik"] = "Stopped with panic key",
             ["Dihentikan. Progres tersimpan."] = "Stopped. Progress saved.",
             ["Auto PnB dihentikan"] = "Auto PnB stopped",
             ["Auto Plant/Harvest dihentikan"] = "Auto Plant/Harvest stopped",
@@ -1009,11 +1005,11 @@ local farmConfig = ...
             ["menunggu pekerjaan berikutnya"] = "waiting for more work",
             ["Berdiri di lantai utuh (atau simpan Tempat PnB).\nPilih block dan mode PnB.\nKosongkan petak target sesuai mode: 2 di kiri, 2 di kanan, atau 3 di atas kepala.\nPilih Peran akun (Break only untuk akun kedua di petak yang sama).\nNyalakan Auto PnB."] = "Stand on a solid floor (or save a PnB position).\nSelect a block and PnB mode.\nClear the target tiles for that mode: 2 on the left, 2 on the right, or 2 above.\nChoose the account role (Break only for a second account on the same tile).\nEnable Auto PnB. It stops when Block stock is exhausted.",
             ["Pilih Seed tanaman.\nAtur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\nNyalakan Auto Plant, Auto Harvest, atau keduanya."] = "Select a crop Seed.\nConfigure Seed/Block Storage: click Select tiles, then tap world tiles.\nEnable Auto Plant, Auto Harvest, or both.\nChoose Storage movement: Automatic, Respawn, or Walk only. The same choice applies to Auto PnB and Auto Rotation.",
-            ["Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode Harvest, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop atau F8 untuk berhenti dan Mulai untuk melanjutkan."] = "Open Farm settings. Select a block or seed from your backpack, a harvest mode and a PnB mode.\nAdd up to 10 farm worlds and set the number of active worlds.\nSet seed and block storage tiles and the PnB position in each world.\nPress Start. Press Stop or F8 to pause and Start to resume.",
+            ["Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode Harvest, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop untuk berhenti dan Mulai untuk melanjutkan."] = "Open Farm settings. Select a block or seed from your backpack, a harvest mode and a PnB mode.\nAdd up to 10 farm worlds and set the number of active worlds.\nSet seed and block storage tiles and the PnB position in each world.\nPress Start. Press Stop to pause and Start to resume.",
             ["Pilih desain farm, mulai dari bawah/atas, dan block bangunan (desain Dirt + platform: pilih juga Jenis platform).\n(Opsional) atur Penyimpanan Seed/Block: tekan Pilih petak, lalu ketuk petak di world.\n(Opsional) tekan Lihat rute Dirt Farm.\nNyalakan Build Dirt Farm.\n\nProgres tersimpan otomatis dan bisa dilanjutkan setelah relog."] = "Select a farm design, starting direction and building block (for Dirt + platform, also select a platform type).\nOptionally configure Seed/Block Storage: click Select tiles, then tap world tiles.\nOptionally click View Dirt Farm route.\nEnable Build Dirt Farm.\n\nProgress is saved automatically and can resume after rejoining.",
             ["Masuk world yang bisa diedit.\nBawa Dirt untuk pijakan sementara.\nAtur Penyimpanan: tekan Pilih petak, lalu ketuk petak di world.\nTekan Cek world, lalu nyalakan Clear World.\n\nNyalakan lagi setelah berhenti untuk lanjut. Aktifkan Next World untuk meneruskan putaran; penyimpanan disiapkan dekat pintu tiap world."] = "Enter a world you can edit.\nCarry Dirt for temporary footholds.\nConfigure Storage: click Select tiles, then tap world tiles.\nClick Check world, then enable Clear World.\n\nRestart after stopping to resume. Enable Next World to continue the round; storage is prepared near each world entrance.",
             ["Masuk world kerja dan berdiri di jalur antar kotak.\nDi HL pengecualian tekan Pilih HL, ketuk HL/SL akses masuk yang harus dilewati, lalu Selesai. Pilihan tersimpan per world.\nPilih Mode kerja: Teratur menyapu per baris; Acak maju sedikit melewati kolom block lalu mundur sambil break, diselingi gerak biasa. Dua tile atas-bawah memakai pola gerak yang sama selama lantainya aman. Keduanya menyelesaikan baris saat ini sebelum pindah.\nPastikan area kerja mengizinkan akunmu untuk break, lalu nyalakan Auto Kerja.\n\nTanpa pengecualian, semua area HL/SL berizin dikerjakan. Setelah selesai, Auto Kerja menunggu block baru."] = "Enter the work world and stand in a path between boxes.\nUnder Excluded HL, click Select HL, tap the HL/SL areas to skip, then Done. Selections are saved per world.\nChoose Ordered for row sweeps, or Random to step past block columns then break while backing up. Upper/lower tiles share movement while the floor is safe. Both modes finish the current row before moving on.\nCheck native break permissions, then enable Auto Work.\n\nWithout exclusions, all permitted HL/SL areas are processed. Once finished, Auto Work waits for new blocks.",
-            ["Nyalakan opsi yang diperlukan; pilihan tersimpan.\nPemain lain: pilih tindakan dan aktifkan kategori pemicunya. Kategori OFF diabaikan. Jeda berakhir setelah semua pemain yang dipantau pergi.\nTimer berhenti dihitung sejak sebuah fitur dinyalakan; 0 = mati.\nTombol panik menghentikan semua fitur dan menyembunyikan menu; tekan lagi untuk menampilkannya."] = "Enable the options you need; choices are saved.\nOther players: choose an action and enable the roles that trigger it. Disabled roles are ignored. Pauses end once all monitored players leave.\nThe stop timer starts when a feature starts; 0 disables it.\nThe panic key stops all features and hides the menu; press it again to show the menu.",
+            ["Nyalakan opsi yang diperlukan; pilihan tersimpan.\nPemain lain: pilih tindakan dan aktifkan kategori pemicunya. Kategori OFF diabaikan. Jeda berakhir setelah semua pemain yang dipantau pergi.\nTimer berhenti dihitung sejak sebuah fitur dinyalakan; 0 = mati."] = "Enable the options you need; choices are saved.\nOther players: choose an action and enable the roles that trigger it. Disabled roles are ignored. Pauses end once all monitored players leave.\nThe stop timer starts when a feature starts; 0 disables it.",
             ["Membangun farm bertingkat dari block pilihan (bawaan Dirt): gali lantai bawah sampai bedrock, lalu bangun lantai atas. Saat block habis, skrip tanam/panen Seed block itu dulu lalu lanjut."] = "Build a farm using your selected block (Dirt by default): dig lower floors to bedrock, then build upper floors. When Blocks run out, plant/harvest their Seeds before continuing.",
             ["Menghancurkan semua block depan + background dari baris teratas ke bawah sambil berjalan; Lava di pijakan ditambal Dirt. Tidak menyentuh bedrock, pintu, lock, block khusus dan area tanpa izin."] = "Break foreground and background blocks from top to bottom while walking. Cover Lava footholds with Dirt. Bedrock, doors, locks, special blocks, and areas without permission are preserved.",
             ["Memecahkan block depan dan background dalam area HL/SL yang mengizinkan break, termasuk Vent. Tandai HL akses masuk sebagai pengecualian agar seluruh areanya dilewati. Lock tetap dilindungi."] = "Break foreground/background blocks in HL/SL areas with native break permission, including Vent. Exclude entrance HL areas to skip their coverage. Locks stay protected.",
@@ -1886,7 +1882,7 @@ local farmConfig = ...
                 locked = uiOptions.rotationLocked,
                 off = "OFF. Isi daftar world, pilih Seed dan jumlah world.",
                 about = "Harvest seluruh farm, kumpulkan hasil, PnB sampai Block habis, Plant lagi, lalu lanjut ke world berikutnya. Setelah world terakhir, ulang dari world pertama.",
-                howto = "Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode Harvest, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop atau F8 untuk berhenti dan Mulai untuk melanjutkan.",
+                howto = "Buka Pengaturan farm. Pilih block atau seed yang ada di tas, mode Harvest, dan mode PnB.\nTambahkan hingga 10 world di World farm, lalu pilih jumlah world aktif.\nAtur petak penyimpanan seed dan block serta posisi PnB di setiap world.\nTekan Mulai. Tekan Stop untuk berhenti dan Mulai untuk melanjutkan.",
             },
             {
                 tab = "Build Dirt Farm",
@@ -1998,7 +1994,7 @@ local farmConfig = ...
                 tools = "Alat",
                 plain = true,
                 off = "",
-                howto = "Isi satu pesan per baris. Pesan dikirim berurutan.\nSimpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\nPilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle atau F8.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain.",
+                howto = "Isi satu pesan per baris. Pesan dikirim berurutan.\nSimpan salinan untuk membuat template. Perubahan disimpan ke template aktif.\nPilih posisi dan interval. Auto Colour menambahkan kode warna bergantian. Matikan lewat toggle.\n\nSimpan di sini mengunci posisi di world ini. Aktifkan Auto rejoin di Config untuk kembali setelah rejoin. Hapus posisi untuk berjalan bersama fitur lain.",
             },
             {
                 tab = "Misc",
@@ -2008,7 +2004,7 @@ local farmConfig = ...
                 tools = "Alat",
                 plain = true,
                 off = "",
-                howto = "Nyalakan opsi yang diperlukan; pilihan tersimpan.\nPemain lain: pilih tindakan dan aktifkan kategori pemicunya. Kategori OFF diabaikan. Jeda berakhir setelah semua pemain yang dipantau pergi.\nTimer berhenti dihitung sejak sebuah fitur dinyalakan; 0 = mati.\nTombol panik menghentikan semua fitur dan menyembunyikan menu; tekan lagi untuk menampilkannya.",
+                howto = "Nyalakan opsi yang diperlukan; pilihan tersimpan.\nPemain lain: pilih tindakan dan aktifkan kategori pemicunya. Kategori OFF diabaikan. Jeda berakhir setelah semua pemain yang dipantau pergi.\nTimer berhenti dihitung sejak sebuah fitur dinyalakan; 0 = mati.",
             },
         }
         local nE, eE, mE, oE, gE, NE = {}, {}, {}, {}, {}, {}
@@ -2838,29 +2834,9 @@ local farmConfig = ...
             uiResources.clearBar.note.Text = "Tekan Cek world atau nyalakan Clear World."
         end
         local bE = M(J, "Siap", 12, true)
-        bE.Position, bE.Size = UDim2.new(0, 18, 1, -35), UDim2.new(1, b and -270 or -36, 0, 35)
+        bE.Position, bE.Size = UDim2.new(0, 18, 1, -35), UDim2.new(1, -36, 0, 35)
         bE.TextTruncate = Enum.TextTruncate.AtEnd
         uiResources.layout.footerStatus = bE
-        if b then
-            local L = h(J, UDim2.fromOffset(236, 35), UDim2.new(1, -250, 1, -35))
-            uiResources.layout.hints = L
-            R("UIListLayout", L, {
-                FillDirection = Enum.FillDirection.Horizontal,
-                HorizontalAlignment = Enum.HorizontalAlignment.Right,
-                VerticalAlignment = Enum.VerticalAlignment.Center,
-                Padding = UDim.new(0, 6),
-                SortOrder = Enum.SortOrder.LayoutOrder,
-            })
-            for y, I in ipairs({ "Right Ctrl", "menu", "F8", "stop semua" }) do
-                local E = M(L, I, 11, y % 2 == 0)
-                E.AutomaticSize, E.Size, E.LayoutOrder = Enum.AutomaticSize.X, UDim2.fromOffset(0, 20), y
-                if y % 2 == 1 then
-                    E.BackgroundTransparency, E.BackgroundColor3, E.Font = 0, theme.track, i.bold
-                    Z(E, 4)
-                    R("UIPadding", E, { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
-                end
-            end
-        end
         local KE = P(l, "")
         KE.Name, KE.Position, KE.Size, KE.Visible =
             "Restore", UDim2.new(0, 14, 1, -64), UDim2.fromOffset(280, 36), false
@@ -3614,11 +3590,6 @@ local farmConfig = ...
                 window:SelectTab(y.tab)
             end)
         end
-        Q(uiInputService.InputBegan, function(L, y)
-            if not y and L.KeyCode == Enum.KeyCode.RightControl then
-                window:SetVisible(not J.Visible)
-            end
-        end)
         do
             local L = j(fE, J)
             L.constrain = function()
@@ -3984,9 +3955,6 @@ local farmConfig = ...
                 return c[1]
             end
             local e = E and c or z
-            if E and not b then
-                y = (string.gsub(y, "%s*%(F8%)", ""))
-            end
             local m = P(e, y)
             m.Size, m.LayoutOrder = UDim2.new(1, 0, 0, E and 36 or 34), #e:GetChildren() + 10
             e.Visible = true
@@ -5509,9 +5477,6 @@ local farmConfig = ...
                 o(IE, { Position = UDim2.new(1, -87, 0, 13), BackgroundTransparency = 1 })
                 o(EE, { Position = UDim2.new(1, -129, 0, 13), BackgroundTransparency = 1 })
                 o(y.bottom, { Visible = false })
-                if y.hints then
-                    o(y.hints, { Visible = false })
-                end
                 o(bE, {
                     Visible = false,
                     BackgroundTransparency = 0,
@@ -6064,7 +6029,6 @@ local farmConfig = ...
                                 window:Translate("Perangkat")
                                     .. ("  ·  " .. (p.device and p.device.Text or "—")),
                                 "Executor  ·  " .. tostring(p.executor or "—"),
-                                "Right Ctrl  ·  Menu     F8  ·  Stop",
                             }, "\n")
                         )
                     end)
@@ -7098,9 +7062,6 @@ local farmConfig = ...
                 if c == "Pilih Block / Seed" then c = "Block dan seed" end
                 if c == "Pilih Seed (tanam & panen)" then
                     c = "Pilih seed"
-                end
-                if c == "Tombol panik (stop + sembunyikan menu)" then
-                    c = "Tombol panik"
                 end
                 local k = 1 - p
                 o(I, { Size = UDim2.new(1, 0, 0, E) })

@@ -65,6 +65,12 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Sumber: baris terakhir status Rotasi (`features.rotationRunStats` di nexora.lua), dibaca `uiResources.runStats["Auto Rotasi"]`.
 - Gems dan Harvest dijumlah dari semua world farm di putaran berjalan (`worldReports`), jadi mulai dari nol tiap putaran baru.
 
+## v4.70 — Stop dan resume Rotasi serta Plant/Harvest (belum dicek di Roblox)
+- Stop di halaman atau Profile membatalkan jeda pemain dan percobaan rejoin. Catatan resume ditandai berhenti walaupun karakter sudah keluar world. Progres Rotasi tetap tersimpan untuk Mulai berikutnya.
+- Saat menunggu masuk kembali setelah pindah server, tombol Stop tetap tersedia. Tanpa Stop, sesi aktif masih bisa lanjut otomatis.
+- Hapus shortcut global F8, Right Ctrl, tombol panik beserta pengaturan dan petunjuknya. Esc untuk menutup dialog tetap ada.
+- Tes simulasi dengan `python3 tests/farm_stop.py <path luau>` dan `python3 tests/ui_contract.py --luau <path luau>` lulus memakai Luau WASM. Uji di Roblox masih diperlukan untuk teleport dan persistensi file akun di perangkat.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

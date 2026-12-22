@@ -1,4 +1,4 @@
--- SeinHub v4.69 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.70 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.69", url}) do
+        for _, path in ipairs({url .. "?v=4.70", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.69")
+    print("[Nexora] Memuat v4.70")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3181,6 +3181,7 @@ return (function(...)
             end
         end
         if not E and (not p and not state.kerjaChainKeep) then
+            state.pendingFarmResume = nil
             state.stopSerial = (state.stopSerial or 0) + 1
             if not state.visitorPausing and state.visitorPaused then
                 state.visitorPaused = nil
@@ -3266,9 +3267,22 @@ return (function(...)
     end
     state.stop = QE
 
+    -- Explicit Stop cancels pending work even when the player has already left
+    -- the world. Internal phase changes and automatic pauses still use QE.
+    function state.manualStop(message)
+        local farm = state.rotation or state.mode == "plant" or state.pendingFarmResume
+            or state.owner == "plant" or state.owner == "rotation"
+        state.manualStopId = (state.manualStopId or 0) + 1
+        state.visitorPaused = nil
+        QE(message)
+        if farm and state.cancelFarmResume then
+            state.cancelFarmResume()
+        end
+    end
+
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.69",
+        version = "v4.70",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -3356,7 +3370,7 @@ return (function(...)
         state.message = L
         hubUI:Notify(L)
     end
-    hubUI:Button("STOP  (F8)", function()
+    hubUI:Button("Stop", function()
         QE("Dihentikan. Progres tersimpan.")
     end, true)
     local function FE()
@@ -8891,8 +8905,10 @@ return (function(...)
             end
             local y = L
             local I = y and state.rotationData.seed or state.plantSeed
+            local stopId = state.manualStopId
             state.owner = "plant"
             EE()
+            if state.manualStopId ~= stopId then return end
             if y and state.rotation ~= y then
                 return
             end
@@ -12759,6 +12775,7 @@ return (function(...)
             return tostring(L or "harvest")
         end
         function features.startRotation()
+            local stopId = state.manualStopId
             -- A failed check is reported under this feature, even on the first press.
             if not state.mode then
                 state.owner = "rotation"
@@ -12837,6 +12854,7 @@ return (function(...)
             elseif n.phase == "pack-drop" then
                 n.phase, n.packReturnPhase = "harvest", nil
             end
+            if state.manualStopId ~= stopId then return end
             QE("Menyiapkan Auto Rotasi")
             n.paused = false
             state.rotation = { since = os.clock() }
@@ -23439,7 +23457,7 @@ return (function(...)
             end),
         },
     })
-    hubUI:Button("STOP  (F8)", function()
+    hubUI:Button("Stop", function()
         QE("Auto PnB dihentikan")
     end, true, "Auto PnB")
     bE = hubUI:Toggle(
@@ -23783,7 +23801,7 @@ return (function(...)
         end),
         "Clear World"
     )
-    hubUI:Button("STOP  (F8)", function()
+    hubUI:Button("Stop", function()
         QE("Clear World dihentikan; mulai lagi untuk melanjutkan")
     end, true, "Clear World")
     do
@@ -24222,7 +24240,7 @@ return (function(...)
                 end
             end
             features.kerjaWorldsRefresh()
-            hubUI:Button("STOP  (F8)", function()
+            hubUI:Button("Stop", function()
                 QE("Auto Kerja dihentikan")
             end, true, "Auto Kerja")
             hubUI:Button(
@@ -24486,7 +24504,7 @@ return (function(...)
                 end),
                 L
             )
-            hubUI:Button("STOP  (F8)", function()
+            hubUI:Button("Stop", function()
                 QE("Auto Drop dihentikan")
             end, true, L)
         end
@@ -24953,7 +24971,7 @@ return (function(...)
                 end),
                 L
             )
-            hubUI:Button("STOP  (F8)", function()
+            hubUI:Button("Stop", function()
                 QE(p("Auto Fishing dihentikan", "Auto Fishing stopped"))
             end, true, L)
         end
@@ -25180,7 +25198,7 @@ return (function(...)
                 end),
                 L
             )
-            hubUI:Button("STOP  (F8)", function()
+            hubUI:Button("Stop", function()
                 QE("Auto Surg dihentikan")
             end, true, L)
         end
@@ -25517,14 +25535,6 @@ return (function(...)
             qo(os.clock())
         end
     end
-    local inputConnection = userInputService.InputBegan:Connect(function(L, y)
-        if not y and L.KeyCode == Enum.KeyCode.F8 then
-            QE("Dihentikan dengan F8")
-            if state.spamToggle and state.spamToggle.Value then
-                state.spamToggle:Set(false)
-            end
-        end
-    end)
     do
         local L = {
             card = hubUI:Card("Profil", "Dashboard", "left"),
@@ -25560,7 +25570,7 @@ return (function(...)
                 L.session
             )
             L.stop = function()
-                QE("Dihentikan dari Mini HUD")
+                state.manualStop("Dihentikan dari Mini HUD")
                 if state.spamToggle and state.spamToggle.Value then
                     state.spamToggle:Set(false)
                 end
@@ -25844,29 +25854,6 @@ return (function(...)
             state.stopAfter = L
             state.saveSetting("StopAfter", L)
         end, "Misc", k.halt)
-        state.panicKey = L("PanicKey", "off")
-        if userInputService.KeyboardEnabled ~= false then
-            hubUI:Dropdown(
-                "Tombol panik (stop + sembunyikan menu)",
-                {
-                    { value = "off", label = "Mati" },
-                    { value = "End", label = "End" },
-                    { value = "Delete", label = "Delete" },
-                    { value = "Insert", label = "Insert" },
-                    { value = "Home", label = "Home" },
-                    { value = "PageDown", label = "Page Down" },
-                    { value = "F6", label = "F6" },
-                    { value = "F7", label = "F7" },
-                },
-                state.panicKey,
-                function(L)
-                    state.panicKey = L
-                    state.saveSetting("PanicKey", L)
-                end,
-                "Misc",
-                k.halt
-            )
-        end
         do
             local function L()
                 local L = "Growscan"
@@ -27010,16 +26997,6 @@ return (function(...)
             end
             L()
         end
-        local n = userInputService.InputBegan:Connect(function(L, y)
-            if y or state.panicKey == "off" or L.KeyCode.Name ~= state.panicKey then
-                return
-            end
-            local I = not hubUI.hidden
-            if I then
-                QE("Dihentikan dengan tombol panik")
-            end
-            hubUI:SetHidden(I)
-        end)
         function features.visitorEntryInfo(L, y)
             if type(L) == "table" then
                 local I = tonumber(L.userId or L.UserId or L[1])
@@ -27269,7 +27246,9 @@ return (function(...)
                             or "Menunggu lemparan sebelumnya selesai"
                     elseif I >= (y.nextResumeAt or 0) then
                         state.visitorPaused = nil
+                        local stopId = state.manualStopId
                         local L, E = features.visitorResume(y)
+                        if state.manualStopId ~= stopId then return end
                         if L then
                             hubUI:Notify("Lanjut otomatis: " .. y.label)
                         else
@@ -27343,7 +27322,6 @@ return (function(...)
         state.miscCleanup = function()
             p(false)
             c(false)
-            n:Disconnect()
         end
     end
     do
@@ -28675,7 +28653,6 @@ return (function(...)
         if state.nameCensor then
             state.nameCensor(false, true)
         end
-        inputConnection:Disconnect()
         if state.miscCleanup then
             state.miscCleanup()
         end
@@ -28703,7 +28680,6 @@ return (function(...)
         if state.nameCensor then
             state.nameCensor(false, true)
         end
-        inputConnection:Disconnect()
         if state.miscCleanup then
             state.miscCleanup()
         end
@@ -29022,8 +28998,8 @@ return (function(...)
                 end
             end
         end
-        hubUI:Button("STOP  (F8)", function()
-            QE("Auto Plant/Harvest dihentikan")
+        hubUI:Button("Stop", function()
+            state.manualStop("Auto Plant/Harvest dihentikan")
         end, true, "Auto Plant/Harvest")
         local function apply(L, y, I)
                 if state.rotation then
@@ -29079,10 +29055,11 @@ return (function(...)
             end)
         end
         function features.plantRun()
+            local stopId = state.manualStopId
             if state.plantWant then
                 apply("plantOn", "Auto Plant", true)
             end
-            if state.harvestWant then
+            if state.harvestWant and state.manualStopId == stopId then
                 apply("harvestOn", "Auto Harvest", true)
             end
         end
@@ -29170,15 +29147,15 @@ return (function(...)
                             if L then
                                 features.startRotation()
                             else
-                                QE("Auto Rotasi dihentikan; progres tersimpan")
+                                state.manualStop("Auto Rotasi dihentikan; progres tersimpan")
                             end
                         end),
                         y,
                         nil,
                         "Harvest > Collect > PnB > Plant > world berikutnya"
                     )
-                    hubUI:Button("STOP  (F8)", function()
-                        QE("Auto Rotasi dihentikan; progres tersimpan")
+                    hubUI:Button("Stop", function()
+                        state.manualStop("Auto Rotasi dihentikan; progres tersimpan")
                     end, true, y)
                     local k = hubUI:Card("Pengaturan PnB", y, "right")
                     table.insert(
@@ -30052,7 +30029,7 @@ return (function(...)
                 reason = L
                     or "Tombol jalan ditekan tetapi posisi karakter tidak berubah (tersangkut di sudut, lag, atau menu game terbuka).",
                 solution = y
-                    or "Tutup menu game atau geser karakter sedikit secara manual. Bila tetap diam, tekan F8 lalu nyalakan lagi.",
+                    or "Tutup menu game atau geser karakter sedikit secara manual. Bila tetap diam, tekan Stop lalu nyalakan lagi.",
                 summary = "Karakter tidak bergerak saat fitur berjalan.",
                 action = "Tutup menu game atau geser karakter sedikit secara manual.",
             }
@@ -30079,6 +30056,9 @@ return (function(...)
     end
 
     local function statusCode()
+        if state.pendingFarmResume and not state.mode then
+            return "wait"
+        end
         if state.failed then
             return "error"
         end
@@ -30122,7 +30102,7 @@ return (function(...)
                     )
                 or ("Ada pemain: " .. tostring(L.who or "-"))
             return string.format(
-                "Dijeda otomatis di %s\nFitur: %s · %s\nTekan STOP / F8 untuk membatalkan lanjut otomatis",
+                "Dijeda otomatis di %s\nFitur: %s · %s\nTekan Stop untuk membatalkan lanjut otomatis",
                 tostring(L.world or "?"),
                 tostring(L.label or "-"),
                 I
@@ -30684,7 +30664,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.69"
+            local L = license.tier .. ":4.70"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return
@@ -30797,6 +30777,15 @@ return (function(...)
             end
             setthreadidentity(threadIdentity)
         end
+        function state.cancelFarmResume()
+            local record = L()
+            if record and (record.mode == "plant" or record.mode == "rotation") and not record.stopped then
+                record.stopped = true
+                if not I(record) then
+                    hubUI:Notify("Gagal menyimpan Stop. Periksa penyimpanan akun.")
+                end
+            end
+        end
         state.markResumeStopped = function(y)
             if not state.boundWorld then
                 return
@@ -30883,13 +30872,14 @@ return (function(...)
             if not E(L()) then
                 return
             end
+            local stopId = state.manualStopId
             state.kickRejoin = true
             pcall(state.queueTeleport)
             task.spawn(function()
                 setthreadidentity(threadIdentity)
                 local L = game:GetService("TeleportService")
                 for y = 1, 8, 1 do
-                    if state.alive == false then
+                    if state.alive == false or state.manualStopId ~= stopId then
                         break
                     end
                     pcall(function()
@@ -31004,6 +30994,10 @@ return (function(...)
                 y.tries = (tonumber(y.tries) or 0) + 1
                 I(y)
                 local L = state.stopSerial
+                if y.mode == "rotation" or y.mode == "plant" then
+                    state.pendingFarmResume = y
+                    state.owner = y.mode
+                end
                 task.spawn(function()
                     setthreadidentity(threadIdentity)
                     local I = y.world
@@ -31031,7 +31025,9 @@ return (function(...)
                         task.wait(0.5)
                     end
                     setthreadidentity(threadIdentity)
+                    if state.stopSerial ~= L then return end
                     if state.mode or not (inWorld() and world.name == I) then
+                        state.pendingFarmResume = nil
                         if not state.mode then
                             hubUI:Notify("Gagal masuk lagi ke " .. (I .. "; nyalakan fitur secara manual"))
                         end
@@ -31051,6 +31047,7 @@ return (function(...)
                         if state.bindControls then
                             pcall(state.bindControls)
                         end
+                        if state.stopSerial ~= L then return end
                         if y.mode == "spam" then
                             if state.stopSerial ~= L or not state.spamSpot or state.spamSpot.world ~= I then
                                 break
@@ -31068,7 +31065,12 @@ return (function(...)
                             end
                         elseif y.mode == "rotation" then
                             if not state.rotationData.paused then
-                                features.startRotation()
+                                local ok, err = pcall(features.startRotation)
+                                if not ok then
+                                    state.pendingFarmResume = nil
+                                    hubUI:Notify("Gagal: " .. formatNumber(err), "rotation")
+                                    return
+                                end
                             else
                                 break
                             end
@@ -31086,7 +31088,12 @@ return (function(...)
                             if y.harvestOn and wE then
                                 wE:Set(true)
                             end
-                            features.plantRun()
+                            local ok, err = pcall(features.plantRun)
+                            if not ok then
+                                state.pendingFarmResume = nil
+                                hubUI:Notify("Gagal: " .. formatNumber(err), "plant")
+                                return
+                            end
                         elseif y.mode == "move" and features.moveStart then
                             features.moveStart(true)
                             if state.moveToggle then
@@ -31111,6 +31118,8 @@ return (function(...)
                         task.wait(3)
                         setthreadidentity(threadIdentity)
                     end
+                    if state.pendingFarmResume == y then state.pendingFarmResume = nil end
+                    if not state.mode and state.stopSerial ~= L then return end
                     hubUI:Notify(
                         state.mode and ("Lanjut otomatis di " .. (I .. " setelah pindah server"))
                             or "Fitur tidak bisa dilanjutkan otomatis"
