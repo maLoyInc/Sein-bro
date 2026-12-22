@@ -1,4 +1,4 @@
--- SeinHub v4.54 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.55 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1360,6 +1360,7 @@ return (function(...)
         local groups = {
             stats="stats", playerstats="stats", leaderstats="stats", data="stats",
             playerdata="stats", profile="stats", progression="stats", level="level",
+            profileui="stats", playerprofile="stats", levelui="level", xpbar="xp",
             leveldata="level", levelinfo="level", xp="xp", exp="xp", experience="xp", xpdata="xp",
         }
         local function key(name)
@@ -1403,8 +1404,12 @@ return (function(...)
         local function readTable(stats, source, group, depth)
             local part = {}
             for name, value in next, source do
-                if type(name) == "string" and type(value) == "number" then
+                if type(name) ~= "string" then continue end
+                if type(value) == "number" then
                     put(part, key(name), value, group)
+                elseif typeof(value) == "Instance" and fields[key(name)]
+                    and (value:IsA("IntValue") or value:IsA("NumberValue")) then
+                    put(part, key(name), value.Value, group)
                 end
             end
             if not merge(stats, part) or complete(stats) or depth == 0 then return end
@@ -1418,12 +1423,22 @@ return (function(...)
                 end
             end
         end
-        local function readInstance(stats, source, group, depth)
+        -- Some clients attach numeric state to the native profile or XP bar.
+        -- Inspect named containers only, never character sprites or chat rows.
+        local panels = {
+            gamegui="stats", hud="stats", main="stats", playerhud="stats", playerinfo="stats",
+            profilepanel="stats", playerpanel="stats", profilemenu="stats", myprofile="stats",
+            levelbar="xp", experiencebar="xp", expbar="xp", xpprogress="xp",
+        }
+        local function readInstance(stats, node, group, depth, panelOwner)
+            local attributes = node:GetAttributes()
+            local owner = attributes.UserId or attributes.PlayerUserId
+            if panelOwner and owner and owner ~= panelOwner.UserId then return end
             local part = {}
-            for name, value in pairs(source:GetAttributes()) do
+            for name, value in pairs(attributes) do
                 put(part, key(name), value, group)
             end
-            local children = source:GetChildren()
+            local children = node:GetChildren()
             for _, child in ipairs(children) do
                 if child:IsA("IntValue") or child:IsA("NumberValue") then
                     put(part, key(child.Name), child.Value, group)
@@ -1431,10 +1446,15 @@ return (function(...)
             end
             if not merge(stats, part) or complete(stats) or depth == 0 then return end
             for _, child in ipairs(children) do
-                local childGroup = groups[key(child.Name)]
-                if childGroup then
-                    readInstance(stats, child, childGroup, depth - 1)
+                local name = key(child.Name)
+                local kind = groups[name] or (panelOwner and panels[name])
+                if kind then
+                    readInstance(stats, child, kind, depth - 1, panelOwner)
                     if complete(stats) then return end
+                elseif panelOwner and group == "xp" and (name == "fill" or name == "progress" or name == "bar")
+                    and child:IsA("GuiObject") and child.Size.X.Offset == 0 then
+                    local fraction = child.Size.X.Scale
+                    if fraction >= 0 and fraction <= 1 then stats.fraction = fraction end
                 end
             end
         end
@@ -1443,28 +1463,50 @@ return (function(...)
             -- Stay out of other players, item definitions and world tile arrays.
             local stats = {}
             readTable(stats, bindings, nil, 3)
-            for _, name in ipairs({"player", "me", "inv", "invUI"}) do
+            for _, name in ipairs({"player", "me", "localPlayer", "character", "hud", "inv", "invUI"}) do
                 if complete(stats) then break end
                 local source = rawget(bindings, name)
                 if type(source) == "table" then readTable(stats, source, nil, 2) end
             end
             if not complete(stats) then readInstance(stats, player, nil, 3) end
+            if not complete(stats) and player.Character then
+                readInstance(stats, player.Character, nil, 2)
+            end
             local world = rawget(bindings, "world")
             if not complete(stats) and type(world) == "table" then
                 local fallback = {}
                 readTable(fallback, world, nil, 2)
                 if fallback.current or fallback.target then merge(stats, fallback) end
             end
-            return stats.level, stats.current, stats.target
+            local direct = complete(stats)
+            if not direct then
+                local gui = player:FindFirstChildOfClass("PlayerGui")
+                if gui then
+                    for _, screen in ipairs(gui:GetChildren()) do
+                        local name = key(screen.Name)
+                        if panels[name] or name == "profile" then
+                            readInstance(stats, screen, "stats", 5, player)
+                            if complete(stats) then break end
+                        end
+                    end
+                end
+            end
+            local source = direct and "data" or complete(stats) and "panel" or stats.fraction and "bar"
+            return stats.level, stats.current, stats.target, stats.fraction, source
         end
     end
 
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
-        local ok, source = pcall(function() return game:HttpGet(url) end)
-        assert(ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v", "Nexora: gagal memuat ui.lua")
-        local chunk, err = loadstring(source, "@ui.lua")
-        assert(chunk, "Nexora ui.lua: " .. tostring(err))
+        local chunk, err
+        for _, path in ipairs({url .. "?v=4.55.1", url}) do
+            local ok, source = pcall(function() return game:HttpGet(path) end)
+            if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
+                chunk, err = loadstring(source, "@ui.lua")
+                if chunk then break end
+            end
+        end
+        assert(chunk, "Nexora ui.lua: " .. tostring(err or "gagal memuat modul UI"))
         local build = chunk(farmConfig)
         assert(type(build) == "function", "Nexora: modul UI tidak valid")
         return build(options)
@@ -1506,7 +1548,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.54")
+    print("[Nexora] Memuat v4.55")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3149,7 +3191,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.54",
+        version = "v4.55",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -30364,7 +30406,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.54"
+            local L = license.tier .. ":4.55"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return

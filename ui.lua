@@ -1,4 +1,4 @@
--- Nexora UI v4.54
+-- Nexora UI v4.55
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -4935,19 +4935,40 @@ local farmConfig = ...
                 local frames, sampledAt, nextXP = 0, os.clock(), 0
                 -- The launcher owns the data. Keep the whole read together so
                 -- the ring cannot use the previous level's target after a reset.
+                local lastPanel
                 local function sampleXP(now)
                     if not I.readXP or now < nextXP then return end
                     nextXP = now + .25
-                    local ok, level, current, target = pcall(I.readXP)
-                    if not ok then return end
-                    if level == I.level and current == I.xp and target == I.xpTarget then return end
+                    local ok, level, current, target, fraction, source = pcall(I.readXP)
+                    if not ok then
+                        I.xpReadError = true
+                        return
+                    end
+                    I.xpReadError = false
+                    -- The game may destroy its profile panel when closed. Keep
+                    -- the last confirmed values until newer data arrives.
+                    if source == "panel" then
+                        lastPanel = {level, current, target}
+                    elseif lastPanel then
+                        if source == "data" or (level and level ~= lastPanel[1])
+                            or (current and current ~= lastPanel[2]) or (target and target ~= lastPanel[3])
+                            or (fraction and math.abs(fraction - lastPanel[2]/lastPanel[3]) > .005) then
+                            lastPanel = nil
+                        else
+                            level, current, target = table.unpack(lastPanel)
+                            source = "saved"
+                        end
+                    end
+                    if level == I.level and current == I.xp and target == I.xpTarget
+                        and fraction == I.xpFraction and source == I.xpSource then return end
                     I.level, I.xp, I.xpTarget = level, current, target
+                    I.xpFraction, I.xpSource = fraction, source
                     return true
                 end
                 Q(game:GetService("RunService").RenderStepped, function()
                     frames += 1
                     if y.home and window.activeTab == "Dashboard" and J.Visible and sampleXP(os.clock()) then
-                        y.renderXP(I.level, I.xp, I.xpTarget)
+                        y.renderXP(I.level, I.xp, I.xpTarget, I.xpFraction)
                     end
                 end)
                 -- UpdateHome is also called on resize. Keep the FPS sampling interval independent.
@@ -5667,14 +5688,19 @@ local farmConfig = ...
                     percent.Position = UDim2.new(0,mid,.5,radius)
                     amount.Position, amount.Size = UDim2.new(0,textLeft,.5,40), UDim2.fromOffset(width,21)
                 end
-                function y.renderXP(lv, current, target)
+                function y.renderXP(lv, current, target, fraction)
+                    -- Numeric amounts take precedence over a bar mid-animation.
                     local ratio = current and target and target > 0 and math.clamp(current / target, 0, 1)
+                        or fraction
                     local angle = (ratio or 0) * 360
                     rightClip.Visible, leftClip.Visible = angle > 0, angle > 180
                     first.Rotation, second.Rotation = math.min(angle, 180), math.max(angle, 180)
                     level.Text = "LV. " .. (lv and tostring(lv) or "—")
                     percent.Text = ratio and string.format("%d%%", math.floor(ratio * 100 + 1e-8)) or "—%"
-                    amount.Text = "XP  " .. (current and TE(current) or "—") .. " / " .. (target and target > 0 and TE(target) or "—")
+                    local cached = y.dashboard.xpSource == "saved"
+                    local suffix = cached and (language == "en" and " · last seen" or " · terakhir") or ""
+                    amount.Text = "XP  " .. (current and TE(current) or "—") .. " / "
+                        .. (target and target > 0 and TE(target) or "—") .. suffix
                 end
             end
             local function privatePortrait(parent)
@@ -5746,6 +5772,11 @@ local farmConfig = ...
                     Z(y.whereIcon, 5)
                     y.where = window:Literal(D(y.farm, "", 0, 0, 220, 23, 14, theme.text, i.bold))
                     local g = t(y.farm, "", -52, 40, function()
+                        local sources = language == "en"
+                            and {data="Player data", panel="Game profile", bar="Game bar", saved="Last profile reading"}
+                            or {data="Data pemain", panel="Profil game", bar="Bar game", saved="Profil terakhir"}
+                        local xpStatus = p.xpReadError and (language == "en" and "Read failed" or "Gagal membaca")
+                            or sources[p.xpSource] or (language == "en" and "Waiting for data" or "Menunggu data")
                         window:Notepad(
                             window:Translate("Sesi dan akun"),
                             table.concat({
@@ -5753,6 +5784,7 @@ local farmConfig = ...
                                 y.handle.Text,
                                 y.greeting.Text,
                                 "",
+                                "XP  ·  " .. xpStatus,
                                 "World  ·  " .. p.world.Text,
                                 "Session" .. "  ·  " .. p.uptime.Text,
                                 window:Translate("Fitur aktif")
@@ -5828,7 +5860,7 @@ local farmConfig = ...
                 end
                 local p, z = y.dashboard, y.profile
                 p.sample()
-                y.renderXP(p.level, p.xp, p.xpTarget)
+                y.renderXP(p.level, p.xp, p.xpTarget, p.xpFraction)
                 local hidden = z.avatar.Image == "" or (y.privacyControl and y.privacyControl.Value == true) or false
                 z.avatar.Visible, y.privatePortrait.Visible = not hidden, hidden
                 y.handle.Text = hidden and "@******" or "@" .. (p.username or "—")

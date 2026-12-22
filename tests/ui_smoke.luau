@@ -131,12 +131,15 @@ end
 game.GameId = 10773501077
 task.wait = noop
 local getthreadidentity, setthreadidentity = noop, noop
+local uiURL = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
+local requests = {}
 function game:HttpGet(url)
-    assert(url == "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua")
-    return "-- Nexora UI v4.54"
+    table.insert(requests, url)
+    if #requests == 1 then return "unavailable" end
+    return "-- Nexora UI v4.55"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.54" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.55" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -150,8 +153,10 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.54",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.55",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
+    assert(requests[1] == uiURL .. "?v=4.55.1" and requests[2] == uiURL)
+    if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
     local profile={card=hub:Card("Profil","Dashboard","left"),session=hub:Card("Sesi","Dashboard","left"),stop=noop}
@@ -302,6 +307,28 @@ local function test(locked, censor)
         xp.Value = 1600
         check("12", "1.600 / 2.000", "80%", 288)
         stats:Destroy()
+        player.Character = Instance.new("Model")
+        player.Character.attributes = {Level=8, XP=4960, XPMax=6600, SurgeonLevel=0}
+        check("8", "4.960 / 6.600", "75%", 4960/6600*360)
+        player.Character = nil
+        local panel, bar, fill = Instance.new("Frame"), Instance.new("Frame"), Instance.new("Frame")
+        panel.Name, panel.Parent = "PlayerInfo", gameGui
+        panel.attributes = {Level=8, SurgeonLevel=0}
+        bar.Name, bar.Parent = "XPBar", panel
+        fill.Name, fill.Parent, fill.Size = "Fill", bar, UDim2.fromScale(.75, 1)
+        check("8", "— / —", "75%", 270)
+        bar.attributes = {Current=4960, Max=6600}
+        check("8", "4.960 / 6.600", "75%", 4960/6600*360)
+        bar.attributes.Current = 5280
+        check("8", "5.280 / 6.600", "80%", 288)
+        panel.Parent = nil
+        check("8", "5.280 / 6.600 · terakhir", "80%", 288)
+        assert(profile.xpSource == "saved")
+        bindings.level = 9
+        check("9", "— / —", "—%", 0)
+        bindings.level = nil
+        panel.Parent, panel.attributes.UserId = gameGui, 123456
+        check("—", "— / —", "—%", 0)
         gameGui:Destroy()
         check("—", "— / —", "—%", 0)
     end
