@@ -1,4 +1,4 @@
--- Nexora UI v4.57
+-- Nexora UI v4.58
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -2450,13 +2450,13 @@ local farmConfig = ...
                 ["Auto Rotasi"] = {"Rotasi", "Rotation"},
                 ["Build Dirt Farm"] = {"Dirt Farm", "Dirt Farm"},
                 ["Auto PnB"] = {"P&B", "P&B"},
-                ["Auto Plant/Harvest"] = {"Tanam/Panen", "Plant/Harvest", "Tanam", "Crops"},
-                ["Clear World"] = {"Hapus Dunia", "Clear World", "Hapus", "Clear"},
+                ["Auto Plant/Harvest"] = {"Plant/Harvest", "Plant/Harvest"},
+                ["Clear World"] = {"Clear World", "Clear World"},
                 ["Auto Kerja"] = {"Kerja", "Work"},
                 ["Auto Buy Pack"] = {"Auto Buy Pack", "Auto Buy Pack"},
                 ["Auto Move"] = {"Auto Drop", "Auto Drop"},
-                ["Auto Fishing"] = {"Pancing", "Fishing"},
-                ["Auto Surg"] = {"Operasi", "Surgery"},
+                ["Auto Fishing"] = {"Fishing", "Fishing"},
+                ["Auto Surg"] = {"Surgery", "Surgery"},
                 Growscan = {"Growscan", "Growscan"},
                 ["Auto Spam"] = {"Spam", "Spam"},
                 Misc = {"Config", "Config"},
@@ -2604,9 +2604,9 @@ local farmConfig = ...
             end
             local groups = {
                 { "", "", { "Dashboard" } },
-                { "Farming", "Farming", { "Auto Rotasi", "Build Dirt Farm", "Auto PnB", "Auto Plant/Harvest", "Clear World" } },
-                { "Otomatis", "Automation", { "Auto Kerja", "Auto Buy Pack", "Auto Move", "Auto Fishing", "Auto Surg", "Auto Spam" } },
-                { "Alat", "Tools", { "Growscan", "Misc" } },
+                { "Farming", "Farming", { "Auto Rotasi", "Auto PnB", "Auto Plant/Harvest" } },
+                { "Automation", "Automation", { "Build Dirt Farm", "Clear World", "Auto Kerja", "Auto Buy Pack", "Auto Move", "Auto Fishing", "Auto Surg", "Auto Spam" } },
+                { "Tools", "Tools", { "Growscan", "Misc" } },
             }
             local headings, specs = {}, {}
             for _,tab in ipairs(aE) do specs[tab.tab]=tab end

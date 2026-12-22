@@ -1,11 +1,15 @@
 # Checkpoint redesign UI Nexora (Claude mana pun: baca ini dulu)
 
-## Selesai: tahap 1, navigasi sidebar (v4.57)
+## Selesai: tahap 1, navigasi sidebar (v4.57, sudah di main)
 - ui.lua: layar lebar pakai sidebar 176px berkelompok (Farming, Otomatis, Alat); layar tegak tetap tab atas + "Menu lainnya".
 - Search tab dihapus. Ikon gear disembunyikan saat sidebar tampil.
 - `layout.side` = lebar sidebar; `layout.width` = lebar konten saja.
 - nexora.lua: hanya naik versi (cache loader).
 - Tes: `python3 tests/ui_contract.py --luau <path luau>` lolos. Belum dicoba di Roblox.
+
+## Selesai: v4.58
+- Nama menu sama di ID dan EN (Plant/Harvest, Clear World, Fishing, Surgery, grup Automation dan Tools).
+- Dirt Farm dan Clear World pindah ke grup Automation.
 
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
