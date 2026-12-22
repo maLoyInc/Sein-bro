@@ -1,4 +1,4 @@
--- Nexora UI v4.59
+-- Nexora UI v4.60
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -3763,6 +3763,8 @@ local farmConfig = ...
                         n.stopCall()
                     elseif uiResources.layout.mounted and n.guide then
                         n.guide()
+                    elseif n.tab == "Auto Plant/Harvest" and window.OnPlantStart then
+                        window.OnPlantStart()
                     elseif uiResources.layout.mounted and n.chooseActivity then
                         n.chooseActivity()
                     elseif uiResources.layout.mounted and n.primaryToggle then
@@ -5413,6 +5415,7 @@ local farmConfig = ...
                         local harvest = y.activityControls["Auto Harvest"]
                         if harvest and not harvest.Value then harvest:Set(true) end
                     end
+                    if owner == "plant" and window.OnPlantStart then window.OnPlantStart() end
                 end)
                 if not ok then window:Notify(tostring(err), owner) end
                 task.delay(0.5, function() y.starting = false end)
@@ -7095,7 +7098,6 @@ local farmConfig = ...
                     return c
                 end
                 L("Build Dirt Farm", "Bahan", "box", 24)
-                L("Auto Plant/Harvest", "Panen", "sprout", 25)
                 L("Clear World", "World selesai", "check", 45)
                 L("Growscan", "Webhook Discord", "send", 80)
                 L("Auto Move", "Perjalanan", "drop", 24)

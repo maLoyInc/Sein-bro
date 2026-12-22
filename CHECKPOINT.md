@@ -15,6 +15,11 @@
 - Header Mulai/Stop baru (ikon fitur, status kecil, tombol hijau).
 - Plant/Harvest jadi 2 kartu: Plant/Harvest dan Storage. Kata Plant/Harvest tidak diterjemahkan di ID (teks di halaman ini).
 
+## v4.60 (belum dicek di game)
+- Kartu Harvest kosong dihapus.
+- Toggle Auto Plant/Harvest hanya memilih; baru jalan lewat Mulai (features.plantRun).
+- Menunggu pilihan pemilik: desain ulang bar Mulai.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.
