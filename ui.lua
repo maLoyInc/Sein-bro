@@ -1,4 +1,4 @@
--- Nexora UI v4.58
+-- Nexora UI v4.59
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -1071,6 +1071,15 @@ local farmConfig = ...
             if displayNames[L] then return displayNames[L] end
             if tabKeys[L] then return L end
             if language ~= "en" or L == "" then
+                local keep = {
+                    ["Tanaman"] = "Plant/Harvest", ["Penyimpanan"] = "Storage", ["Panen"] = "Harvest",
+                    ["Mode panen"] = "Mode Harvest",
+                    ["Tanam semua petak kosong"] = "Plant semua petak kosong",
+                    ["Panen pohon yang matang"] = "Harvest pohon yang matang",
+                    ["Jalankan tanam, panen, atau keduanya."] = "Jalankan Plant, Harvest, atau keduanya.",
+                    ["Panen, kumpulkan, PnB, tanam lagi."] = "Harvest, kumpulkan, PnB, Plant lagi.",
+                }
+                if language ~= "en" and keep[L] then return keep[L] end
                 return L
             end
             local y, I = L:match("^(@[%w_]+)(.*)$")
@@ -3555,6 +3564,9 @@ local farmConfig = ...
                 y.Text = scan and ((uiResources.layout.mobile or language == "en") and "Cek" or "Cek world") or "Atur"
                 glyph = scan and uiResources.icons.dashed or uiResources.icons.pin
                 y.BackgroundColor3, L.actionEdge.Color = theme.accent, theme.accent
+            end
+            if L.stateRow and not L.live and not L.guide then
+                y.BackgroundColor3, L.actionEdge.Color, y.TextColor3 = theme.run, theme.run, theme.base
             end
             uiResources.setIcon(L.actionIcon, glyph)
             L.actionIcon.ImageColor3 = y.TextColor3
@@ -6507,27 +6519,38 @@ local farmConfig = ...
                     card:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,10)
                     local tag = M(row,"OFF",12)
                     box.stateTag = tag
-                    tag.Name, tag.Size, tag.Font = "SessionState", UDim2.fromOffset(104,28), i.bold
+                    tag.Name, tag.Size, tag.Font = "SessionState", UDim2.fromOffset(48,16), i.bold
+                    tag.TextSize = 10
                     tag.TextXAlignment = Enum.TextXAlignment.Center
                     tag.BackgroundTransparency, tag.BackgroundColor3 = 0, theme.track
-                    Z(tag,14)
-                    F(tag,theme.border)
-                    R("UIPadding",tag,{PaddingLeft=UDim.new(0,12)})
+                    Z(tag,8)
+                    R("UIPadding",tag,{PaddingLeft=UDim.new(0,9)})
+                    local tile = h(row,UDim2.fromOffset(48,36),nil,theme.track)
+                    tile.Name = "SessionIcon"
+                    Z(tile,10)
+                    local edge = F(tile,theme.border)
+                    local art = uiResources.icon(tile,featureIcons[box.tab],21,theme.text)
+                    art.AnchorPoint,art.Position = Vector2.new(.5,.5),UDim2.fromScale(.5,.5)
+                    local function tint()
+                        art.ImageColor3,edge.Color = tag.TextColor3,tag.TextColor3
+                    end
+                    Q(tag:GetPropertyChangedSignal("TextColor3"),tint)
+                    tint()
                     box.lamp.Parent, box.lamp.Size = tag, UDim2.fromOffset(6,6)
                     box.lamp.AnchorPoint = Vector2.new(.5,.5)
                     local function centerLamp()
-                        box.lamp.Position = UDim2.new(.5,-math.floor(uiResources.measure(tag).X/2)-9,.5,0)
+                        box.lamp.Position = UDim2.new(.5,-math.floor(uiResources.measure(tag).X/2)-7,.5,0)
                     end
                     Q(tag:GetPropertyChangedSignal("Text"),centerLamp)
                     centerLamp()
                     local text = box.message.Parent
                     text:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0,3)
                     o(box.message,{TextWrapped=true,TextTruncate=Enum.TextTruncate.None,
-                        AutomaticSize=Enum.AutomaticSize.Y,TextSize=16,Size=UDim2.new(1,0,0,20)})
+                        AutomaticSize=Enum.AutomaticSize.Y,TextSize=18,Size=UDim2.new(1,0,0,22)})
                     if box.action then
                         box.action.AnchorPoint = Vector2.new(1,0)
                         box.action.Position = UDim2.new(1,0,0,0)
-                        box.action.Size = UDim2.fromOffset(116,38)
+                        box.action.Size = UDim2.fromOffset(132,44)
                     end
                     box.meter = h(card,UDim2.new(1,0,0,20))
                     box.meter.LayoutOrder, box.meter.Visible = 8, false
@@ -6540,11 +6563,11 @@ local farmConfig = ...
                     box.meterLabel.TextXAlignment = Enum.TextXAlignment.Right
                 end
                 local narrow = y.width < 680
-                row.Size = UDim2.new(1,0,0,38)
-                box.stateTag.Position = UDim2.fromOffset(0,5)
+                row.Size = UDim2.new(1,0,0,54)
+                box.stateTag.Position = UDim2.fromOffset(0,38)
                 local text = box.message.Parent
-                text.Position = narrow and UDim2.fromOffset(0,46) or UDim2.fromOffset(118,0)
-                text.Size = UDim2.new(1,narrow and 0 or (box.action and -248 or -118),0,0)
+                text.Position = narrow and UDim2.fromOffset(0,62) or UDim2.fromOffset(62,3)
+                text.Size = UDim2.new(1,narrow and 0 or (box.action and -208 or -62),0,0)
             end
             local function placePane(pane, left, width, top)
                 pane.Position = UDim2.fromOffset((y.side or 0) + left - 1, top - 1)
@@ -7293,13 +7316,12 @@ local farmConfig = ...
                 end
                 do
                     local y = "Auto Plant/Harvest"
-                    local I = lE(y, "Tanam & panen", "Tanaman", 20)
-                    local E = lE(y, "Panen", nil, 25, true)
+                    local I = lE(y, "Tanam & panen", "Plant/Harvest", 20)
                     DE(I, "Pilih Seed (tanam & panen)", I, 4)
                     DE(I, "Auto Plant", I, 6)
                     DE(I, "Auto Harvest", I, 8)
-                    DE(I, "Mode panen", E, 4)
-                    DE(I, "Jika Fuel Pack habis", E, 6)
+                    DE(I, "Mode panen", I, 10)
+                    DE(I, "Jika Fuel Pack habis", I, 11)
                     L(y, true)
                 end
                 do

@@ -11,6 +11,10 @@
 - Nama menu sama di ID dan EN (Plant/Harvest, Clear World, Fishing, Surgery, grup Automation dan Tools).
 - Dirt Farm dan Clear World pindah ke grup Automation.
 
+## Selesai: v4.59 (belum dicek di game)
+- Header Mulai/Stop baru (ikon fitur, status kecil, tombol hijau).
+- Plant/Harvest jadi 2 kartu: Plant/Harvest dan Storage. Kata Plant/Harvest tidak diterjemahkan di ID (teks di halaman ini).
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.
