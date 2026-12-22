@@ -146,10 +146,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.66"
+    return "-- Nexora UI v4.67"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.66" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.67" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -163,9 +163,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.66",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.67",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.66" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.67" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -237,6 +237,9 @@ local function test(locked, censor)
     hub:OnLayout(redraw)
     local pnbCard = hub:Card("Pengaturan PnB","Auto Rotasi","right")
     hub:Info(pnbCard,"Peran akun","PnB + Collect")
+    local batchCard = hub:Card("Siklus PnB World","Auto PnB","left")
+    hub:Info(batchCard,"Batas per siklus","Tanpa batas")
+    hub:Card("Penyimpanan","Auto PnB","left")
     local from=hub:Card("Daftar world","Auto Move","right")
     local loop=hub:Card("Batas loop","Auto Move","right")
     hub:Input("Loop","0",noop,"Auto Move",loop)
@@ -656,6 +659,70 @@ local function test(locked, censor)
         local before = starts
         buttonText(content.Session, "Mulai").Activated:Fire()
         assert(starts == before + 1)
+    end
+    -- P&B: one farm card (limit nested), Storage, stat boxes, start only from Mulai.
+    do
+        hub:SelectTab("Auto PnB")
+        local content = find("AutoFarmPage").FeatureContent
+        assert(batchCard.Parent ~= content and batchCard.Parent.Parent == content, "limit card must be nested")
+        assert(not batchCard.Heading.Visible)
+        batchCard.Visible = false
+        assert(not batchCard.Visible)
+        batchCard.Visible = true
+        local names = {}
+        for _, card in ipairs(content:GetChildren()) do
+            local head = card:IsA("Frame") and card.Visible and card:FindFirstChild("Heading")
+            if head then
+                for _, label in ipairs(head:GetChildren()) do
+                    if label:IsA("TextLabel") and label.Visible and label.Name ~= "NexoraNote" and label.Name ~= "HeaderNote" then
+                        table.insert(names, label.Text)
+                        break
+                    end
+                end
+            end
+        end
+        assert(table.concat(names, " / ") == "P&B / Storage", table.concat(names, " / "))
+        local before = starts
+        buttonText(content.Session, "Mulai").Activated:Fire()
+        assert(starts == before + 1)
+        local session = content.Session
+        local real, clock = os.clock, os.clock() + 1000
+        os.clock = function() clock += 1 return clock end
+        local reports = {
+            "Tahap: Memasang block\nMode: 2 di atas · posisi (10,20) · patokan (10,20)\nBlock: Dirt · stok 150 · Seed 12/200\nSiklus selesai: 3 · Seed disimpan 1 stack",
+            "Tahap: Mengambil sisa drop\nMode: Seluruh world · 100 block\nBlock: Dirt · MAGPLANT Remote · Seed 0/200\nTerpasang: 40 · Dipecah: 38 · Disimpan 2 stack",
+            "Peran: Put & Break · Memasang block\nMode: Seluruh world\nBlock: Dirt · stok 9\nTerpasang: 4 · Dipecah: 2",
+            "Peran: Put & Break · Memecahkan block\nMode: 2 di kiri\nBlock: Dirt · stok 9\nSiklus selesai: 7",
+            "Peran: Break only · memecahkan block\nMode: 2 di kiri · posisi (1,2)\nBlock: Dirt · dipecah 5",
+        }
+        for _, lang in ipairs({"id","en"}) do
+            hub:SetLanguage(lang)
+            for _, report in ipairs(reports) do
+                hub:SetStatus("Auto PnB aktif", report, "run", "autofarm", "00:01:05")
+                local grid = assert(session:FindFirstChild("RunStats", true))
+                assert(grid.Visible, report)
+                local out = {}
+                for _, cell in ipairs(grid:GetChildren()) do
+                    if cell.Name:match("^Stat%d") and cell.Visible then
+                        local value = cell:FindFirstChild("StatValue")
+                        local label
+                        for _, child in ipairs(cell:GetChildren()) do
+                            if child ~= value and child:IsA("TextLabel") then label = child.Text end
+                        end
+                        assert(value.Text ~= "-", lang .. " " .. label .. " | " .. report)
+                        table.insert(out, label .. "=" .. value.Text)
+                    end
+                end
+                local text = table.concat(out, "; ")
+                for count in report:gmatch("Dipecah: (%d+)") do assert(text:find("=" .. count, 1, true), text) end
+                if report:find("Disimpan 2", 1, true) then assert(#out == 11, text) end
+            end
+            hub:SetStatus("Auto PnB aktif", reports[4] .. "\nPeringatan: cek", "run", "autofarm", "00:01:05")
+            assert(not session:FindFirstChild("RunStats", true).Visible)
+        end
+        hub:SetStatus("Siap","","off",nil)
+        os.clock = real
+        hub:SetLanguage("id")
     end
     print("PASS launcher preview, numeric XP and ring, farm rows, stock, icons, 14 tabs, two languages, responsive viewports, status, search, privacy, HUD. locked",locked)
     player:SetAttribute("XP", 5)

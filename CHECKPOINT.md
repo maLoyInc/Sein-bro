@@ -48,9 +48,16 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Aturan dari pemilik: jangan sebut "kartu" atau istilah teknis; cukup "Isi World Farm".
 - Teks ada di `features.shortRules` dan field `short` di `features.rules` (nexora.lua).
 
+## v4.67: halaman P&B ikut pola Plant/Harvest (belum dicek di game)
+- Key internal halaman ini `Auto PnB` ("P&B" cuma nama tampilan; `y.mountGroups`, blok `local I = "Auto PnB"`).
+- Kartu utama "P&B": block, Mode PnB, peran, tempat PnB, Steam Door, dan "Siklus PnB World" (disarangkan; bingkainya dipertahankan karena nexora.lua menyembunyikannya di luar mode World).
+- Lalu Storage (teks "Gerakan Storage"). Recycle tetap kartu opsional.
+- Statistik jalan jadi kotak 4 kolom (`uiResources.runStats["Auto PnB"]`); baris tambahan (peringatan) tetap tampil sebagai teks.
+- Mulai satu-satunya tombol start di halaman ini (perilaku lama, switch Auto PnB tersembunyi). Resume dan Mulai di Profile tidak diubah.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.
 3. Halaman Rotasi: cek v4.63 di Roblox (Mulai/Stop dan kotak statistik).
 4. Halaman Profile: banner dikecilkan, XP kosong disembunyikan.
-5. Halaman lain mengikuti pola yang sama.
+5. Halaman lain mengikuti pola yang sama. Berikutnya: Dirt Farm, Clear World.

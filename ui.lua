@@ -1,4 +1,4 @@
--- Nexora UI v4.66
+-- Nexora UI v4.67
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -25,6 +25,13 @@ local farmConfig = ...
         for key, name in pairs(displayNames) do tabKeys[name] = key end
         local translations = {
             ["Estimasi drop"] = "Drop estimate",
+            ["Tahap"] = "Stage",
+            ["Peran"] = "Role",
+            ["Stok"] = "Stock",
+            ["Batas"] = "Limit",
+            ["Posisi"] = "Position",
+            ["Terpasang"] = "Placed",
+            ["Dipecah"] = "Broken",
             ["Pola farm"] = "Farm layout",
             ["Buang item otomatis"] = "Auto disposal",
             ["Batas jumlah"] = "Item threshold",
@@ -1167,6 +1174,7 @@ local farmConfig = ...
                     ["Panen pohon yang matang"] = "Harvest pohon yang matang",
                     ["Jalankan tanam, panen, atau keduanya."] = "Jalankan Plant, Harvest, atau keduanya.",
                     ["Panen, kumpulkan, PnB, tanam lagi."] = "Harvest, kumpulkan, PnB, Plant lagi.",
+                    ["Auto PnB · melewati penyimpanan menuju sisa block"] = "Auto PnB · melewati Storage menuju sisa block",
                     ["Save seed setelah plant"] = "Save seed setelah Plant",
                     ["Pindahkan sisa seed setelah plant ke world save bersama."] = "Pindahkan sisa seed setelah Plant ke world save bersama.",
                     ["Panen, kumpulkan, PnB, lalu tanam kembali."] = "Harvest, kumpulkan, PnB, lalu Plant lagi.",
@@ -6663,7 +6671,65 @@ local farmConfig = ...
             do
                 local clock = "(%d+:%d%d[:%d]*)"
                 local phases = { harvest = "Harvest", collect = "Collect", pnb = "PnB", plant = "Plant" }
+                -- P&B reports are four lines (Break only: three). Extra lines mean a warning, kept as text.
+                local function firstOf(...)
+                    local patterns = { ... }
+                    return function(raw)
+                        for _, pattern in ipairs(patterns) do
+                            local value = raw:match(pattern)
+                            if value then return value end
+                        end
+                        return nil
+                    end
+                end
                 uiResources.runStats = {
+                    ["Auto PnB"] = {
+                        matches = function(raw)
+                            local _, breaks = raw:gsub("\n", "")
+                            local expected = raw:match("^[^\n]*Break only") and 2 or 3
+                            return breaks == expected and raw:find("\nMode: ", 1, true) ~= nil
+                                and raw:find("\nBlock: ", 1, true) ~= nil
+                        end,
+                        fields = {
+                            { "Tahap", function(raw)
+                                local line = raw:match("^[^\n]*")
+                                local phase = line:match(" · (.+)$") or line:match(": (.+)$")
+                                return phase and (phase:gsub("^%l", string.upper))
+                            end },
+                            { "Peran", function(raw)
+                                local line = raw:match("^[^\n]*")
+                                if line:find("Put & Break", 1, true) then return "Put & Break" end
+                                if line:find("Break only", 1, true) then return "Break only" end
+                                return "PnB + Collect"
+                            end },
+                            { "Mode", function(raw)
+                                local mode = raw:match("\nMode: ([^\n]+)")
+                                return mode and (mode:match("^(.-) · ") or mode)
+                            end },
+                            { "Batas", function(raw)
+                                local mode = raw:match("\nMode: ([^\n]+)")
+                                local limit = mode and mode:match(" · (.+)$")
+                                if limit and (limit:find("(", 1, true)) then return nil end
+                                return limit
+                            end, optional = true },
+                            { "Posisi", "\nMode: [^\n]-%((%-?[%d%-]+,%-?[%d%-]+)%)", optional = true },
+                            { "Block", function(raw)
+                                local block = raw:match("\nBlock: ([^\n]+)")
+                                return block and (block:match("^(.-) · ") or block)
+                            end },
+                            { "Stok", firstOf("\nBlock: [^\n]- · stok (%d+)", "\nBlock: [^\n]- · stock (%d+)",
+                                "\nBlock: [^\n]- · (MAGPLANT)"), optional = true },
+                            { "Seed", "Seed (%d+/200)", optional = true },
+                            { "Terpasang", firstOf("Terpasang: (%d+)", "Placed: (%d+)"), optional = true },
+                            { "Dipecah", firstOf("Dipecah: (%d+)", "Broken: (%d+)", "broken: (%d+)", "dipecah (%d+)", "broken (%d+)"),
+                                optional = true },
+                            { "Siklus selesai", firstOf("Siklus selesai: (%d+)", "Completed cycles: (%d+)",
+                                "Cycles completed: (%d+)"), optional = true },
+                            { "Seed disimpan", firstOf("Seed disimpan (%d+)", "Seeds stored:? (%d+)",
+                                "Disimpan (%d+)", "saved (%d+) stack"), optional = true },
+                            { "Waktu", clock },
+                        },
+                    },
                     ["Auto Plant/Harvest"] = {
                         matches = function(raw) return raw:find("Ditanam %d") ~= nil end,
                         fields = {
@@ -7528,7 +7594,8 @@ local farmConfig = ...
                 end
                 do
                     local I = "Auto PnB"
-                    local E = lE(I, "Pasang & pecah", "Block dan mode", 20)
+                    local E = lE(I, "Pasang & pecah", "P&B", 20)
+                    local batch = lE(I, "Siklus PnB World", nil, 21)
                     if E then
                         local L = DE(E, "Pilih block", E, 12)
                         if L then
@@ -7541,7 +7608,7 @@ local farmConfig = ...
                             end
                         end
                         DE(E, "Mode PnB", E, 14)
-                        DE(E, "Peran akun", E, 15)
+                        DE(E, "Peran akun", E, 16)
                         local c = DE(E, "Simpan tempat ini", E, 17)
                         DE(E, "Tutup Steam Door BFG", E, 18)
                         if c and (c.note and c.caption) then
@@ -7551,8 +7618,26 @@ local farmConfig = ...
                             o(c.button, { Text = "Simpan di sini" })
                         end
                     end
+                    -- The World PnB limit is a farm setting, so it sits inside the main card.
+                    -- The frame is kept (not its rows) because the launcher hides it outside World mode.
+                    if E and batch then
+                        o(batch, { Parent = E, LayoutOrder = 15, BackgroundTransparency = 1 })
+                        local edge = batch:FindFirstChildOfClass("UIStroke")
+                        if edge then
+                            o(edge, { Enabled = false })
+                        end
+                        local head = batch:FindFirstChild("Heading")
+                        if head then
+                            o(head, { Visible = false })
+                        end
+                    end
                     lE(I, "Auto Recycle / Trash", nil, 50, true)
-                    L(I, false)
+                    if L(I, false) then
+                        local movement = AE(eE[I].feature, "Gerakan penyimpanan")
+                        if movement then
+                            o(movement.caption, { Text = "Gerakan Storage" })
+                        end
+                    end
                 end
                 do
                     local y = "Auto Plant/Harvest"
@@ -7889,9 +7974,6 @@ local farmConfig = ...
                     d(y)
                     if y.text == "Save seed terpisah" then
                         o(y.heading, { Text = "World save & Save Seed" })
-                    end
-                    if y.text == "Pasang & pecah" then
-                        o(y.heading, { Text = "Block & mode" })
                     end
                     if y.text == "Daftar pesan" then
                         o(y.frame, { LayoutOrder = 14 })
