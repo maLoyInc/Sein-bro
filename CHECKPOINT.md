@@ -1,5 +1,7 @@
 # Checkpoint redesign UI Nexora (Claude mana pun: baca ini dulu)
 
+Pola desain dan cara meniru: lihat HANDOFF.md.
+
 ## Selesai: tahap 1, navigasi sidebar (v4.57, sudah di main)
 - ui.lua: layar lebar pakai sidebar 176px berkelompok (Farming, Otomatis, Alat); layar tegak tetap tab atas + "Menu lainnya".
 - Search tab dihapus. Ikon gear disembunyikan saat sidebar tampil.
