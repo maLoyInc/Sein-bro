@@ -1,4 +1,4 @@
--- Nexora UI v4.71
+-- Nexora UI v4.72
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)

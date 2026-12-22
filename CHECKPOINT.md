@@ -76,6 +76,11 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Di fase PnB Rotasi, seed dan block farm saja tidak memicu Collect. Gems atau drop lain yang bisa diambil memicu pengambilan semua drop yang tersedia di posisi dan petak PnB, termasuk seed/block yang muncul bersamaan. Mode Seluruh world memakai seluruh world. Storage dan isi ulang stok tetap terpisah.
 - Tes Luau WASM lulus untuk `tests/rotation_input_collect.py`, `tests/farm_stop.py`, `tests/ui_contract.py` dengan simulasi UI, dan kompilasi kedua file Lua. Gerakan dan waktu munculnya drop di server asli belum diuji.
 
+## v4.72 — Koreksi Collect Rotasi PnB (menggantikan aturan v4.71)
+- Setiap drop hasil Break yang bisa diambil di area PnB memicu Collect, termasuk satu seed atau satu block. Gems dan item tambahan tidak diperlukan. Perlindungan Storage tetap berlaku.
+- Di posisi tetap, jika masih ada petak yang harus di-Break, ambil drop yang muncul lalu lanjutkan Break. Setelah petak terakhir, beri waktu untuk drop yang terlambat.
+- Simulasi Luau WASM lulus untuk drop tunggal dan campuran di empat layout, alur Break dan Collect posisi tetap, validasi world, Stop/resume, UI, dan kompilasi. Belum diuji langsung di Roblox.
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

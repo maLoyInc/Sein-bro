@@ -63,7 +63,13 @@ local function rE() return true end
 local function cE(d) return d.storage end
 local function releaseControls() end
 local function Z(p) phase=p end
-local function tileAt() return 0 end
+local remaining
+local function tileAt(_,x) return x==remaining and 2 or 0 end
+local itemDefinitions={[2]={name="Block"}}
+local function So() return true end
+local function inWorld() return true end
+features.pnbPrepareStep=function() return false end
+features.pnbRecoverRow=function() return false end
 features.dropSealed=function(d) return d.sealed end
 features.pnbDeferred=function(_,d) return d.deferred end
 """ + section("    local function Io(L)", "    local function Eo()") + section(
@@ -71,7 +77,9 @@ features.pnbDeferred=function(_,d) return d.deferred end
     "    function features.rotationPnbTargets", "    local function jo(L, y, I)"
 ) + section("            local function Y(L, y)", "            local function W(L, y)", "function features.worldPnbInitialPhase") + section(
     "        local function h(L, y, I)", "        local function P(L)", "function features.startRotation"
-) + section("        function features.rotationPnbIdle", "        local function J(L, y, I)") + """
+) + section("        function features.rotationPnbIdle", "        local function J(L, y, I)") + section(
+    "    local function qo(L)", "    local Oo, Ho, uo, L0"
+) + """
 local function drop(id,x,y) return {id=id,uid=id,n=1,x=x+.5,y=y+.5} end
 for _,layout in {"left2","right2","up2","world"} do
     local x,y=5,5
@@ -83,20 +91,20 @@ for _,layout in {"left2","right2","up2","world"} do
         job.pickupTargets=nil
         return features.rotationPnbTargets(job)
     end
-    assert(not next(scan({block,seed})) and not Do(job))
-    assert(not next(scan({seed})))
-    if layout~="world" then assert(not next(scan({block,seed,drop(112,20,20)}))) end
+    assert(scan({block})[2] and Do(job)==block)
+    assert(scan({seed})[3] and Do(job)==seed)
+    if layout~="world" then assert(not next(scan({drop(112,20,20)}))) end
     for _,flag in {"pending","display","storage","sealed","deferred"} do
         bonus[flag]=true
-        assert(not next(scan({block,seed,bonus})))
+        assert(not scan({block,seed,bonus})[77])
         bonus[flag]=nil
     end
-    assert(not next(scan({drop(99,x,y),seed})))
+    assert(not scan({drop(99,x,y),seed})[99])
     local group=scan({gem,block,seed})
     assert(group[2] and group[3] and group[112] and Do(job)==gem)
     assert(scan({block,seed})[2] and Y(job,seed))
     assert(not next(scan({})))
-    assert(not next(scan({block,seed})))
+    assert(scan({block,seed})[3] and Do(job))
     assert(scan({bonus,seed})[77] and Y(job,bonus))
     assert(scan({seed})[3])
     scan({})
@@ -104,6 +112,10 @@ for _,layout in {"left2","right2","up2","world"} do
     phase=nil
     features.rotationPnbIdle(job,10)
     features.rotationPnbIdle(job,12)
+    assert(not phase)
+    scan({})
+    features.rotationPnbIdle(job,13)
+    features.rotationPnbIdle(job,14.5)
     assert(phase=="plant")
     phase=nil
     scan({bonus})
@@ -111,15 +123,37 @@ for _,layout in {"left2","right2","up2","world"} do
     features.rotationPnbIdle(job,17)
     assert(not phase)
     state.mode,state.auto,bag="autofarm",job,{}
-    scan({gem,bonus,block,seed})
-    for i=1,4 do
-        local target=assert(Do(job))
-        assert(Io(target)==1)
+    for _,ids in {{2},{3},{2,3},{112},{77},{2,3,112,77}} do
+        bag,drops,job.pickupTargets={},{},nil
+        for _,id in ids do table.insert(drops,drop(id,x,y)) end
+        for i=1,#ids do
+            local target=assert(Do(job))
+            assert(Y(job,target) and Io(target)==1)
+        end
+        assert(not Do(job))
+        for _,id in ids do assert(bag[id]==1) end
     end
-    assert(not Do(job) and bag[112]==1 and bag[77]==1 and bag[2]==1 and bag[3]==1)
-    assert(not next(scan({drop(2,x,y),drop(3,x,y)})))
 end
-print("PASS rotation validation, progress, mixed pickup, protected drops, phase completion, 4 layouts")
+-- Run the actual fixed-layout Break -> Collect -> Return path, including delayed drops.
+for _,id in {2,3,112,77} do
+    for _,second in {false,true} do
+        remaining=second and 7 or nil
+        local job={layout="right2",phase="break",role="collect",id=2,seed=3,x=5,y=5,
+            tiles={{x=6,y=5},{x=7,y=5}},cycles=0}
+        state.auto,bag,drops=job,{},{}
+        if second then drops={drop(id,5,5)} end
+        qo(1)
+        assert(job.phase=="collect")
+        if not second then drops={drop(id,5,5)} end
+        qo(1.1)
+        assert(bag[id]==1)
+        qo(1.3)
+        qo(1.6)
+        assert(job.phase=="return" and job.cycles==(second and 0 or 1))
+        if second then qo(1.7) assert(job.phase=="break") end
+    end
+end
+print("PASS rotation validation, individual and mixed drops, delayed drops, Break/Collect, 4 layouts")
 """
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / "rotation.luau"

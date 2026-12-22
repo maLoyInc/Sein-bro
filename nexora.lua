@@ -1,4 +1,4 @@
--- SeinHub v4.71 | Salinan untuk tinjauan kode Luau
+-- SeinHub v4.72 | Salinan untuk tinjauan kode Luau
 -- Sumber: maLoyInc/Sein-Nub @ 14849a9 / sein-hub.txt
 -- Token sesi, penanda peluncuran, dan rahasia tanda tangan disamarkan.
 -- Nama deskriptif ditambahkan berdasarkan penggunaan variabel.
@@ -1571,7 +1571,7 @@ return (function(...)
     local function createInterface(options)
         local url = "https://raw.githubusercontent.com/maLoyInc/Sein-bro/main/ui.lua"
         local chunk, err
-        for _, path in ipairs({url .. "?v=4.71", url}) do
+        for _, path in ipairs({url .. "?v=4.72", url}) do
             local ok, source = pcall(function() return game:HttpGet(path) end)
             if ok and type(source) == "string" and source:sub(1, 14) == "-- Nexora UI v" then
                 chunk, err = loadstring(source, "@ui.lua")
@@ -1620,7 +1620,7 @@ return (function(...)
     if launchMode == "test-clear-world" then
         return planWorldClearing, r, s
     end
-    print("[Nexora] Memuat v4.71")
+    print("[Nexora] Memuat v4.72")
     if launchMode == "ui-preview" then
         return createInterface
     end
@@ -3282,7 +3282,7 @@ return (function(...)
 
     -- Inisialisasi antarmuka
     local hubUI = createInterface({
-        version = "v4.71",
+        version = "v4.72",
         rotationLocked = not license.rotation(),
         language = state.loadSetting("Language"),
         r3 = state.loadSetting("InterfaceStyle") ~= "legacy",
@@ -7114,10 +7114,9 @@ return (function(...)
     end
 
     -- Only loose, reachable drops in the configured PnB area can start a pickup.
-    -- Keep the rest of that group eligible after its gem/bonus disappears.
     function features.rotationPnbTargets(run)
         if run.pickupTargets then return run.pickupTargets end
-        local targets, trigger = {}, false
+        local targets = {}
         local whole = run.layout == "world"
         for _, drop in ipairs(world.dropList()) do
             local uid, id = drop.uid, drop.id
@@ -7139,14 +7138,8 @@ return (function(...)
                 if room <= 0 or (drop.refused and room < drop.n) then continue end
             end
             targets[uid] = drop
-            if id ~= run.id and id ~= run.seed then trigger = true end
         end
-        if not trigger then
-            for uid in pairs(targets) do
-                if not run.pickupGroup or not run.pickupGroup[uid] then targets[uid] = nil end
-            end
-        end
-        run.pickupGroup, run.pickupTargets = targets, targets
+        run.pickupTargets = targets
         return targets
     end
 
@@ -8358,6 +8351,11 @@ return (function(...)
                 end
             end
         end
+        -- Collect the first tile's drops before breaking the next tile.
+        if state.rotation and y.phase == "break" and o and Do(y) then
+            y.phase, y.quietSince, y.hitKey, y.resumeBreak = "collect", nil, nil, true
+            return
+        end
         if y.role ~= "putbreak" and (y.lockLayout and (y.phase == "place" and o)) then
             if L - (y.filledAt[o.y * world.w + o.x] or -math.huge) < 0.3 then
                 releaseControls()
@@ -8381,12 +8379,11 @@ return (function(...)
                 y.phase, y.quietSince = "collect", nil
                 return
             end
-            -- Allow late drops to arrive without starting Collect for seed/block alone.
-            if state.rotation and L - (y.brokeAt or -math.huge) < 0.25 then
-                releaseControls()
-                return
-            end
             if So(y, y.x) then
+                if y.resumeBreak then
+                    y.resumeBreak, y.phase = nil, "break"
+                    return
+                end
                 if y.adaptive then
                     local L, I = Po(y, y.x, y.y)
                     if not L then
@@ -8763,12 +8760,8 @@ return (function(...)
                     y.phase, y.hitKey = "place", nil
                     return
                 end
+                -- Keep the pickup window open for results that arrive after Break.
                 y.brokeAt = L
-                if state.rotation and not Do(y) then
-                    y.cycles += 1
-                    y.phase, y.hitKey = "return", nil
-                    return
-                end
                 y.phase, y.quietSince, y.pendingCycle, y.hitKey = "collect", nil, true, nil
                 return
             end
@@ -13195,7 +13188,7 @@ return (function(...)
             if L.layout == "world" and (features.worldPnbHasBlocks and features.worldPnbHasBlocks(L)) then
                 E = true
             end
-            -- Refill stock is independent of Collect. Loose seeds can wait for Plant.
+            -- Finish all eligible drops, including loose seeds, before Plant.
             if next(features.rotationPnbTargets(L)) then E = true end
             local p = world.dropList()
             for _, drop in ipairs(p) do
@@ -30730,7 +30723,7 @@ return (function(...)
             if state.teleportResume == false then
                 return
             end
-            local L = license.tier .. ":4.71"
+            local L = license.tier .. ":4.72"
             if localPlayer:GetAttribute("SeinTpQueued") and localPlayer:GetAttribute("SeinTpChannel") == L then
                 state.teleportQueueConflict = nil
                 return
