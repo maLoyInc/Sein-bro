@@ -144,10 +144,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.56"
+    return "-- Nexora UI v4.57"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.56" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.57" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -161,9 +161,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.56",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.57",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.56" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.57" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -412,7 +412,8 @@ local function test(locked, censor)
         error("Missing action " .. text)
     end
     local farmRow=assert(worlds.FarmRow1)
-    assert(farmRow.Visible and worlds.WorldLegend.Visible == (frame.Size.X.Offset>=720))
+    local inner = frame.Size.X.Offset - (camera.ViewportSize.X > camera.ViewportSize.Y and 176 or 0)
+    assert(farmRow.Visible and worlds.WorldLegend.Visible == (inner>=720))
     buttonText(farmRow,"Warp").Activated:Fire()
     assert(warp==1)
     buttonText(farmRow,"(97,52)").Activated:Fire()
@@ -509,8 +510,9 @@ local function test(locked, censor)
         assert(frame.Size.Y.Offset * scale <= size[2])
         local cfg = find("ConfigPage")
         assert(cfg.FeatureContent.Visible and page.FeatureContent.Session:FindFirstChild("SessionState", true))
-        assert(worlds.WorldLegend.Visible == (frame.Size.X.Offset>=720))
-        assert(farmRow.Size.Y.Offset == (frame.Size.X.Offset>=720 and 46 or 86))
+        local inner = frame.Size.X.Offset - (size[1] > size[2] and 176 or 0)
+        assert(worlds.WorldLegend.Visible == (inner>=720))
+        assert(farmRow.Size.Y.Offset == (inner>=720 and 46 or 86))
         assert(page.FeatureContent.Size.X.Offset <= frame.Size.X.Offset)
         for _,lang in ipairs({"id","en"}) do
             hub:SetLanguage(lang)
@@ -529,8 +531,7 @@ local function test(locked, censor)
                 else
                     assert(hub.selectedTab==title,tab)
                     assert(button.Parent == nav.Tabs, tab)
-                    local right = button.Position.X.Offset + button.Size.X.Offset + nav.Tabs.Position.X.Offset
-                    assert(right < frame.Size.X.Offset + nav.SearchTabs.Position.X.Offset, tab)
+                    assert(button.Position.X.Offset + button.Size.X.Offset <= frame.Size.X.Offset, tab)
                     local pages=0
                     for _,p in ipairs(frame:GetChildren()) do
                         if p.Name:match("Page$") and p.Visible then pages+=1 end
@@ -543,10 +544,14 @@ local function test(locked, censor)
             end
             assert(recycle.Parent == find("RotationPage").FeatureContent)
             assert(profile.language.row.Parent.Parent==find("ConfigPage").FeatureContent)
-            nav.MoreTabs.Activated:Fire()
-            assert(frame.MoreTabsMenu.Visible)
-            frame.DismissMoreTabs.Activated:Fire()
-            assert(not frame.MoreTabsMenu.Visible)
+            if size[1] > size[2] then
+                assert(not nav.MoreTabs.Visible)
+            else
+                nav.MoreTabs.Activated:Fire()
+                assert(frame.MoreTabsMenu.Visible)
+                frame.DismissMoreTabs.Activated:Fire()
+                assert(not frame.MoreTabsMenu.Visible)
+            end
         end
     end
     find("OpenSettings").Activated:Fire()
@@ -569,20 +574,7 @@ local function test(locked, censor)
     hub:SetVisible(true)
     hub:SetLanguage("id")
     hub:SelectTab("Profile")
-    nav.SearchTabs.Activated:Fire()
-    local picker = find("SeinPicker")
-    find("Filter").Text = "drop"
-    local matches = 0
-    for _, choice in ipairs(find("SheetList"):GetChildren()) do
-        if choice.Name == "Choice" and choice.Visible then
-            matches += 1
-            assert(choice:FindFirstChildOfClass("TextLabel").Text == "Auto Drop")
-            choice.Activated:Fire()
-        end
-    end
-    assert(matches == 1)
-    buttonText(picker, "Pakai").Activated:Fire()
-    assert(hub.selectedTab == "Auto Drop" and not picker.Parent)
+    hub:SelectTab("Auto Drop")
     find("Help").Activated:Fire()
     assert(find("SeinHelp"))
     assert(starts == 2 and stops == 1)

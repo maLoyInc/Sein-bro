@@ -1,0 +1,15 @@
+# Checkpoint redesign UI Nexora (Claude mana pun: baca ini dulu)
+
+## Selesai: tahap 1, navigasi sidebar (v4.57)
+- ui.lua: layar lebar pakai sidebar 176px berkelompok (Farming, Otomatis, Alat); layar tegak tetap tab atas + "Menu lainnya".
+- Search tab dihapus. Ikon gear disembunyikan saat sidebar tampil.
+- `layout.side` = lebar sidebar; `layout.width` = lebar konten saja.
+- nexora.lua: hanya naik versi (cache loader).
+- Tes: `python3 tests/ui_contract.py --luau <path luau>` lolos. Belum dicoba di Roblox.
+
+## Berikutnya (satu per satu, commit + update file ini tiap selesai)
+1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
+2. Sidebar bisa diciutkan jadi ikon.
+3. Halaman Rotasi: hapus banner "Tambah world" yang dobel, urutkan World > Block > PnB, Mulai di bawah.
+4. Halaman Profile: banner dikecilkan, XP kosong disembunyikan.
+5. Halaman lain mengikuti pola yang sama.

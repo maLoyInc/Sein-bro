@@ -1,4 +1,4 @@
--- Nexora UI v4.56
+-- Nexora UI v4.57
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -2436,8 +2436,10 @@ local farmConfig = ...
             local rail = R("Frame",J,{
                 Name="TopFeatureNavigation", BackgroundColor3=theme.base, BorderSizePixel=0, ZIndex=7,
             })
-            local strip = R("Frame",rail,{
+            local strip = R("ScrollingFrame",rail,{
                 Name="Tabs", BackgroundTransparency=1, BorderSizePixel=0, ClipsDescendants=true,
+                ScrollingDirection=Enum.ScrollingDirection.Y, CanvasSize=UDim2.new(),
+                ScrollBarThickness=0, ScrollBarImageColor3=theme.muted,
             })
             local outlines, captions, lockBadges, locks = {}, {}, {}, {}
             local overflowCount = 0
@@ -2459,13 +2461,6 @@ local farmConfig = ...
                 ["Auto Spam"] = {"Spam", "Spam"},
                 Misc = {"Config", "Config"},
             }
-            local search = P(rail,"")
-            search.Name = "SearchTabs"
-            search.Size,search.Position = UDim2.fromOffset(40,40),UDim2.new(1,-94,0,6)
-            search.BackgroundColor3=theme.base
-            F(search)
-            local lens = uiResources.icon(search,uiResources.icons.search,18,theme.text)
-            lens.Position,lens.AnchorPoint = UDim2.fromScale(.5,.5),Vector2.new(.5,.5)
             local more=P(rail,"")
             more.Name="MoreTabs"
             more.Position,more.Size=UDim2.new(1,-48,0,6),UDim2.fromOffset(40,40)
@@ -2520,18 +2515,6 @@ local farmConfig = ...
             local sliders=uiResources.icon(preferences,uiResources.icons.config,19,theme.text)
             sliders.AnchorPoint,sliders.Position=Vector2.new(.5,.5),UDim2.fromScale(.5,.5)
             Q(preferences.Activated,function() window:SelectTab("Misc") end)
-            Q(search.Activated,function()
-                layout.closeOverflow()
-                local options={}
-                for _,spec in ipairs(aE) do
-                    table.insert(options,{label=displayNames[spec.tab] or spec.tab, value=spec.tab, icon=featureIcons[spec.tab]})
-                end
-                local selection={Value=window.activeTab}
-                function selection:Set(name)
-                    window:SelectTab(name)
-                end
-                Y(selection,"menu",options,uiResources.icons.search)
-            end)
             for _,tab in ipairs(aE) do
                 local name=tab.tab
                 local button=nE[name]
@@ -2568,13 +2551,14 @@ local farmConfig = ...
                     local ink=on and theme.base or theme.text
                     button.BackgroundColor3=on and theme.text or (button.Parent==list and rgb(25,25,28) or theme.base)
                     outlines[name].Color=on and theme.text or theme.border
+                    outlines[name].Transparency=(not on and (layout.side or 0)>0) and 1 or 0
                     captions[name].Font=i.body
                     captions[name].TextColor3=eE[name].locked and theme.muted or ink
                     zE[name].ImageColor3=ink
                     button.AutoButtonColor=false
                 end
             end
-            local function fitCaption(tab,onBar,width)
+            local function fitCaption(tab,onBar,width,listed)
                 local name=tab.tab
                 local caption,icon=captions[name],zE[name]
                 local size=icon.Size.X.Offset
@@ -2602,6 +2586,7 @@ local farmConfig = ...
                 end
                 local centered=math.floor((width-size-8-length-(tab.badge and 16 or 0))/2)
                 local inset=onBar and math.max(8,math.min(centered,width-size-8-right-length-2)) or 12
+                if listed then inset=10 end
                 icon.Position=UDim2.new(0,inset,.5,0)
                 caption.Text,caption.TextSize=label,textSize
                 caption.TextScaled=onBar and length>space and not labels[lang+2]
@@ -2617,14 +2602,70 @@ local farmConfig = ...
                 local home = window.activeTab == "Dashboard"
                 preferences.Position = UDim2.new(1, narrow and (home and -201 or -238) or (home and -251 or -373), 0, narrow and 5 or 8)
             end
+            local groups = {
+                { "", "", { "Dashboard" } },
+                { "Farming", "Farming", { "Auto Rotasi", "Build Dirt Farm", "Auto PnB", "Auto Plant/Harvest", "Clear World" } },
+                { "Otomatis", "Automation", { "Auto Kerja", "Auto Buy Pack", "Auto Move", "Auto Fishing", "Auto Surg", "Auto Spam" } },
+                { "Alat", "Tools", { "Growscan", "Misc" } },
+            }
+            local headings, specs = {}, {}
+            for _,tab in ipairs(aE) do specs[tab.tab]=tab end
+            for index,group in ipairs(groups) do
+                if group[1]~="" then
+                    local label=window:Literal(M(strip,"",12))
+                    label.Name,label.TextColor3,label.Font="GroupTitle",theme.muted,i.bold
+                    headings[index]=label
+                end
+            end
+            local function placeSidebar()
+                local side,top=layout.side,56
+                rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.fromOffset(side,(layout.height or w)-top-36)
+                strip.Position,strip.Size=UDim2.fromOffset(0,0),UDim2.new(1,-1,1,0)
+                strip.ScrollBarThickness=3
+                local y=8
+                for index,group in ipairs(groups) do
+                    local label=headings[index]
+                    if label then
+                        label.Visible=true
+                        label.Text=group[language=="en" and 2 or 1]
+                        label.Position,label.Size=UDim2.fromOffset(18,y+6),UDim2.fromOffset(side-28,18)
+                        y=y+28
+                    end
+                    for _,name in ipairs(group[3]) do
+                        local button=nE[name]
+                        button.Parent=strip
+                        button.Position,button.Size=UDim2.fromOffset(8,y),UDim2.fromOffset(side-18,34)
+                        button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,8)
+                        fitCaption(specs[name],true,side-18,true)
+                        y=y+36
+                    end
+                end
+                strip.CanvasSize=UDim2.fromOffset(0,y+8)
+                overflowCount,more.Visible=0,false
+                layout.closeOverflow()
+                layout.paintTabs()
+            end
             function layout.placeTabs()
                 local narrow=layout.mobile
                 local width=layout.width or K
                 local top=narrow and 48 or 56
                 layout.placePreferences()
+                local listed=(layout.side or 0)>0
+                preferences.Visible=not listed
+                if layout.footerStatus then
+                    local x=(layout.side or 0)+18
+                    layout.footerStatus.Position=UDim2.new(0,x,1,-35)
+                    layout.footerStatus.Size=UDim2.new(1,b and -x-252 or -x-18,0,35)
+                end
+                if listed then
+                    placeSidebar()
+                    return
+                end
+                for _,label in pairs(headings) do label.Visible=false end
+                strip.ScrollBarThickness,strip.CanvasSize,strip.CanvasPosition=0,UDim2.new(),Vector2.new()
                 rail.Position,rail.Size=UDim2.fromOffset(0,top),UDim2.new(1,0,0,52)
                 local margin=narrow and 12 or 16
-                local viewport=width-2*margin-2*(40+gap)
+                local viewport=width-2*margin-(40+gap)
                 strip.Position,strip.Size=UDim2.fromOffset(margin-2,0),UDim2.fromOffset(viewport+4,52)
                 more.Position=UDim2.new(1,-margin-40,0,6)
                 -- Use equal slots. Keep Dashboard first and promote overflow selections into the last slot.
@@ -2659,7 +2700,6 @@ local farmConfig = ...
                 end
                 overflowCount=hidden
                 more.Visible=hidden>0
-                search.Position=UDim2.new(1,-margin-(hidden>0 and 88 or 40),0,6)
                 local contentHeight=math.max(0,math.ceil(hidden/columns)*46)
                 local panelHeight=math.min(contentHeight+54,math.max(100,(layout.height or w)-top-52-12))
                 cover.Position,cover.Size=UDim2.fromOffset(0,top+52),UDim2.new(1,0,1,-top-52)
@@ -2684,6 +2724,7 @@ local farmConfig = ...
         local bE = M(J, "Siap", 12, true)
         bE.Position, bE.Size = UDim2.new(0, 18, 1, -35), UDim2.new(1, b and -270 or -36, 0, 35)
         bE.TextTruncate = Enum.TextTruncate.AtEnd
+        uiResources.layout.footerStatus = bE
         if b then
             local L = h(J, UDim2.fromOffset(236, 35), UDim2.new(1, -250, 1, -35))
             uiResources.layout.hints = L
@@ -6506,7 +6547,7 @@ local farmConfig = ...
                 text.Size = UDim2.new(1,narrow and 0 or (box.action and -248 or -118),0,0)
             end
             local function placePane(pane, left, width, top)
-                pane.Position = UDim2.fromOffset(left - 1, top - 1)
+                pane.Position = UDim2.fromOffset((y.side or 0) + left - 1, top - 1)
                 pane.Size = UDim2.new(0, width + 7, 1, -top - 11)
                 pane.ScrollBarThickness = 2
             end
@@ -6519,11 +6560,12 @@ local farmConfig = ...
                 local width = (y.width or K) - 2*E
                 local c = L.content
                 local k = y.mobile and 100 or 108
-                local z = I and (k + 10) or k + 62
+                local listed = (y.side or 0) > 0
+                local z = I and (listed and 62 or k + 10) or (listed and 114 or k + 62)
                 local a = L.box
                 if L.bar then
                     L.bar.Position, L.bar.Size =
-                        UDim2.fromOffset(E, k + 9), UDim2.new(1, -2*E, 0, 44)
+                        UDim2.fromOffset((y.side or 0) + E, listed and 61 or k + 9), UDim2.new(0, width, 0, 44)
                     L.badge.Visible = not y.mobile
                     local I = y.mobile and 0 or L.dot and 64 or 51
                     L.caption.TextTruncate = Enum.TextTruncate.AtEnd
@@ -6541,7 +6583,7 @@ local farmConfig = ...
                     L.caption.Size, L.hint.Size =
                         UDim2.new(1, (-I - c) - 8, 0, 20), UDim2.new(1, (-I - c) - 8, 0, 19)
                 elseif a.stateRow then
-                    z = k + 10
+                    z = listed and 62 or k + 10
                     layoutSession(a)
                 end
                 placePane(c, E, width, z)
@@ -6614,13 +6656,14 @@ local farmConfig = ...
                 local zoom = math.min(y.maxZoom(viewport), portrait and 1 or .92)
                 local availableX = viewport.X - math.clamp(viewport.X * (portrait and .08 or .14), 24, 144)
                 local availableY = viewport.Y - math.clamp(viewport.Y * .10, 28, 84)
+                local side = portrait and 0 or 176
                 local width = portrait and math.clamp(math.floor(availableX), 372, 640)
-                    or math.clamp(math.floor(availableX / zoom), 720, K)
+                    or math.clamp(math.floor(availableX / zoom) - side, 720, K)
                 local minHeight = portrait and 620 or 492
                 local maxHeight = portrait and 724 or math.round(width * w / K)
-                local scale = math.clamp(math.min(availableX / width, availableY / minHeight), .1, zoom)
+                local scale = math.clamp(math.min(availableX / (width + side), availableY / minHeight), .1, zoom)
                 local height = math.clamp(math.floor(availableY / scale + (portrait and .5 or 0)), minHeight, maxHeight)
-                return portrait, width, height, scale
+                return portrait, width, height, scale, side
             end
             function y.resize(L)
                 tE()
@@ -6628,12 +6671,13 @@ local farmConfig = ...
                     y.revealTween:Cancel()
                     y.revealTween = nil
                 end
-                local I, width, height, scale = windowSize(L)
+                local I, width, height, scale, side = windowSize(L)
+                y.side = side
                 y.mobile, y.width, y.height = I, width, height
                 O.Scale = scale
                 local E = I
                 local a = E and 48 or 56
-                o(J, { Size = UDim2.fromOffset(width, height) })
+                o(J, { Size = UDim2.fromOffset(width + side, height) })
                 if y.constrain then
                     y.constrain()
                 end
