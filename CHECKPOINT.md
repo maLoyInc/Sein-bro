@@ -55,6 +55,11 @@ Pola desain dan cara meniru: lihat HANDOFF.md.
 - Statistik jalan jadi kotak 4 kolom (`uiResources.runStats["Auto PnB"]`); baris tambahan (peringatan) tetap tampil sebagai teks.
 - Mulai satu-satunya tombol start di halaman ini (perilaku lama, switch Auto PnB tersembunyi). Resume dan Mulai di Profile tidak diubah.
 
+## v4.68: error hanya di alert pojok (belum dicek di game)
+- Halaman tidak lagi menampilkan error: tidak ada header merah, chip ERROR, kotak teks, atau titik merah (`window.SetStatus` menganggap `error` sebagai siap; `window.Notify` mengalihkan "Gagal: ..." ke alert).
+- Input nama world yang salah di Rotasi tidak lagi menghentikan fitur atau menandai P&B gagal (`features.tryInput`). Input di halaman lain masih lewat `wrapCallback` (perilaku lama: fitur ikut berhenti).
+- Alert baru: hitam pekat, teks putih, oranye/merah/hijau terang, garis aksen, lebar mengikuti teks (`window.ShowAlert`).
+
 ## Berikutnya (satu per satu, commit + update file ini tiap selesai)
 1. Cek tampilan di Roblox (screenshot dari pemilik), rapikan header.
 2. Sidebar bisa diciutkan jadi ikon.

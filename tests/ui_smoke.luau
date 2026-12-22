@@ -146,10 +146,10 @@ local requests = {}
 function game:HttpGet(url)
     table.insert(requests, url)
     if #requests == 1 then return "unavailable" end
-    return "-- Nexora UI v4.67"
+    return "-- Nexora UI v4.68"
 end
 local function loadstring(source, name)
-    assert(source == "-- Nexora UI v4.67" and name == "@ui.lua")
+    assert(source == "-- Nexora UI v4.68" and name == "@ui.lua")
     return build
 end
 local function launch(...)
@@ -163,9 +163,9 @@ local function test(locked, censor)
     isfile, writefile = function()return true end, noop
     camera.ViewportSize = locked and Vector2.new(390,844) or Vector2.new(1366,768)
     local saved={}
-    local hub=factory({rotationLocked=locked,version="v4.67",language="id",hudState={lastActivity="move",censorNames=censor},
+    local hub=factory({rotationLocked=locked,version="v4.68",language="id",hudState={lastActivity="move",censorNames=censor},
         save=function(key,value)saved[key]=value end,canCheck=function()return true end})
-    assert(requests[1] == uiURL .. "?v=4.67" and requests[2] == uiURL)
+    assert(requests[1] == uiURL .. "?v=4.68" and requests[2] == uiURL)
     if locked then assert(#requests == 3 and requests[3] == requests[1]) end
     local root=assert(gui:FindFirstChild('SeinUI'))
     local frame=assert(root.Window)
@@ -723,6 +723,30 @@ local function test(locked, censor)
         hub:SetStatus("Siap","","off",nil)
         os.clock = real
         hub:SetLanguage("id")
+    end
+    -- A failure shows only in the corner alert: no red header, chip, text box or sidebar dot.
+    do
+        local message = "Gagal: Nama world: 1-24 huruf/angka, tanpa spasi"
+        local real, clock = os.clock, os.clock() + 3000
+        os.clock = function() clock += 1 return clock end
+        hub:SetStatus(message, "detail", "error", "autofarm")
+        hub:Notify(message, "autofarm")
+        local toast = root:FindFirstChild("AlertToast", true)
+        assert(toast.Visible and toast:FindFirstChild("AlertReason").Text:find("1-24", 1, true))
+        local bg = toast.BackgroundColor3
+        assert(bg.R == 0 and bg.G == 0 and bg.B == 0)
+        for _, obj in ipairs(frame:GetDescendants()) do
+            if obj:IsA("TextLabel") and obj.Visible then
+                assert(not obj.Text:find("Gagal", 1, true) and obj.Text ~= "ERROR", obj.Text)
+            end
+        end
+        hub:ShowAlert("rotation", {level="warn", title="Nama world salah", reason="R"})
+        local orange = toast:FindFirstChild("AlertTitle").TextColor3
+        assert(orange.R == 1 and orange.G == 120/255 and orange.B == 0)
+        local white = toast:FindFirstChild("AlertTask").TextColor3
+        assert(white.R == 1 and white.G == 1 and white.B == 1)
+        hub:SetStatus("Siap","","off",nil)
+        os.clock = real
     end
     print("PASS launcher preview, numeric XP and ring, farm rows, stock, icons, 14 tabs, two languages, responsive viewports, status, search, privacy, HUD. locked",locked)
     player:SetAttribute("XP", 5)

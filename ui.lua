@@ -1,4 +1,4 @@
--- Nexora UI v4.67
+-- Nexora UI v4.68
 local farmConfig = ...
     -- Antarmuka dan terjemahan
     local function createInterface(uiOptions)
@@ -487,6 +487,9 @@ local farmConfig = ...
             ["Buka jalannya, lalu tekan Mulai."] = "Clear the way, then press Start.",
             ["Butuh mode key."] = "Needs key mode.",
             ["Cek lagi nama world-nya."] = "Check the world name.",
+            ["Nama world salah"] = "Invalid world name",
+            ["Gagal"] = "Failed",
+            ["Pakai 1-24 huruf atau angka, tanpa spasi."] = "Use 1-24 letters or digits, no spaces.",
             ["Cek petak di World Save."] = "Check the World Save tiles.",
             ["Cek petak simpan di Storage."] = "Check the storage tiles in Storage.",
             ["Cek petak simpan, mungkin penuh."] = "Check the storage tile, it may be full.",
@@ -3637,6 +3640,11 @@ local farmConfig = ...
             uiResources.layout.constrain = L.constrain
         end
         function window.Notify(L, y, I)
+            local failure = y:match("^Gagal: (.*)$") or y:match("^Berhenti karena error: (.*)$")
+            if failure then
+                window:ShowAlert(I, { level = "error", title = "Gagal", reason = failure })
+                y = ""
+            end
             bE.Text = y ~= "" and y or "Siap"
             if uiResources.layout.mounted then
                 uiResources.layout.toast(y)
@@ -3678,6 +3686,10 @@ local farmConfig = ...
             end
             CE = os.clock()
             E = s[E] and E or "off"
+            -- Errors belong to the corner alert only; pages stay in their ready state.
+            if E == "error" then
+                E, y, I = "off", "Siap", ""
+            end
             local k = E == "run" or E == "wait"
             for L, z in pairs(mE) do
                 local a = p == nil or p == L
@@ -3777,20 +3789,24 @@ local farmConfig = ...
             for _, page in pairs(mE) do
                 page.problem.Visible = false
             end
+            window:ShowAlert(y, I)
+        end
+        -- Draws the corner alert. A one-off (bad input) calls this without changing feature status.
+        function window.ShowAlert(L, y, I)
             local alert = uiResources.alert
             if not alert then
                 alert = {}
                 uiResources.alert = alert
-                local card = h(l, UDim2.fromOffset(300, 0), UDim2.new(1, -16, 1, -16), theme.track)
+                local card = h(l, UDim2.fromOffset(280, 0), UDim2.new(1, -16, 1, -16), Color3.fromRGB(0, 0, 0))
                 card.Name, card.AnchorPoint, card.ZIndex = "AlertToast", Vector2.new(1, 1), 40
                 card.AutomaticSize = Enum.AutomaticSize.Y
-                Z(card, 10)
+                Z(card, 12)
                 alert.card, alert.edge = card, F(card, theme.border)
                 R("UIPadding", card, {
-                    PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12),
-                    PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12),
+                    PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 14),
+                    PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16),
                 })
-                R("UIListLayout", card, { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
+                R("UIListLayout", card, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
                 local function line(name, order, size, font, colour)
                     local label = M(card, "", size)
                     label.Name, label.LayoutOrder, label.Font, label.TextColor3 = name, order, font, colour
@@ -3798,10 +3814,14 @@ local farmConfig = ...
                     label.TextWrapped, label.TextTruncate = true, Enum.TextTruncate.None
                     return label
                 end
-                alert.task = line("AlertTask", 1, 12, i.bold, theme.muted)
-                alert.title = line("AlertTitle", 2, 15, i.bold, theme.warning)
-                alert.reason = line("AlertReason", 3, 13, i.body, theme.text)
-                alert.solution = line("AlertSolution", 4, 13, i.body, theme.muted)
+                local white = Color3.fromRGB(255, 255, 255)
+                alert.accent = h(card, UDim2.fromOffset(28, 3), UDim2.new(), white)
+                alert.accent.Name, alert.accent.LayoutOrder = "AlertAccent", 0
+                Z(alert.accent, 2)
+                alert.task = line("AlertTask", 1, 12, i.bold, white)
+                alert.title = line("AlertTitle", 2, 15, Enum.Font.BuilderSansExtraBold, white)
+                alert.reason = line("AlertReason", 3, 13, i.body, white)
+                alert.solution = line("AlertSolution", 4, 13, i.body, white)
                 alert.task.Size = UDim2.new(1, -28, 0, 0)
                 local close = P(l, "")
                 close.Name, close.ZIndex, close.BackgroundTransparency = "AlertClose", 41, 1
@@ -3809,7 +3829,7 @@ local farmConfig = ...
                 uiResources.centerIcon(close, uiResources.icons.x, 14)
                 alert.close = close
                 local function place()
-                    close.Position = UDim2.new(1, -20, 1, -16 - card.AbsoluteSize.Y + 4)
+                    close.Position = UDim2.new(1, -20, 1, -16 - card.AbsoluteSize.Y + 8)
                 end
                 Q(card:GetPropertyChangedSignal("AbsoluteSize"), place)
                 Q(close.Activated, function()
@@ -3825,15 +3845,25 @@ local farmConfig = ...
             local function words(text)
                 return (window:Translate((tostring(text):gsub("Penyimpanan", "Storage"))))
             end
-            alert.title.TextColor3 = I.level == "error" and theme.error
-                or I.level == "success" and theme.run
-                or theme.warning
+            local colour = I.level == "error" and Color3.fromRGB(255, 20, 20)
+                or I.level == "success" and Color3.fromRGB(0, 235, 90)
+                or Color3.fromRGB(255, 120, 0)
+            alert.title.TextColor3, alert.accent.BackgroundColor3, alert.edge.Color = colour, colour, colour
+            alert.edge.Transparency = 0.55
             local owner = I.owner or y
             alert.task.Text = (owner and (displayNames[NE[owner]] or NE[owner])) or "Nexora"
             alert.title.Text = words(I.title or "Masalah")
             alert.reason.Text = words(I.reason or "-")
             alert.solution.Visible = I.solution ~= nil
             alert.solution.Text = I.solution and words(I.solution) or ""
+            -- Fit the card to its longest line, within readable limits.
+            local widest = 0
+            for _, label in ipairs({ alert.task, alert.title, alert.reason, alert.solution }) do
+                if label.Visible then
+                    widest = math.max(widest, uiResources.measure(label).X + (label == alert.task and 28 or 0))
+                end
+            end
+            alert.card.Size = UDim2.fromOffset(math.clamp(math.ceil(widest) + 34, 240, 320), 0)
             alert.place()
             -- Hide by itself; a newer alert cancels this timer.
             alert.id = (alert.id or 0) + 1
